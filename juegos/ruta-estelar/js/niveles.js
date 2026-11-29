@@ -18,14 +18,15 @@ export const B = {
 const P = [];
 const def = (id, c, v = 0.1, extra = {}) => { P[id] = { c, v, ...extra }; };
 def(1, '#6b6b6b'); def(2, '#3a3d44', 0.06, { tex: 'asfalto' }); def(3, '#a9a8a0', 0.08, { tex: 'vereda' }); def(4, '#5c9a3a', 0.18, { tex: { arriba: 'pasto', lado: 'pasto_lado' } }); def(5, '#7a5a3a');
-def(6, '#ececec', 0.03); def(7, '#e8c547', 0.04); def(8, '#a9dcff', 0.1, { luz: true }); def(9, '#a8432f', 0.12); def(10, '#585b62', 0.1);
+def(6, '#ececec', 0.03); def(7, '#e8c547', 0.04); def(8, '#a9dcff', 0.1, { luz: 10 }); def(9, '#a8432f', 0.12); def(10, '#585b62', 0.1);
 ['#eadcc0', '#a9cbe0', '#e6a38a', '#b8d4a8', '#f0d57a', '#f2f2ee'].forEach((c, i) => def(11 + i, c, 0.06));
 ['#d7263d', '#1b4f9c', '#eeeeee', '#f2c12e', '#2e8b57'].forEach((c, i) => def(17 + i, c, 0.04));
-def(22, '#4f6f8f', 0.05); def(23, '#1b1b1b', 0.05); def(24, '#ef8a17', 0.04); def(25, '#ff6a13', 0.03); def(26, '#bab7ae', 0.07);
-def(27, '#6b4a2e'); def(28, '#3f8037', 0.22); def(29, '#c9cdd2', 0.04); def(30, '#c0392b', 0.04);
+def(22, '#4f6f8f', 0.05, { trasluz: true }); def(23, '#1b1b1b', 0.05); def(24, '#ef8a17', 0.04); def(25, '#ff6a13', 0.03); def(26, '#bab7ae', 0.07);
+def(27, '#6b4a2e'); def(28, '#3f8037', 0.22, { filtro: 1 }); def(29, '#c9cdd2', 0.04); def(30, '#c0392b', 0.04);
 def(31, '#8f8f8b', 0.16); def(32, '#6a6a67', 0.14); def(33, '#7b7976', 0.2); def(34, '#c8a046', 0.08); def(35, '#dfe3e6', 0.04);
 def(36, '#b4552f', 0.14); def(37, '#c97a4a', 0.12); def(38, '#7d3b22', 0.18); def(39, '#5a2c1a', 0.16); def(40, '#d39062', 0.1);
-def(41, '#5dff9a', 0.02, { luz: true });
+def(41, '#5dff9a', 0.02, { luz: 15 });
+/* luz: nivel que emite (0-15) · trasluz: la luz pasa entera · filtro: niveles extra que resta (ver voxel.js, LUZ) */
 export const PALETA = P;
 /* Nombres de los PNG que usa la paleta (tex/bloques/<nombre>.png). */
 export const TEXTURAS = [...new Set(P.filter(p => p && p.tex).flatMap(p => typeof p.tex === 'string' ? [p.tex] : Object.values(p.tex)))];

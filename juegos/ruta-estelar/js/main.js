@@ -94,6 +94,7 @@ function sonido(k) {
 }
 $('son').onclick = () => { sonOn = !sonOn; $('son').textContent = sonOn ? '🔊' : '🔇'; };
 $('bpausa').onclick = () => pausar();
+$('bnoche').onclick = () => alternarNoche();
 $('bcam').onclick = () => { if (L) L.jug.terceraPersona = !L.jug.terceraPersona; };
 $('reglas').onclick = () => $('reglas').classList.toggle('abierto');
 
@@ -218,7 +219,7 @@ function cargarNivel(id) {
   limpiarEscena(); fondo = null;
   const ent = entorno(id, E.mej), N = NIVELES[id](ent), mundo = N.mundo, C = N.cielo;
   const cielo = new THREE.Group(); escena.add(cielo);                 // sigue a la cámara: queda "en el infinito"
-  cielo.add(cupula(C.arriba, C.horizonte, 700));
+  const domo = cupula(C.arriba, C.horizonte, 700); cielo.add(domo);
   if (id !== 'tierra') cielo.add(estrellas(id === 'luna' ? 3500 : 600, 650));
   escena.fog = new THREE.Fog(C.niebla, ent.E.vis * 0.3, ent.E.vis);
   escena.environment = entorno3D(C.arriba, C.horizonte);
@@ -228,7 +229,8 @@ function cargarNivel(id) {
   sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024);
   Object.assign(sol.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 120 }); sol.shadow.bias = -0.0008;
   escena.add(sol, sol.target);
-  escena.add(new THREE.HemisphereLight(id === 'luna' ? 0x6a7384 : C.arriba, id === 'tierra' ? 0x5c6a40 : id === 'luna' ? 0x4a4a48 : C.horizonte, C.amb));   // en la Luna, la luz que rebota del suelo
+  const hemi = new THREE.HemisphereLight(id === 'luna' ? 0x6a7384 : C.arriba, id === 'tierra' ? 0x5c6a40 : id === 'luna' ? 0x4a4a48 : C.horizonte, C.amb);
+  escena.add(hemi);   // en la Luna, la luz que rebota del suelo
   const disco = new THREE.Sprite(new THREE.SpriteMaterial({ map: texSol(C.sol), blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   disco.position.copy(dirSol).multiplyScalar(600); disco.scale.setScalar(id === 'marte' ? 45 : 70); cielo.add(disco);
   escena.add(mundo.construir());
@@ -274,7 +276,9 @@ function cargarNivel(id) {
   const jug = new Jugador();
   const y0 = mundo.alto(Math.floor(N.inicio.x), Math.floor(N.inicio.z));
   jug.ponerEn(N.inicio.x, y0, N.inicio.z, N.inicio.yaw, ctrl);
-  L = { id, ent, N, mundo, cielo, sol, dirSol, dec, items, peligros, astro, brazo, rayo, marca, arco, caida, jug,
+  const noche = { dia: 1, meta: 1, sol: sol.intensity, hemi: hemi.intensity, arriba: new THREE.Color(C.arriba), horiz: new THREE.Color(C.horizonte), niebla: new THREE.Color(C.niebla) };
+  $('bnoche').textContent = '🌙';
+  L = { id, ent, N, mundo, cielo, sol, hemi, domo, noche, dirSol, dec, items, peligros, astro, brazo, rayo, marca, arco, caida, jug,
     cuerpo: nuevoCuerpo(), t: 0, monedas: 0, frag: N.fragmentos ? { t: 6, caen: [] } : null, invul: 0, hudT: 0, arcoT: 0, foco: null,
     usar: 0, parts: [] };
 }
@@ -289,7 +293,7 @@ function enfocar() {
   cam.getWorldPosition(_o); cam.getWorldDirection(_d);
   const max = L.ent.E.alcanceFoco;
   const h = L.mundo.rayo(_o, _d, max);
-  let mejor = h ? { t: h.t, nombre: NOMBRE_BLOQUE(h.tipo), n: h.n } : null;
+  let mejor = h ? { t: h.t, nombre: NOMBRE_BLOQUE(h.tipo), n: h.n, luz: L.mundo.luzEn(h.x + h.n[0], h.y + h.n[1], h.z + h.n[2]) } : null;
   for (const it of L.items) if (it.vivo) { const t = rayoEsfera(_o, _d, it.m.position, 0.55); if (t < (mejor?.t ?? max)) mejor = { t, nombre: OBJ[it.tipo].nombre, item: it }; }
   for (const p of L.peligros) { const r = p.tipo === 'auto' ? 1.6 : p.tipo === 'dron' ? 0.8 : 2.2; _tmp.copy(p.m.position); _tmp.y += p.tipo === 'auto' ? 0.9 : p.tipo === 'remolino' ? 3 : 0;
     const t = rayoEsfera(_o, _d, _tmp, r); if (t < (mejor?.t ?? max)) mejor = { t, nombre: { auto: 'Auto en movimiento ⚠', dron: 'Dron de evacuación ⚠', remolino: 'Remolino de polvo ⚠' }[p.tipo] }; }
@@ -426,6 +430,8 @@ function actualizarSuperficie(dt) {
   if (ctrl.pulso('camara')) jug.terceraPersona = !jug.terceraPersona;
   const usar = ctrl.pulso('usar');
   if (ctrl.pulso('pausa')) { pausar(); return; }
+  if (ctrl.pulso('noche')) alternarNoche();
+  pasarHora(dt);
 
   // cámara, astronauta y brazo
   jug.camara(cam, ctrl, mundo, cuerpo.nervio);
@@ -481,13 +487,32 @@ function tomar(it) {
 let avisoT = 0;
 function aviso(a, b) { $('aviso').innerHTML = '<b>' + a + '</b>' + (b || ''); avisoT = 3.2; }
 function barra(s, v) { return `<div class="sis${v < 25 ? ' mal' : ''}" title="${s.nombre}"><span>${s.icono}</span><span class="bar"><i style="width:${v}%;background:${s.color}"></i></span><span>${Math.round(v)}</span></div>`; }
+/* ---------- día y noche (tecla N o botón 🌙) ----------
+   Solo cambia "luzDia": la luz del cielo se apaga y la de los bloques queda igual. */
+function alternarNoche() { if (!L) return; L.noche.meta = L.noche.meta > 0.5 ? 0 : 1; $('bnoche').textContent = L.noche.meta ? '🌙' : '☀️'; }
+const _negro = new THREE.Color(0x060a1c);   // cielo nocturno
+function pasarHora(dt) {
+  const n = L.noche; if (Math.abs(n.dia - n.meta) < 1e-3) return;
+  n.dia += Math.sign(n.meta - n.dia) * Math.min(Math.abs(n.meta - n.dia), dt * 0.6);   // ~2 s de atardecer
+  const d = n.dia;
+  L.mundo.luzDia = 0.33 + 0.67 * d;                       // noche: la luna deja el cielo en ~nivel 5 (Minecraft: 4)
+  L.sol.intensity = n.sol * d; L.hemi.intensity = n.hemi * (0.9 + 0.1 * d);   // el cielo ya se apaga con luzDia
+  L.domo.material.uniforms.a.value.copy(_negro).lerp(n.arriba, d);
+  L.domo.material.uniforms.h.value.copy(_negro).lerp(n.horiz, d * d);
+  if (escena.fog) escena.fog.color.copy(_negro).lerp(n.niebla, d);
+}
+/* Nivel que manda en esa celda, como Minecraft: max(cielo × hora, bloque) */
+function luzTexto(l) {
+  const c = Math.round(l.cielo * L.mundo.luzDia), b = l.bloque;
+  return Math.max(c, b) + '/15' + (b > c ? ' (bloque)' : ' (cielo)');
+}
 function pintarHUD() {
   const { ent, cuerpo, jug } = L, G = ent.G, T = ent.T, Ev = ent.E;
   const sp = L.saltoPrev;
   $('reglas').innerHTML =
     `<div class="f"><span class="l">G</span><span><em>${fmt(G.g, 2)}</em> m/s² <small>(${fmt(G.relTierra, 2)} g)</small><span class="det"><br>paso <em>${fmt(G.vCaminar)}</em> m/s · salto <em>${fmt(sp ? sp.alto : G.hSalto, 2)}</em> m alto, <em>${fmt(sp ? sp.largo : G.dSalto)}</em> m largo<br>caer duele desde <em>${fmt(G.hSegura)}</em> m</span></span></div>` +
     `<div class="f"><span class="l">T</span><span>tu reloj <em>${reloj(cuerpo.tau)}</em><span class="det"> · misión <em>${reloj(L.t)}</em><br>dτ/dt = <em>${fmt(T.factor, 3)}</em> <small>(real: −${fmt(T.usPorDiaReal, 1)} µs/día)</small></span></span></div>` +
-    `<div class="f"><span class="l">E</span><span>foco <em>${L.foco ? fmt(L.foco.t) + ' m' : '—'}</em> · visión <em>${Ev.vis} m</em><span class="det"><br>horizonte real <em>${fmt(Ev.horizonte / 1000)} km</em> · relieve <em>${fmt(Ev.relieve)} m</em></span></span></div>` +
+    `<div class="f"><span class="l">E</span><span>foco <em>${L.foco ? fmt(L.foco.t) + ' m' : '—'}</em> · visión <em>${Ev.vis} m</em><span class="det"><br>luz <em>${L.foco?.luz ? luzTexto(L.foco.luz) : '—'}</em><br>horizonte real <em>${fmt(Ev.horizonte / 1000)} km</em> · relieve <em>${fmt(Ev.relieve)} m</em></span></span></div>` +
     `<div class="f"><span class="l">V</span><span>❤️ <em>${Math.round(cuerpo.bpm)}</em> lpm${cuerpo.bpm > 140 ? ' <b style="color:#ff6b6b">¡baja el ritmo!</b>' : ''}</span></div>` +
     SISTEMAS.map(s => barra(s, cuerpo[s.id])).join('');
   $('foco').textContent = VER_RAYO && L.foco ? L.foco.nombre + ' · ' + fmt(L.foco.t) + ' m' : '';
@@ -548,7 +573,7 @@ function mostrar(html) { panel.innerHTML = html; ov.hidden = false; panel.scroll
 function chipsRuta(hechas) { return '<div class="ruta">' + RUTA.map((id, i) => '<span class="' + (i < hechas ? 'ok' : i === hechas ? 'sig' : '') + '">' + NOMBRE[id] + '</span>').join('<i>→</i>') + '</div>'; }
 const CONTROLES = esTactil
   ? '<p><b>Controles:</b> el joystick de la izquierda mueve, arrastra el dedo a la derecha para mirar. <b>SALTAR</b>, <b>CORRER</b>, 👁 cambia la cámara y ✋ toma lo que apunta el rayo. Si chocas con un bloque de 1 m, saltas solo.</p>'
-  : '<p><b>Controles:</b> haz clic en el juego para capturar el mouse. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o flechas para moverte, el mouse para mirar, <kbd>Espacio</kbd> salta, <kbd>Shift</kbd> corre, <kbd>C</kbd> cambia a 3ª persona, clic o <kbd>E</kbd> toma lo que apunta el rayo. <kbd>Esc</kbd> pausa.</p>';
+  : '<p><b>Controles:</b> haz clic en el juego para capturar el mouse. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o flechas para moverte, el mouse para mirar, <kbd>Espacio</kbd> salta, <kbd>Shift</kbd> corre, <kbd>C</kbd> cambia a 3ª persona, <kbd>N</kbd> día/noche, clic o <kbd>E</kbd> toma lo que apunta el rayo. <kbd>Esc</kbd> pausa.</p>';
 
 function pantallaTitulo() {
   modo('titulo'); escenaPortada();
