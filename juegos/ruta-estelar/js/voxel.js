@@ -6,6 +6,7 @@
    - Choques del astronauta (caja de 0,6 × 1,8 × 0,6 m) eje por eje.
    - Rayo DDA (Amanatides y Woo): avanza de bloque en bloque y devuelve el
      primero que toca, con su distancia exacta. Es el "rayo de foco".
+   - Luz por niveles 0-15, como Minecraft (ver "LUZ" más abajo).
    ===================================================================== */
 import * as THREE from '../lib/three.module.min.js';
 
@@ -45,15 +46,42 @@ export async function cargarTexturas(nombres, carpeta) {
   TEX = { mapa: t, capa };
   return TEX;
 }
-function materialBloques() {
+/* ---------- LUZ ----------
+   Cada celda de aire guarda dos niveles enteros de 0 a 15:
+   - luz del CIELO: 15 bajo el cielo abierto; baja recta sin perder nada y,
+     hacia los lados o por debajo de un techo, pierde 1 por bloque.
+   - luz de BLOQUE: la que emite un bloque (baliza 15, ventana 10...) y pierde
+     1 por bloque recorrido (distancia de Manhattan: sin diagonales).
+   Se propaga con una búsqueda en anchura (BFS), como un derrame de agua.
+   El vidrio la deja pasar entera y las hojas le restan 1 extra.
+   En pantalla el nivel no es lineal: brillo = f / (4 − 3f), con f = nivel/15
+   (la curva de Minecraft Java). Así, 15 → 1,00 · 14 → 0,78 · 10 → 0,33 · 7 → 0,18.
+   La luz del cielo se multiplica por "luzDia" (1 de día, ~0,15 de noche) y la
+   de bloque no, por eso las lámparas se notan de noche y en cuevas. */
+export const LUZ_MAX = 15;
+export const brilloLuz = n => { const f = n / LUZ_MAX; return f / (4 - 3 * f); };
+const VECINOS6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+function materialBloques(mundo) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-  if (!TEX.mapa) return m;
+  const u = mundo.uniformes;
   m.onBeforeCompile = sh => {
-    sh.uniforms.mapaBloques = { value: TEX.mapa };
-    sh.vertexShader = 'attribute vec2 uvb;\nattribute float capa;\nvarying vec3 vUvB;\n' +
-      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vUvB = vec3(uvb, capa);');
-    sh.fragmentShader = 'precision highp sampler2DArray;\nuniform sampler2DArray mapaBloques;\nvarying vec3 vUvB;\n' +
-      sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= texture(mapaBloques, vUvB).rgb;');
+    Object.assign(sh.uniforms, u);
+    if (TEX.mapa) sh.uniforms.mapaBloques = { value: TEX.mapa };
+    sh.vertexShader = 'attribute vec2 uvb;\nattribute float capa;\nattribute vec3 luz;\nvarying vec3 vUvB;\nvarying vec3 vLuz;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vUvB = vec3(uvb, capa);\n  vLuz = luz;');
+    sh.fragmentShader = (TEX.mapa ? 'precision highp sampler2DArray;\nuniform sampler2DArray mapaBloques;\n' : '') +
+      'varying vec3 vUvB;\nvarying vec3 vLuz;\nuniform float luzDia;\nuniform float luzMin;\nuniform vec3 tintaBloque;\nvec3 colorBase;\n' +
+      'float curvaLuz(float f) { return f / (4.0 - 3.0 * f); }\n' +
+      sh.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\n' +
+          (TEX.mapa ? '  diffuseColor.rgb *= texture(mapaBloques, vUvB).rgb;\n' : '') +
+          '  colorBase = diffuseColor.rgb;\n' +
+          '  float lzC = curvaLuz(vLuz.x) * luzDia;\n' +           // cielo, según la hora
+          '  diffuseColor.rgb *= max(lzC, luzMin);')                 // el Sol y el cielo no entran donde no llega la luz del cielo
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
+          '  float lzB = curvaLuz(vLuz.y);\n' +                    // bloque: se nota solo donde supera al cielo
+          '  totalEmissiveRadiance += colorBase * (tintaBloque * max(0.0, lzB - curvaLuz(vLuz.x) * luzDia) + vec3(vLuz.z * (1.0 - 0.6 * luzDia)));');   // de día brilla menos (se ve igual, no deslumbra)
   };
   return m;
 }
@@ -63,7 +91,13 @@ export class Mundo {
   constructor(sx, sy, sz, paleta, semilla = 1) {
     this.sx = sx; this.sy = sy; this.sz = sz;
     this.b = new Uint8Array(sx * sy * sz);
-    this.paleta = paleta.map(p => p && { ...p, rgb: new THREE.Color(p.c) });
+    /* luz: true = 15, o un número 0-15 · trasluz: deja pasar la luz (vidrio) · filtro: luz que resta (hojas 1) */
+    this.paleta = paleta.map(p => p && { ...p, rgb: new THREE.Color(p.c),
+      emite: p.luz === true ? LUZ_MAX : Math.max(0, Math.min(LUZ_MAX, p.luz | 0)),
+      filtro: p.filtro | 0, deja: !!(p.pasa || p.trasluz || p.filtro) });
+    this.lc = new Uint8Array(sx * sy * sz);   // luz del cielo por celda
+    this.lb = new Uint8Array(sx * sy * sz);   // luz de bloque por celda
+    this.uniformes = { luzDia: { value: 1 }, luzMin: { value: 0.1 }, tintaBloque: { value: new THREE.Color(1.0, 0.86, 0.66) } };
     this.semilla = semilla;
     this.trozos = new Map();
     this.grupo = new THREE.Group();
@@ -89,11 +123,78 @@ export class Mundo {
     return 0;
   }
 
+  /* ---------- luz ---------- */
+  /* Hora del día: 1 = mediodía, 0 = noche cerrada. No rehace la malla. */
+  set luzDia(v) { this.uniformes.luzDia.value = v; }
+  get luzDia() { return this.uniformes.luzDia.value; }
+  /* ¿La luz atraviesa esta celda? (aire, vidrio, hojas) */
+  dejaLuz(t) { return t === 0 || this.paleta[t].deja; }
+  /* Niveles en una celda: { cielo, bloque }. Afuera del mapa por arriba o los lados: cielo abierto. */
+  luzEn(x, y, z) {
+    if (y >= this.sy || x < 0 || z < 0 || x >= this.sx || z >= this.sz) return { cielo: LUZ_MAX, bloque: 0 };
+    if (y < 0) return { cielo: 0, bloque: 0 };
+    const i = this.i(x, y, z); return { cielo: this.lc[i], bloque: this.lb[i] };
+  }
+  /* Calcula la luz en las columnas [x0,x1]×[z0,z1] (todo el alto). Sin argumentos, el mapa entero.
+     Para una zona: la borra, siembra desde sus bordes (que no cambiaron) y vuelve a derramar. */
+  calcularLuz(x0 = 0, z0 = 0, x1 = this.sx - 1, z1 = this.sz - 1) {
+    const { sx, sy, sz, b, lc, lb, paleta } = this, capa = sx * sz;
+    x0 = Math.max(0, x0); z0 = Math.max(0, z0); x1 = Math.min(sx - 1, x1); z1 = Math.min(sz - 1, z1);
+    const colaC = [], colaB = [];
+    // 1) borrar la zona, columnas de cielo y bloques que emiten
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      let abierto = true;
+      for (let y = sy - 1; y >= 0; y--) {
+        const i = (y * sz + z) * sx + x, t = b[i];
+        lb[i] = 0;
+        if (t && !(paleta[t].pasa && !paleta[t].filtro)) abierto = false;   // el cielo baja recto solo por aire
+        lc[i] = abierto ? LUZ_MAX : 0;
+        if (t && paleta[t].emite) { lb[i] = paleta[t].emite; colaB.push(i); }
+      }
+    }
+    // 2) sembrar el cielo: solo celdas a 15 que tengan un vecino más oscuro por donde derramar
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let y = sy - 1; y >= 0; y--) {
+      const i = (y * sz + z) * sx + x; if (lc[i] !== LUZ_MAX) break;
+      for (const [dx, dy, dz] of VECINOS6) {
+        const X = x + dx, Y = y + dy, Z = z + dz;
+        if (X < 0 || Y < 0 || Z < 0 || X >= sx || Y >= sy || Z >= sz) continue;
+        const j = i + dx + dz * sx + dy * capa;
+        if (lc[j] < LUZ_MAX - 1 && this.dejaLuz(b[j])) { colaC.push(i); break; }
+      }
+    }
+    // 3) sembrar desde el anillo de afuera de la zona (si no es el mapa entero)
+    if (x0 > 0 || z0 > 0 || x1 < sx - 1 || z1 < sz - 1)
+      for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+        if (x >= x0 && x <= x1 && z >= z0 && z <= z1) continue;
+        if (x < 0 || z < 0 || x >= sx || z >= sz) continue;
+        for (let y = 0; y < sy; y++) { const i = (y * sz + z) * sx + x; if (lc[i] > 1) colaC.push(i); if (lb[i] > 1) colaB.push(i); }
+      }
+    this._derramar(lc, colaC, true);
+    this._derramar(lb, colaB, false);
+  }
+  /* BFS: cada celda pasa a sus 6 vecinas su nivel − 1 (− filtro). El cielo a 15 baja sin perder. */
+  _derramar(arr, cola, cielo) {
+    const { sx, sy, sz, b, paleta } = this, capa = sx * sz;
+    for (let k = 0; k < cola.length; k++) {
+      const i = cola[k], n = arr[i]; if (n <= 1) continue;
+      const x = i % sx, z = Math.floor(i / sx) % sz, y = Math.floor(i / capa);
+      for (const [dx, dy, dz] of VECINOS6) {
+        const X = x + dx, Y = y + dy, Z = z + dz;
+        if (X < 0 || Y < 0 || Z < 0 || X >= sx || Y >= sy || Z >= sz) continue;
+        const j = i + dx + dz * sx + dy * capa, t = b[j];
+        let f = 0; if (t) { const p = paleta[t]; if (!p.deja) continue; f = p.filtro; }
+        const m = cielo && dy === -1 && n === LUZ_MAX ? LUZ_MAX - f : n - 1 - f;
+        if (arr[j] < m) { arr[j] = m; cola.push(j); }
+      }
+    }
+  }
+
   /* ---------- malla ---------- */
   construir() {
+    this.calcularLuz();
     for (const m of this.trozos.values()) { this.grupo.remove(m); m.geometry.dispose(); }
     this.trozos.clear();
-    this.mat = this.mat || materialBloques();
+    this.mat = this.mat || materialBloques(this);
     for (let cz = 0; cz < this.sz; cz += TROZO) for (let cx = 0; cx < this.sx; cx += TROZO) {
       const g = this.mallaTrozo(cx, cz);
       if (!g) continue;
@@ -103,8 +204,12 @@ export class Mundo {
     }
     return this.grupo;
   }
-  /* Rehace solo los trozos que tocan la zona (después de un cráter). */
+  /* Rehace solo lo que toca la zona (después de un cráter): primero la luz, que
+     puede cambiar hasta 15 bloques más allá, y después los trozos de esa franja. */
   actualizarZona(x0, z0, x1, z1) {
+    const M = LUZ_MAX;
+    this.calcularLuz(x0 - M, z0 - M, x1 + M, z1 + M);
+    x0 -= M; z0 -= M; x1 += M; z1 += M;
     for (let cz = Math.floor(Math.max(0, z0 - 1) / TROZO) * TROZO; cz <= Math.min(this.sz - 1, z1 + 1); cz += TROZO)
       for (let cx = Math.floor(Math.max(0, x0 - 1) / TROZO) * TROZO; cx <= Math.min(this.sx - 1, x1 + 1); cx += TROZO) {
         const k = cx + ',' + cz, viejo = this.trozos.get(k);
@@ -115,10 +220,20 @@ export class Mundo {
       }
   }
   mallaTrozo(cx, cz) {
-    const pos = [], nor = [], col = [], idx = [], uv = [], cap = [];
+    const pos = [], nor = [], col = [], idx = [], uv = [], cap = [], luz = [];
     const blanco = new THREE.Color(1, 1, 1);
     const opaco = (x, y, z) => { const t = this.get(x, y, z); return t !== 0 && !this.paleta[t].pasa; };
     const tmp = new THREE.Color();
+    /* luz suave por vértice: promedio de las celdas que tocan la esquina (las que dejan pasar luz) */
+    const { lc, lb, sx, sy, sz } = this;
+    let sc = 0, sb = 0, cnt = 0;
+    const sumar = (x, y, z) => {
+      if (y >= sy || x < 0 || z < 0 || x >= sx || z >= sz) { sc += LUZ_MAX; cnt++; return; }
+      if (y < 0) return;
+      const i = (y * sz + z) * sx + x;
+      if (!this.dejaLuz(this.b[i])) return;
+      sc += lc[i]; sb += lb[i]; cnt++;
+    };
     for (let y = 0; y < this.sy; y++) for (let z = cz; z < Math.min(cz + TROZO, this.sz); z++) for (let x = cx; x < Math.min(cx + TROZO, this.sx); x++) {
       const t = this.get(x, y, z); if (!t) continue;
       const p = this.paleta[t];
@@ -141,9 +256,16 @@ export class Mundo {
           const s1 = opaco(nx + a[0][0], ny + a[0][1], nz + a[0][2]), s2 = opaco(nx + a[1][0], ny + a[1][1], nz + a[1][2]);
           const cc = opaco(nx + a[2][0], ny + a[2][1], nz + a[2][2]);
           const ao = s1 && s2 ? 0 : 3 - (s1 + s2 + cc);
-          const luz = p.luz ? 1 : (0.55 + 0.15 * ao) * f.l;
+          const brilla = p.emite > 0;
+          const luzV = brilla ? 1 : (0.55 + 0.15 * ao) * f.l;
+          sc = sb = cnt = 0;
+          sumar(nx, ny, nz);
+          sumar(nx + a[0][0], ny + a[0][1], nz + a[0][2]); sumar(nx + a[1][0], ny + a[1][1], nz + a[1][2]);
+          if (!(s1 && s2)) sumar(nx + a[2][0], ny + a[2][1], nz + a[2][2]);
+          if (brilla) luz.push(1, 1, p.emite / LUZ_MAX);       // el bloque que emite brilla con su propio color
+          else luz.push(cnt ? sc / cnt / LUZ_MAX : 0, cnt ? sb / cnt / LUZ_MAX : 0, 0);
           const k = 1 + (h - 0.5) * (capa ? 0.05 : (p.v ?? 0.12));
-          tmp.copy(base0).multiplyScalar(k * luz);
+          tmp.copy(base0).multiplyScalar(k * luzV);
           col.push(tmp.r, tmp.g, tmp.b);
           // coordenadas de textura: los costados con v hacia arriba
           if (f.n[1] !== 0) uv.push(c[0], c[2]); else if (f.n[0] !== 0) uv.push(f.n[0] > 0 ? 1 - c[2] : c[2], c[1]); else uv.push(f.n[2] > 0 ? c[0] : 1 - c[0], c[1]);
@@ -159,6 +281,7 @@ export class Mundo {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setAttribute('uvb', new THREE.Float32BufferAttribute(uv, 2));
     g.setAttribute('capa', new THREE.Float32BufferAttribute(cap, 1));
+    g.setAttribute('luz', new THREE.Float32BufferAttribute(luz, 3));
     g.setIndex(idx);
     g.computeBoundingSphere();
     return g;

@@ -55,3 +55,22 @@ Un bloque puede tener una textura distinta arriba y a los lados:
 ```
 def(4, '#5c9a3a', 0.18, { tex: { arriba: 'pasto', lado: 'pasto_lado' } });   // abajo usa la del lado si no se indica
 ```
+
+## Luz por niveles (como Minecraft)
+
+`js/voxel.js` guarda en cada celda dos niveles de **0 a 15**:
+
+- **Cielo:** 15 bajo el cielo abierto. Baja recto sin perder nada; hacia los lados o bajo un techo pierde 1 por bloque.
+- **Bloque:** lo que emite un bloque, y pierde 1 por bloque recorrido (sin diagonales).
+
+Se propaga con una búsqueda en anchura (BFS). Cuando un fragmento abre un cráter se recalcula solo esa zona más 15 bloques de margen. En pantalla, el nivel pasa a brillo con la curva de Minecraft: `f / (4 − 3f)`, con `f = nivel / 15`. Cada vértice promedia la luz de las celdas que lo rodean (luz suave).
+
+En la paleta (`js/niveles.js`):
+
+| Propiedad | Qué hace | Ejemplo |
+|---|---|---|
+| `luz: 0-15` | nivel que emite (`true` = 15) | baliza 15, ventana 10 |
+| `trasluz: true` | la luz pasa entera | vidrio |
+| `filtro: n` | resta n niveles extra | hojas 1 |
+
+Tecla **N** (o el botón 🌙): día/noche. De noche la luz del cielo baja a ~nivel 5 y solo se ven las fuentes de luz. El panel **E** muestra el nivel de luz donde apunta el rayo de foco.
