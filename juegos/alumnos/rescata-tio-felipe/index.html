@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rescata al tío Felipe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: aventura pixel nocturna, juguetona, escrita por una alumna
+   IDEA: una consola de juego de 8 bits con cartucho "Portillos"
+   PICTURE: escena pixel (montañas, luna, nieve) con el sprite de cada escena
+   COLOUR+TYPE: noche violeta del Canva, rosa de nubes, luna dorada; Press Start 2P + VT323
+   LAYOUT: carcasa centrada: HUD, pantalla, caja de diálogo, opciones */
+:root{color-scheme:dark;--bg:#170f33;--case:#231a4d;--sky:#2a1f5c;--ink:#f4f1ff;--dim:#b9aee8;--pink:#f39ac0;--gold:#ffe27a;--ice:#9fe3ff;--red:#e3394a;--btn:#8f7ae6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:24px/1.2 "VT323",monospace;overflow-x:clip;min-height:100vh;
+background-image:radial-gradient(#3a2d78 1px,transparent 1.5px);background-size:14px 14px}
+.wrap{max-width:880px;margin:0 auto;padding:clamp(12px,3vw,32px) 12px 40px}
+.case{background:var(--case);border:4px solid #0d0820;box-shadow:0 0 0 4px #4b3b8f,8px 8px 0 4px #0d0820;padding:14px}
+.hud{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;font-family:"Press Start 2P",monospace;font-size:11px;padding:4px 4px 12px;color:var(--dim)}
+.hud b{color:var(--ink);font-weight:400}
+.hearts{display:flex;gap:4px;align-items:center}
+.hearts svg{width:20px;height:18px}
+.screen{position:relative;aspect-ratio:320/150;border:4px solid #0d0820;overflow:hidden;background:var(--sky)}
+.screen>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.snow{position:absolute;inset:0;pointer-events:none}
+.snow i{position:absolute;top:-6px;width:4px;height:4px;background:#fff;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(calc(var(--h,400px) + 12px)) translateX(var(--dx,10px))}}
+@media (prefers-reduced-motion:reduce){.snow{display:none}}
+.box{margin-top:14px;background:#0d0820;border:4px solid var(--ink);box-shadow:inset 0 0 0 4px #4b3b8f;padding:16px 18px 18px}
+h1,h2{font-family:"Press Start 2P",monospace;font-weight:400;line-height:1.35;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(18px,4vw,30px);color:var(--ink);text-shadow:3px 3px 0 #e0457b}
+h2{font-size:clamp(13px,2.4vw,17px);color:var(--gold)}
+p{margin:0 0 10px;max-width:68ch}
+.q{color:var(--ice)}
+.choices{display:grid;gap:10px;margin-top:14px}
+button{font:inherit;font-size:22px;line-height:1.15;color:var(--ink);background:var(--btn);border:0;border-radius:0;padding:10px 14px;min-height:48px;text-align:left;cursor:pointer;
+box-shadow:inset -4px -4px 0 #5b48b5,inset 4px 4px 0 #b9aaf5,0 0 0 3px #0d0820;display:flex;gap:12px;align-items:center}
+button:hover{background:#a08cf0}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button .k{font-family:"Press Start 2P",monospace;font-size:11px;color:#0d0820;background:var(--gold);padding:5px 6px;flex:none}
+button.ok{background:#3bb88a;box-shadow:inset -4px -4px 0 #26805f,inset 4px 4px 0 #7fe0bb,0 0 0 3px #0d0820}
+button.bad{background:#6b2a3a;color:#d9a6b2;box-shadow:inset -4px -4px 0 #4a1a27,0 0 0 3px #0d0820;cursor:not-allowed;text-decoration:line-through}
+.fb{margin-top:14px;padding:10px 12px;border-left:6px solid var(--gold);background:#1d1442}
+.fb.no{border-color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.row button{flex:1 1 200px;justify-content:center;text-align:center}
+ol{margin:0;padding-left:1.3em}li{margin-bottom:6px}
+.ends{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px;font-size:19px}
+.ends span{padding:6px 8px;background:#1d1442;border:2px solid #4b3b8f}
+.ends .on{border-color:var(--gold);color:var(--gold)}
+.credit{margin-top:16px;font-size:19px;color:var(--dim);text-align:center}
+.tag{display:inline-block;font-family:"Press Start 2P",monospace;font-size:10px;padding:6px 8px;margin-bottom:12px;background:var(--pink);color:#0d0820}
+.tag.bad{background:var(--red);color:#fff}
+@media(max-width:600px){body{font-size:21px}button{font-size:20px}.box{padding:12px}.case{padding:8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="case">
+    <div class="hud" id="hud"></div>
+    <div class="screen" id="screen"><svg id="art" viewBox="0 0 320 150" shape-rendering="crispEdges" aria-hidden="true"></svg><div class="snow" id="snow"></div></div>
+    <div class="box" id="box" aria-live="polite"></div>
+  </div>
+  <p class="credit">Historia original: Martina, 3° Medio · Colegio San Agustín<br><a href="../../../index.html" style="color:var(--gold)">← Volver a El Mundo de Felipe</a></p>
+</div>
+<script>
+{
+const P={k:'#1b1530',w:'#f4f1ff',o:'#ff8a3d',r:'#e0457b',h:'#3a2a1e',s:'#e8b894',g:'#1b1530',m:'#a0524a',b:'#3d7bd9',d:'#1b1530',c:'#d99a4e',e:'#5a3418',y:'#ffd84a',t:'#7a4a2e',f:'#c9c2e8',n:'#8a5a2e',p:'#f4ecd0',q:'#8a7a5a',i:'#9fe3ff',R:'#e3394a',K:'#3a0a10'};
+const SPR={
+snowman:["....kkkk....","....kkkk....","...kkkkkk...","...wwwwww...","..wwkwwkww..","..wwwwoooo..","..wwwwwwww..","...wwwwww...","..rrrrrrrr..",".wwwwwrrwww.","wwwwwkrrwwww","wwwwwwwwwwww","wwwwwkwwwwww",".wwwwwwwwww.","..wwwwwwww.."],
+felipe:["..hhhhhh..",".hhhhhhhh.",".hssssssh.",".sggssggs.",".sggssggs.",".ssssssss.","..ssmmss..","...ssss...","..bbbbbb..",".bbbwwbbb.","bbbbwwbbbb","bbbbwwbbbb","ss.bbbb.ss","...bb.bb..","...dd.dd.."],
+cookie:["..cccc..",".cccccc.","ccecccec","cccccccc","cccceccc","cecccccc",".cccce c.".replace(' ','c'),"..cccc.."],
+cabin:["......ww......",".....wwww.....","....wwwwww....","...wwwwwwww...","..wwwwwwwwww..",".wwwwwwwwwwww.","wwwwwwwwwwwwww",".tttttttttttt.",".ttyyttttddtt.",".ttyyttttddtt.",".ttttttttddtt.",".ttttttttddtt."],
+beast:["............","....ffff....","..ffffffff..",".ffkkffffff.",".ffffffffff.","ffffffffffff","ffffffffffff","nnnnnnnnnnnn",".nnnnnnnnnn."],
+note:["pppppp..","pqqqqpp.","pppppppp","pqqqqqqp","pppppppp","pqqqqqpp","pppppppp","pqqqqqqp","pppppppp"],
+flake:["...i...","i..i..i",".i.i.i.","..iii..","iiiiiii","..iii..",".i.i.i.","i..i..i","...i..."],
+ribbon:["oo......",".oo.....","..oo....","...oo...","....oo..",".....oo.","....oo..","...oo..."],
+angry:["...kkkkkk...","..kRRRRRRk..",".kRRRRRRRRk.","kRkkRRRRkkRk","kRRkkRRkkRRk","kRRRRRRRRRRk","kRRRRRRRRRRk","kRRRkkkkRRRk","kRRkRRRRkRRk",".kRRRRRRRRk.","..kRRRRRRk..","...kkkkkk..."]
+};
+function spr(name,x,y,u){const g=SPR[name];let o='';g.forEach((row,j)=>{[...row].forEach((ch,i)=>{if(P[ch])o+=`<rect x="${x+i*u}" y="${y+j*u}" width="${u}" height="${u}" fill="${P[ch]}"/>`})});return o}
+function sprW(n){return SPR[n][0].length}function sprH(n){return SPR[n].length}
+
+let seed=7;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+function tree(x,y,s,col){let o='';for(let i=0;i<4;i++){const w=(4-i)*s*2,h=s*2;o+=`<rect x="${x-w/2}" y="${y-(i+1)*h}" width="${w}" height="${h}" fill="${col}"/><rect x="${x-w/2}" y="${y-(i+1)*h}" width="${w}" height="${s/2}" fill="#d9d2ff"/>`}return o+`<rect x="${x-s/2}" y="${y}" width="${s}" height="${s*1.5}" fill="#3a2a1e"/>`}
+function bg(kind){
+  seed=kind.length*13+3;let o='';
+  if(kind==='fail'){o+=`<rect width="320" height="150" fill="#9e0f1c"/>`;for(let y=0;y<150;y+=6)for(let x=(y/6%2)*3;x<320;x+=6)o+=`<rect x="${x}" y="${y}" width="2" height="2" fill="#c4202f"/>`;return o}
+  if(kind==='cave'){o+=`<rect width="320" height="150" fill="#141029"/>`;for(let x=0;x<320;x+=10){const h=8+Math.floor(rnd()*26);o+=`<rect x="${x+2}" y="0" width="6" height="${h}" fill="#5b7fb8"/><rect x="${x+4}" y="${h}" width="2" height="6" fill="#9fe3ff"/>`}o+=`<rect y="122" width="320" height="28" fill="#2c2458"/><rect y="122" width="320" height="4" fill="#9fe3ff"/>`;return o}
+  const sky=kind==='win'?'#2f2266':'#2a1f5c';
+  o+=`<rect width="320" height="150" fill="${sky}"/>`;
+  for(let i=0;i<40;i++)o+=`<rect x="${Math.floor(rnd()*320)}" y="${Math.floor(rnd()*70)}" width="${rnd()<.2?2:1}" height="${rnd()<.2?2:1}" fill="#fff8c8"/>`;
+  o+=`<rect x="250" y="14" width="22" height="22" fill="#ffe27a"/><rect x="246" y="18" width="30" height="14" fill="#ffe27a"/><rect x="258" y="20" width="4" height="4" fill="#e8c45a"/>`;
+  o+=`<rect x="20" y="22" width="44" height="6" fill="#f39ac0"/><rect x="28" y="16" width="22" height="6" fill="#f7b8d4"/><rect x="190" y="34" width="38" height="5" fill="#f39ac0"/><rect x="198" y="29" width="16" height="5" fill="#f7b8d4"/>`;
+  o+=`<polygon points="0,110 50,52 92,96 140,40 196,100 240,58 320,108 320,150 0,150" fill="#4b3b8f"/>`;
+  o+=`<polygon points="50,52 40,64 60,64" fill="#f4f1ff"/><polygon points="140,40 126,58 154,58" fill="#f4f1ff"/><polygon points="240,58 228,72 252,72" fill="#f4f1ff"/>`;
+  if(kind==='lake')o+=`<rect x="70" y="112" width="180" height="14" fill="#5fb8ff"/><rect x="84" y="108" width="150" height="4" fill="#8fd0ff"/><rect x="96" y="116" width="40" height="2" fill="#d6f1ff"/>`;
+  o+=`<rect y="${kind==='lake'?126:118}" width="320" height="40" fill="#e9e4ff"/>`;
+  const cols=['#6a55c9','#7b65d8','#5a46b4'];
+  for(let x=-6;x<330;x+=22){if(kind==='lake'&&x>60&&x<250)continue;if(kind==='cabin'&&x>110&&x<210)continue;o+=tree(x+Math.floor(rnd()*8),130+Math.floor(rnd()*8),3+Math.floor(rnd()*2),cols[Math.floor(rnd()*3)])}
+  if(kind==='win')for(let i=0;i<30;i++)o+=`<rect x="${Math.floor(rnd()*320)}" y="${Math.floor(rnd()*110)}" width="3" height="3" fill="${['#f39ac0','#ffe27a','#9fe3ff'][i%3]}"/>`;
+  return o}
+function scene(kind,sprites){let o=bg(kind);const n=sprites.length;sprites.forEach((s,i)=>{const u=s==='cabin'?5:s==='cookie'||s==='note'||s==='flake'||s==='ribbon'?6:5;const w=sprW(s)*u,h=sprH(s)*u;const cx=n===1?160:(i+1)*320/(n+1);const base=kind==='fail'?(150-h)/2:(kind==='cave'?122:126);o+=`<rect x="${cx-w/2+3}" y="${base-3}" width="${w-6}" height="4" fill="#000" opacity=".25"/>`+spr(s,cx-w/2,(kind==='fail'?base:base-h),u)});
+  if(sprites.includes('beast'))o+=`<text x="196" y="72" font-family="Press Start 2P,monospace" font-size="8" fill="#fff8c8">z z</text>`;
+  return o}
+
+const S={
+reglas:{bg:'night',sp:['flake'],title:'Reglas',html:`<ol><li>Tu objetivo: rescatar al profesor que fue secuestrado por el muñeco de nieve.</li><li>En cada escena eliges una opción. Lee antes de elegir: tus decisiones cambian el camino y el final.</li><li>Algunas puertas solo se abren respondiendo preguntas sobre la investigación de la nieve.</li><li>Tienes 3 corazones de calor. Cada respuesta equivocada te enfría un poco.</li><li>Cada respuesta correcta al primer intento te da una pista. Hay 11 finales.</li></ol><p style="margin-top:10px">Atajo: usa las teclas 1, 2, 3 y 4.</p>`,ch:[['¡Empezar!','s1']]},
+s1:{bg:'night',sp:['snowman'],title:'Noche en Portillo',text:'La salida a terreno terminó y el tío Felipe no volvió al bus. En la nieve hay pisadas enormes, redondas... y una zanahoria tirada. Entre los árboles, una figura blanca se aleja con alguien al hombro.',q:'¿Qué haces?',ch:[['Correr detrás de la figura','e_frio'],['Esconderte detrás de un árbol','e_castigo'],['Prepararte antes de salir','q_ropa']]},
+q_ropa:{bg:'night',sp:['flake'],title:'Antes de salir',text:'Portillo está a casi 2.900 metros. En el valle hacía calor, pero aquí arriba el aire muerde.',quiz:{q:'¿Por qué hace más frío a mayor altitud?',o:['Porque estás más lejos del Sol','Porque el aire tiene menos presión: se expande y se enfría','Porque la nieve enfría todo el aire de la montaña','Porque hay menos oxígeno que se queme'],a:1,ok:'¡Correcto! La temperatura baja unos 6,5 °C por cada 1.000 m de subida. Te pones capas, guantes y lentes de sol.',no:'Mmm, no. Piensa en qué le pasa al aire cuando sube y la presión baja.'},next:'fork'},
+fork:{bg:'night',sp:[],title:'¡Bien hecho!',text:'Llegas a una bifurcación. Tres caminos se extienden frente a ti: uno atraviesa el bosque siguiendo huellas, otro baja hacia un túnel y el último sube por una pendiente nevada.',q:'¿Por dónde sigues?',ch:[['Seguir las huellas','huellas'],['Entrar al túnel misterioso','tunel'],['Subir la pendiente','pendiente']]},
+huellas:{bg:'night',sp:['beast'],title:'¡Has seguido las huellas!',text:'Un animal misterioso duerme plácidamente en su nido. De él son las huellas, no del secuestrador. Tienes que salir de aquí sin despertarlo...',q:'¿Qué rastro sigues?',ch:[['Seguir unas marcas antiguas en la nieve','pendiente'],['Seguir un camino de galletas','galletas']]},
+galletas:{bg:'night',sp:['cookie','note'],title:'El rastro de galletas',text:'Hay pequeñas galletas repartidas sobre la nieve. Algunas están enteras, otras partidas y unas pocas parecen pisadas. Bajo la última hay un papel doblado.',q:'¿Qué haces?',ch:[['Seguir comiendo galletas','e_intox'],['Dejar las galletas para los osos','e_osos'],['Leer la nota bajo la galleta','e_trampa']]},
+pendiente:{bg:'lake',sp:[],title:'Desde las alturas...',text:'Desde lo alto ves la Laguna del Inca. Todos destacan la hermosura del agua... pero, ¿alguna vez te has fijado en su complemento? La nieve. Una voz helada resuena: "Si sabes tanto de nieve, responde".',ch:[['Aceptar el desafío','q_altitud']]},
+q_altitud:{bg:'lake',sp:['snowman'],title:'El desafío del valle',text:'"Desde el valle hasta la alta montaña el agua es la misma... ¿o no?"',quiz:{q:'¿Cómo influye la altitud en el uso del agua, desde el valle a la alta montaña?',o:['No influye: el agua se usa igual en todas partes','En el valle se usa más para agricultura, ganadería y consumo; arriba, la nieve sostiene ecosistemas y abastece a las zonas bajas','En la alta montaña se riega más porque hay más agua','La altitud solo cambia el color del agua'],a:1,ok:'Exacto: esa fue la hipótesis de la investigación. Cambian las actividades humanas y las condiciones ambientales con la altura.',no:'No es eso. Piensa en quién usa el agua abajo y qué hace la nieve arriba.'},next:'decide'},
+decide:{bg:'lake',sp:[],title:'¿Qué harás ahora?',text:'El Snowman se esfumó entre la neblina, pero dejó huellas hacia la montaña. Ves sectores de nieve a la sombra que se ven más gruesos que los del sol.',ch:[['Continuar el rescate del tío Felipe','refugio'],['Registrar tus observaciones y buscar una nueva ruta','registro'],['Concluir que la sombra fue la única causa de la conservación de la nieve','sombra']]},
+sombra:{bg:'fail',sp:['angry'],fx:-1,title:'¡Oh no!',text:'No puedes confirmarlo solo mirando: no comparaste directamente sectores soleados y sombreados en las mismas condiciones. Una conclusión apurada te dejó tiritando en el viento (−1 corazón).',ch:[['Regresar','decide']]},
+registro:{bg:'night',sp:['note'],fx:'pista',title:'Registro guardado',text:'Antes de continuar anotas en tu cuaderno: "Si aumenta la altitud desde el valle hasta la alta montaña, cambiará la forma en que se utiliza y aprovecha el agua, por las diferencias en las actividades humanas y las condiciones ambientales." (+1 pista)',ch:[['Seguir investigando','q_deshielo']]},
+q_deshielo:{bg:'night',sp:['flake'],title:'La importancia de esto...',text:'Mientras escribes, te preguntas por qué al Snowman le importa tanto la nieve de la cumbre.',quiz:{q:'¿Por qué la nieve de alta montaña es clave para el valle en verano?',o:['Porque se derrite de a poco y alimenta ríos y napas cuando casi no llueve','Porque enfría el valle durante el verano','Porque evita que llueva en el valle','No es clave: el valle usa solo agua de lluvia'],a:0,ok:'¡Sí! La nieve funciona como un embalse natural que libera agua lentamente.',no:'No. Piensa en de dónde viene el agua de los ríos en enero, cuando no llueve.'},next:'cintas'},
+cintas:{bg:'night',sp:['ribbon'],title:'La inteligencia tiene consecuencias',text:'Te tardaste anotando, pero encuentras un rastro de cintas naranjas dejadas por ****** . Llevan a una ladera con dos sectores: uno al sol y otro a la sombra de una roca.',ch:[['Seguir las cintas','q_variables']]},
+q_variables:{bg:'night',sp:['ribbon','flake'],title:'Un experimento en la ladera',text:'Las cintas marcan dos parcelas. Alguien estaba midiendo la nieve...',quiz:{q:'Para saber si la sombra conserva la nieve, ¿qué debes comparar?',o:['Una sola parcela a la sombra, mirándola muchas veces','Parcelas al sol y a la sombra a la misma altitud, midiendo el espesor de nieve','Nieve de Portillo con nieve de otra montaña','Lo que opinan tus compañeros'],a:1,ok:'Correcto: comparar cambiando solo una variable (sol/sombra) y dejando igual las demás.',no:'Así no puedes saberlo. Necesitas comparar y controlar las demás variables.'},next:'cueva'},
+cueva:{bg:'cave',sp:['felipe'],title:'¡Lo encontraste!',text:'Al final de las cintas, dentro de una cueva, está el tío Felipe con vida. ¡El Snowman no está cerca! Está golpeadito y medio congelado.',q:'¿Qué haces?',ch:[['Rescatarlo','e_enfermeria'],['Abandonarlo e ir por ayuda... mañana','e_abandono']]},
+refugio:{bg:'cabin',sp:['cabin'],title:'El camino del rescate',text:'Sigues las huellas hacia la montaña. El viento sopla con más fuerza y distingues un antiguo refugio cubierto de nieve. De pronto, escuchas un golpe desde el interior...',q:'¿Qué haces?',ch:[['Acercarte con cuidado y buscar una entrada segura','puerta'],['Rodear el refugio para buscar otra entrada','e_policia'],['Golpear la puerta y gritar que sabes que está ahí','e_ruido']]},
+tunel:{bg:'cave',sp:[],title:'Túnel misterioso',text:'El túnel está lleno de carámbanos. Un letrero tallado en el hielo dice: "Solo pasa quien piense como científico".',ch:[['Leer la primera pregunta','q_hipotesis']]},
+q_hipotesis:{bg:'cave',sp:['flake'],title:'Primera puerta de hielo',text:'La puerta tiene cuatro frases grabadas. Solo una es una hipótesis.',quiz:{q:'¿Cuál es una hipótesis bien formulada?',o:['La nieve es bonita','Si un sector de nieve recibe sombra, entonces se derretirá más lento que uno al sol','¿Por qué se derrite la nieve?','Ayer medimos 40 cm de nieve'],a:1,ok:'¡Bien! Tiene la forma "si... entonces..." y se puede poner a prueba.',no:'Eso es una opinión, una pregunta o un dato, no una hipótesis.'},next:'q_albedo'},
+q_albedo:{bg:'cave',sp:['flake'],title:'Segunda puerta de hielo',text:'Al otro lado, el suelo oscuro está sin nieve, pero la nieve blanca de al lado sigue intacta.',quiz:{q:'¿Por qué la nieve blanca se derrite más lento que la tierra oscura al sol?',o:['Porque refleja gran parte de la luz solar (tiene alto albedo)','Porque la nieve no recibe luz','Porque la tierra oscura produce calor propio','Porque la nieve es más pesada'],a:0,ok:'¡Correcto! Lo blanco refleja la luz; lo oscuro la absorbe y se calienta.',no:'No. Piensa en por qué una polera negra al sol quema más que una blanca.'},next:'salida'},
+salida:{bg:'cabin',sp:['cabin'],title:'Al final del túnel',text:'El túnel sale justo detrás de un refugio cubierto de nieve. De adentro sale un golpe sordo.',q:'¿Qué haces?',ch:[['Acercarte con cuidado y buscar una entrada segura','puerta'],['Golpear la puerta y gritar que sabes que está ahí','e_ruido']]},
+puerta:{bg:'cabin',sp:['snowman'],title:'La puerta lateral',text:'Te aproximas sin hacer ruido y encuentras una puerta lateral entreabierta. Adentro, el tío Felipe está atrapado tras un candado de hielo. El Snowman duerme en un rincón. En el candado hay una última pregunta.',ch:[['Leer el candado','q_sublim']]},
+q_sublim:{bg:'cave',sp:['felipe','flake'],title:'El candado de hielo',text:'"En la alta montaña, con aire seco, viento y mucho sol, la nieve puede desaparecer sin derretirse."',quiz:{q:'¿Cómo se llama el paso directo de sólido a gas?',o:['Fusión','Condensación','Sublimación','Evaporación'],a:2,ok:'¡Sublimación! El candado se desvanece en vapor sin dejar ni una gota.',no:'No. Ese proceso pasa por agua líquida o va en otra dirección.'},next:'e_rescate'},
+e_frio:{end:1,bg:'fail',sp:['angry'],title:'¡Qué frío!',text:'No llevabas la ropa adecuada y te has congelado. A casi 3.000 metros, salir corriendo sin abrigo no es valentía.'},
+e_castigo:{end:1,bg:'fail',sp:['snowman'],title:'Castigado',text:'Mientras te escondías, el monstruo de hielo congeló al profe Felipe. El boss Antonio te ha castigado.'},
+e_intox:{end:1,bg:'fail',sp:['cookie'],title:'Intoxicado',text:'La curiosidad estaba bien, pero la distracción no. Esas galletas llevaban días en la nieve. Te has intoxicado.'},
+e_osos:{end:1,bg:'fail',sp:['cookie'],title:'Osos imaginarios',text:'No hay osos en Portillo, pero si hubiera, estarían enfermos por tu culpa >:( Nunca alimentes a la fauna silvestre.'},
+e_trampa:{end:1,bg:'fail',sp:['note'],title:'La trampa',text:'"Si llegaste hasta aquí, caíste en mi trampa. Tu querido profesor está donde el invierno jamás termina. Debiste elegir mejor tus galletas." — Snowman'},
+e_policia:{end:1,bg:'night',sp:['cabin'],title:'Rescatado por error',text:'Rodeaste la montaña y la policía local creyó que estabas perdido: te han "rescatado". Explicaste lo que viviste y no te creyeron. Desde ese día, un nuevo profesor ocupa el asiento del tío Felipe en la sala de profesores...'},
+e_ruido:{end:1,bg:'fail',sp:['snowman'],title:'Demasiado ruido',text:'El Snowman te escuchó gritar. Cuando lograste entrar, ya había huido montaña arriba con el profe. Un buen investigador observa antes de actuar.'},
+e_abandono:{end:1,bg:'night',sp:[],title:'Asiento vacío',text:'Cuando volviste al día siguiente, la cueva estaba vacía. Desde ese día, un nuevo profesor ocupa el asiento del tío Felipe en la sala de profesores...'},
+e_hielo:{end:1,bg:'fail',sp:['flake'],title:'Sin calor',text:'Te quedaste sin corazones de calor. Demasiadas respuestas apuradas en la montaña. Repasa la investigación sobre la nieve e inténtalo de nuevo.'},
+e_enfermeria:{end:1,good:1,bg:'win',sp:['felipe'],title:'Rescate en enfermería',text:'Lo llevaste a la enfermería. Está golpeadito, pero ya sanará. Tus registros ayudaron a encontrar la cueva. ¡Felicidades!'},
+e_rescate:{end:1,good:1,bg:'win',sp:['felipe','snowman'],title:'Rescate perfecto',text:'¡Has rescatado al tío Felipe sano y salvo! El Snowman despierta, ve el candado sublimado y, derrotado por la ciencia, se derrite de vergüenza. ¡Felicidades!'}
+};
+const ENDS=Object.keys(S).filter(k=>S[k].end);
+const MAXP=Object.values(S).filter(s=>s.quiz||s.fx==='pista').length;
+let st,found=new Set();
+try{found=new Set(JSON.parse(localStorage.getItem('portillos-finales')||'[]'))}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const heart=on=>`<svg viewBox="0 0 10 9" shape-rendering="crispEdges"><path d="M1 0h3v1h2V0h3v1h1v4H9v1H8v1H7v1H6v1H4V8H3V7H2V6H1V5H0V1h1z" fill="${on?'#e3394a':'#3a2d78'}"/></svg>`;
+function hud(){$('hud').innerHTML=st?`<span class="hearts" aria-label="${st.h} corazones">Calor ${[0,1,2].map(i=>heart(i<st.h)).join('')}</span><span>Pistas <b>${st.p}/${MAXP}</b></span><span>Finales <b>${found.size}/${ENDS.length}</b></span>`:`<span>Portillos</span><span>Finales <b>${found.size}/${ENDS.length}</b></span>`}
+function art(kind,sp){$('art').innerHTML=scene(kind,sp)}
+function bind(){document.querySelectorAll('#box [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))}
+function btn(t,to,i){return `<button data-go="${to}"><span class="k">${i+1}</span>${esc(t)}</button>`}
+
+function title(){
+  st=null;hud();art('night',['snowman']);
+  $('box').innerHTML=`<h1>Welcome to Portillos</h1><p>El tío Felipe fue secuestrado por el muñeco de nieve. Solo tú, tu cuaderno de investigación y lo que sabes sobre la nieve pueden traerlo de vuelta.</p><div class="row"><button data-go="reglas">Reglas</button><button data-go="start">Start</button></div>`+(found.size?`<div class="ends">${ENDS.map(k=>`<span class="${found.has(k)?'on':''}">${found.has(k)?esc(S[k].title):'???'}</span>`).join('')}</div>`:'');
+  bind();
+}
+function go(id){
+  if(id==='start'){st={h:3,p:0,done:new Set()};id='s1'}
+  if(id==='title')return title();
+  if(!st)st={h:3,p:0,done:new Set()};
+  const s=S[id];if(!s)return;
+  if(s.fx===-1){st.h--;if(st.h<=0)return go('e_hielo')}
+  if(s.fx==='pista'&&!st.done.has(id)){st.p++;st.done.add(id)}
+  art(s.bg,s.sp);
+  if(s.end)return end(id,s);
+  hud();
+  let h=`<h2>${esc(s.title)}</h2>`+(s.html||`<p>${esc(s.text)}</p>`);
+  if(s.quiz){h+=`<p class="q"><b>${esc(s.quiz.q)}</b></p><div class="choices">${s.quiz.o.map((o,i)=>`<button data-a="${i}"><span class="k">${i+1}</span>${esc(o)}</button>`).join('')}</div><div id="fb"></div>`;$('box').innerHTML=h;quiz(id,s);return}
+  if(s.q)h+=`<p class="q">${esc(s.q)}</p>`;
+  h+=`<div class="choices">${s.ch.map((c,i)=>btn(c[0],c[1],i)).join('')}</div>`;
+  $('box').innerHTML=h;bind();
+}
+function quiz(id,s){
+  let miss=false;
+  document.querySelectorAll('#box [data-a]').forEach(b=>b.onclick=()=>{
+    if(b.classList.contains('bad')||b.disabled)return;
+    const a=+b.dataset.a;
+    if(a===s.quiz.a){
+      b.classList.add('ok');document.querySelectorAll('#box [data-a]').forEach(x=>x.disabled=true);
+      if(!miss&&!st.done.has(id)){st.p++;st.done.add(id)}
+      hud();
+      $('fb').innerHTML=`<div class="fb"><p>${esc(s.quiz.ok)}${miss?'':' (+1 pista)'}</p></div><div class="choices"><button data-go="${s.next}"><span class="k">1</span>Continuar →</button></div>`;
+      bind();$('fb').querySelector('button').focus();
+    }else{
+      miss=true;b.classList.add('bad');b.setAttribute('aria-disabled','true');st.h--;hud();
+      if(st.h<=0){setTimeout(()=>go('e_hielo'),700);$('fb').innerHTML=`<div class="fb no"><p>¡Te congelas!</p></div>`;return}
+      $('fb').innerHTML=`<div class="fb no"><p>${esc(s.quiz.no)} (−1 corazón)</p></div>`;
+    }
+  });
+}
+function end(id,s){
+  found.add(id);try{localStorage.setItem('portillos-finales',JSON.stringify([...found]))}catch(e){}
+  hud();
+  $('box').innerHTML=`<span class="tag ${s.good?'':'bad'}">${s.good?'Final feliz':'Fin'}</span><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p><p class="q">Pistas reunidas: ${st.p} de ${MAXP} · Finales descubiertos: ${found.size} de ${ENDS.length}</p><p>Has llegado al final... y yo también, tengo sueño, bye. Atte. Martina 3° M</p><div class="row"><button data-go="start">Jugar de nuevo</button><button data-go="title">Menú</button></div>`;
+  bind();
+}
+document.addEventListener('keydown',e=>{const n=+e.key;if(n>=1&&n<=4){const bs=[...document.querySelectorAll('#box .choices button:not(:disabled)')];const b=bs.filter(x=>!x.classList.contains('bad'))[n-1]||null;const all=[...document.querySelectorAll('#box .choices button')];const t=all[n-1];if(t&&!t.disabled&&!t.classList.contains('bad'))t.click()}});
+// nieve
+const sn=$('snow');const H=()=>sn.clientHeight||300;
+sn.innerHTML=Array.from({length:36},(_,i)=>`<i style="left:${(i*37)%100}%;animation-duration:${4+(i%7)}s;animation-delay:-${(i*1.3)%8}s;--dx:${(i%5)*6-12}px;opacity:${.4+(i%4)*.15}"></i>`).join('');
+const sizeSnow=()=>sn.style.setProperty('--h',H()+'px');
+const ro=new ResizeObserver(sizeSnow);ro.observe(sn);sizeSnow();
+title();
+}
+</script>
+</body>
+</html>
