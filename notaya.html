@@ -93,7 +93,7 @@ td.nr{color:var(--red);font-weight:700}td.nb{color:var(--blue);font-weight:700}
 .bloq header,.bloq nav,.bloq main{display:none!important}
 #gate{max-width:440px;margin:12vh auto;padding:28px;text-align:center}.bloq #gate{display:block}#gate{display:none}
 #gate p{color:var(--mut)}
-@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}#printArea svg{width:100%;height:auto;page-break-after:always;break-after:page}@page{size:letter;margin:10mm}}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}#printArea .pg{break-after:page;page-break-after:always}#printArea svg{width:100%;height:auto;display:block}#printArea .cut{border-top:.3mm dashed #888;margin:3mm 0}@page{size:letter;margin:10mm}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}}
 </style>
@@ -179,8 +179,9 @@ td.nr{color:var(--red);font-weight:700}td.nb{color:var(--blue);font-weight:700}
   <div class="two">
     <div>
       <h2>Hoja de respuestas</h2>
-      <p>Hasta 60 preguntas con 2 a 5 alternativas. Imprímela en tamaño carta y fotocópiala; los cuatro cuadrados y el punto negro le indican a la app cómo está orientada la hoja.</p>
-      <div class="row"><label style="width:120px">Copias<input id="copias" type="number" min="1" max="50" value="1"></label><button class="pri" id="printBtn" style="align-self:flex-end">Imprimir</button></div>
+      <p>Hasta 60 preguntas con 2 a 5 alternativas. Su tamaño se ajusta a la prueba. Los cuatro cuadrados y el punto negro le indican a la app cómo está orientada la hoja.</p>
+      <div class="row"><label style="width:140px">N° de hojas<input id="copias" type="number" min="1" max="50" value="1"></label><button class="pri" id="printBtn" style="align-self:flex-end">Imprimir</button></div>
+      <p class="note" id="porPag"></p>
       <p class="note" id="printMsg">Tip: marca con lápiz grafito o pasta oscura, rellenando el círculo completo.</p>
     </div>
     <div class="sheetwrap" id="sheetPrev"></div>
@@ -204,7 +205,11 @@ td.nr{color:var(--red);font-weight:700}td.nb{color:var(--blue);font-weight:700}
 <script>
 {
 const LET='ABCDE', KEY='notaya-v1';
-const G={M:[[12,12],[188,12],[12,248],[188,248]],dot:[27,12],r:2.7,y0:86,rh:7.4,rows:20,colX:[18,78,138],bx:12,dx:8,idX:52,idDx:7.4,idY:[60,69]};
+let G;
+/* Geometría compacta: la hoja crece solo lo necesario según preguntas y alternativas. */
+function geo(p){const r=2.3,dx=6.5,need=8+(p.alt-1)*dx+r+4.5,maxC=Math.max(1,Math.min(6,Math.floor(172/need))),rows=Math.max(5,Math.ceil(p.n/maxC)),
+  cols=Math.ceil(p.n/rows),cw=Math.max(need,Math.min(52,172/cols)),y0=43,rh=6.6,H=Math.round((y0+(rows-1)*rh+r+12)*10)/10;
+  return{H,M:[[8,8],[192,8],[8,H-8],[192,H-8]],dot:[19,8],r,y0,rh,rows,cols,colX:[...Array(cols)].map((_,c)=>12+c*cw),bx:8,dx,idX:44,idDx:6.5,idY:[27,33.2]}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const coma=(x,d=1)=>x.toFixed(d).replace('.',',');
@@ -239,22 +244,22 @@ const nombreDe=(p,l)=>{if(l<1)return'';const a=p.alumnos.split('\n').map(s=>s.tr
 const qpos=(i,k)=>{const c=Math.floor(i/G.rows),r=i%G.rows;return[G.colX[c]+G.bx+k*G.dx,G.y0+r*G.rh]};
 const idpos=(row,d)=>[G.idX+d*G.idDx,G.idY[row]];
 function svgSheet(p){
-  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 260" font-family="Arial,Helvetica,sans-serif" fill="#000"><rect width="200" height="260" fill="#fff"/>`;
-  for(const[x,y]of G.M)s+=`<rect x="${x-5}" y="${y-5}" width="10" height="10"/>`;
-  s+=`<circle cx="${G.dot[0]}" cy="${G.dot[1]}" r="3.2"/>`;
-  s+=`<text x="34" y="13.6" font-size="5.2" font-weight="700">${esc(p.nombre).slice(0,60)}</text><text x="34" y="19.4" font-size="3" fill="#444">${esc(p.curso)}${p.curso?' · ':''}${p.n} preguntas · Hoja de respuestas</text>`;
-  s+=`<text x="14" y="34" font-size="3.6">Nombre</text><line x1="28" y1="34.6" x2="186" y2="34.6" stroke="#000" stroke-width=".3"/>`;
-  s+=`<text x="14" y="44" font-size="3.6">Curso</text><line x1="26" y1="44.6" x2="100" y2="44.6" stroke="#000" stroke-width=".3"/><text x="106" y="44" font-size="3.6">Fecha</text><line x1="118" y1="44.6" x2="186" y2="44.6" stroke="#000" stroke-width=".3"/>`;
-  s+=`<text x="14" y="54.6" font-size="3" font-weight="700">N° de lista</text><text x="14" y="61.1" font-size="2.9">Decena</text><text x="14" y="70.1" font-size="2.9">Unidad</text>`;
-  for(let d=0;d<10;d++){const[x]=idpos(0,d);s+=`<text x="${x}" y="54.6" font-size="2.9" text-anchor="middle" fill="#444">${d}</text>`;for(let r=0;r<2;r++){const[,y]=idpos(r,d);s+=`<circle cx="${x}" cy="${y}" r="${G.r}" fill="none" stroke="#222" stroke-width=".45"/>`}}
-  ['Rellena por completo un','solo círculo por pregunta.','Usa lápiz grafito o pasta','oscura. Ej: 07 = decena 0,','unidad 7.'].forEach((t,i)=>s+=`<text x="130" y="${55+i*4}" font-size="2.8" fill="#333">${t}</text>`);
-  const cols=Math.ceil(p.n/G.rows);
-  for(let c=0;c<cols;c++)for(let k=0;k<p.alt;k++){const[x]=qpos(c*G.rows,k);s+=`<text x="${x}" y="${G.y0-5.4}" font-size="3.2" text-anchor="middle" font-weight="700" fill="#333">${LET[k]}</text>`}
-  for(let i=0;i<p.n;i++){const[x0,y]=qpos(i,0);s+=`<text x="${x0-5}" y="${y+1.2}" font-size="3.4" text-anchor="end" font-weight="700">${i+1}</text>`;
-    for(let k=0;k<p.alt;k++){const[x]=qpos(i,k);s+=`<circle cx="${x}" cy="${y}" r="${G.r}" fill="none" stroke="#222" stroke-width=".45"/>`}}
-  s+=`<text x="100" y="250" font-size="2.6" text-anchor="middle" fill="#888">NotaYa · no dobles ni rayes los cuadrados negros</text></svg>`;
-  return s;
+  G=geo(p);const ln=(x1,x2,y)=>`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#000" stroke-width=".3"/>`;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 ${G.H}" font-family="Arial,Helvetica,sans-serif" fill="#000"><rect width="200" height="${G.H}" fill="#fff"/>`;
+  for(const[x,y]of G.M)s+=`<rect x="${x-4}" y="${y-4}" width="8" height="8"/>`;
+  s+=`<circle cx="${G.dot[0]}" cy="${G.dot[1]}" r="2.6"/>`;
+  s+=`<text x="25" y="10" font-size="4.2" font-weight="700">${esc((p.nombre+(p.curso?' · '+p.curso:'')).slice(0,62))}</text>`;
+  s+=`<text x="12" y="17" font-size="3.3">Nombre</text>${ln(25,186,17.5)}`;
+  s+=`<text x="12" y="22.6" font-size="2.6" font-weight="700">N° de lista</text><text x="12" y="28" font-size="2.6">Decena</text><text x="12" y="34.2" font-size="2.6">Unidad</text>`;
+  for(let d=0;d<10;d++){const[x]=idpos(0,d);s+=`<text x="${x}" y="22.6" font-size="2.6" text-anchor="middle" fill="#444">${d}</text>`;for(let r=0;r<2;r++){const[,y]=idpos(r,d);s+=`<circle cx="${x}" cy="${y}" r="${G.r}" fill="none" stroke="#222" stroke-width=".4"/>`}}
+  ['Rellena por completo un solo círculo','por pregunta, con lápiz oscuro.','N° 07 = decena 0, unidad 7.'].forEach((t,i)=>s+=`<text x="112" y="${26+i*3.6}" font-size="2.5" fill="#333">${t}</text>`);
+  for(let c=0;c<G.cols;c++)for(let k=0;k<p.alt;k++){const[x]=qpos(c*G.rows,k);s+=`<text x="${x}" y="${G.y0-4.2}" font-size="2.8" text-anchor="middle" font-weight="700" fill="#333">${LET[k]}</text>`}
+  for(let i=0;i<p.n;i++){const[x0,y]=qpos(i,0);s+=`<text x="${x0-4}" y="${y+1}" font-size="3" text-anchor="end" font-weight="700">${i+1}</text>`;
+    for(let k=0;k<p.alt;k++){const[x]=qpos(i,k);s+=`<circle cx="${x}" cy="${y}" r="${G.r}" fill="none" stroke="#222" stroke-width=".4"/>`}}
+  return s+'</svg>';
 }
+/* Cuántas hojas caben en una carta (área útil ~196 × 259 mm, con 6 mm entre hojas para cortar). */
+const porPagina=p=>Math.max(1,Math.floor((259+6)/(geo(p).H*0.98+6)));
 
 /* ---------- Visión: marcas, homografía, lectura ---------- */
 function grab(src,maxSide){
@@ -294,7 +299,7 @@ function findQuad(im){
     const pts=q.map(c=>[c.cx,c.cy]);let sg=0,okc=true,minSide=1e9;
     for(let i=0;i<4;i++){const A=pts[i],B=pts[(i+1)%4],C=pts[(i+2)%4];const cr=(B[0]-A[0])*(C[1]-B[1])-(B[1]-A[1])*(C[0]-B[0]);
       if(sg===0)sg=Math.sign(cr);else if(Math.sign(cr)!==sg)okc=false;minSide=Math.min(minSide,Math.hypot(B[0]-A[0],B[1]-A[1]))}
-    if(okc&&minSide>minDim*0.2)return pts;
+    if(okc&&minSide>minDim*0.08)return pts;
   }
   return null;
 }
@@ -315,8 +320,8 @@ function readRow(im,H,pts){const m=pts.map(([x,y])=>meanAt(im,H,x,y,G.r*0.55)),r
   if(mx<0.22)return{v:-1,d};const mk=d.map((v,i)=>v>=Math.max(0.22,mx*0.6)?i:-1).filter(i=>i>=0);
   return{v:mk.length===1?mk[0]:-2,d};}
 function leer(im,p,quad){
-  const S4=[G.M[0],G.M[1],G.M[3],G.M[2]];let H=null,best=1e9;
-  for(let k=0;k<4;k++){const h=homog(S4,[0,1,2,3].map(i=>quad[(i+k)%4]));if(!h)continue;const dm=meanAt(im,h,G.dot[0],G.dot[1],2);if(dm<best){best=dm;H=h}}
+  G=geo(p);const S4=[G.M[0],G.M[1],G.M[3],G.M[2]];let H=null,best=1e9;
+  for(let k=0;k<4;k++){const h=homog(S4,[0,1,2,3].map(i=>quad[(i+k)%4]));if(!h)continue;const dm=meanAt(im,h,G.dot[0],G.dot[1],1.6);if(dm<best){best=dm;H=h}}
   if(!H)return null;
   const resp=[];for(let i=0;i<p.n;i++)resp.push(readRow(im,H,[...Array(p.alt)].map((_,k)=>qpos(i,k))).v);
   const dec=readRow(im,H,[...Array(10)].map((_,d)=>idpos(0,d))).v,uni=readRow(im,H,[...Array(10)].map((_,d)=>idpos(1,d))).v;
@@ -324,6 +329,7 @@ function leer(im,p,quad){
   return{resp,lista,H,quad};
 }
 function anotar(im,r,p){
+  G=geo(p);
   const c=document.createElement('canvas');c.width=im.w;c.height=im.h;const x=c.getContext('2d');x.drawImage(im.c,0,0);
   x.lineWidth=Math.max(2,im.w/300);x.strokeStyle='#1d8a4a';x.beginPath();r.quad.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.stroke();
   for(let i=0;i<p.n;i++)for(let k=0;k<p.alt;k++){const[sx,sy]=qpos(i,k),[u,v]=r.H(sx,sy),[u2,v2]=r.H(sx+G.r,sy),rad=Math.hypot(u2-u,v2-v)*1.15;
@@ -440,8 +446,8 @@ $('#pDel').onclick=e=>{const b=e.target;if(S.pruebas.length<2){toast('Debe queda
   S.pruebas=S.pruebas.filter(p=>p.id!==S.activa);S.activa=S.pruebas[0].id;save();renderAll()};
 
 /* ---------- Hoja, escala, info ---------- */
-function renderHoja(){$('#sheetPrev').innerHTML=svgSheet(P())}
-$('#printBtn').onclick=()=>{const n=Math.max(1,Math.min(50,parseInt($('#copias').value)||1)),s=svgSheet(P());$('#printArea').innerHTML=s.repeat(n);
+function renderHoja(){$('#sheetPrev').innerHTML=svgSheet(P());const k=porPagina(P());$('#porPag').textContent=k>1?`Caben ${k} hojas por página carta: imprime y corta por la línea punteada. Escanea cada hoja por separado.`:'Cabe 1 hoja por página carta.'}
+$('#printBtn').onclick=()=>{const n=Math.max(1,Math.min(50,parseInt($('#copias').value)||1)),s=svgSheet(P());const k=porPagina(P());let h='';for(let i=0;i<n;i+=k)h+='<div class="pg">'+Array(Math.min(k,n-i)).fill(s).join('<div class="cut"></div>')+'</div>';$('#printArea').innerHTML=h;
   try{window.print();$('#printMsg').textContent='Si no se abrió el diálogo de impresión, abre esta app como archivo en tu navegador (en la vista de Claude imprimir está bloqueado).'}catch(e){$('#printMsg').textContent='Imprimir está bloqueado en esta vista: abre la app como archivo en tu navegador.'}};
 function renderEsc(){const p=P(),keyed=p.clave.filter(c=>c>=0).length||p.n,pmax=keyed*p.pts;
   $('#escTitle').textContent=`Escala · ${p.nombre}`;
