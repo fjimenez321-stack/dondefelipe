@@ -89,11 +89,18 @@ td.nr{color:var(--red);font-weight:700}td.nb{color:var(--blue);font-weight:700}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;transition:transform .25s,opacity .25s;opacity:0;pointer-events:none;z-index:20;max-width:92vw}
 #toast.on{transform:translateX(-50%);opacity:1}
 .note{font-size:14px;color:var(--mut);margin-top:8px}
+[hidden]{display:none!important}
 #printArea{display:none}
+.nomimg{margin-top:12px}.nomimg canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:4px}
+img.dib{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff}
+.gal{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.gal figure{margin:0;background:var(--card);border-radius:12px;padding:10px;display:grid;gap:8px}
+.gal img{width:100%;height:auto;border-radius:8px;background:#fff}
+.gal figcaption{display:flex;justify-content:space-between;gap:8px}.gal .nr{color:var(--red)}.gal .nb{color:var(--blue)}
 .bloq header,.bloq nav,.bloq main{display:none!important}
 #gate{max-width:440px;margin:12vh auto;padding:28px;text-align:center}.bloq #gate{display:block}#gate{display:none}
 #gate p{color:var(--mut)}
-@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}#printArea svg{width:100%;height:auto;page-break-after:always;break-after:page}@page{size:letter;margin:10mm}}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}#printArea .pg{break-after:page;page-break-after:always}#printArea svg{width:100%;height:auto;display:block}#printArea .cut{border-top:.3mm dashed #888;margin:3mm 0}@page{size:letter;margin:10mm}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}}
 </style>
@@ -144,6 +151,7 @@ td.nr{color:var(--red);font-weight:700}td.nb{color:var(--blue);font-weight:700}
     <div class="scroll"><table id="tabla"></table></div>
     <div><h3 style="margin-top:0">Análisis por pregunta</h3><p class="mut" style="margin:0 0 8px">Porcentaje de logro y la alternativa incorrecta más elegida.</p><div id="items"></div></div>
   </div>
+  <div id="galBox" hidden><h3>Dibujos</h3><div class="gal" id="gal"></div></div>
 </section>
 
 <section id="t-cfg">
@@ -160,9 +168,11 @@ td.nr{color:var(--red);font-weight:700}td.nb{color:var(--blue);font-weight:700}
         <label>Nota mínima<input id="f-nmin" type="number" step="0.1"></label>
         <label>Nota aprobación<input id="f-naprob" type="number" step="0.1"></label>
         <label>Nota máxima<input id="f-nmax" type="number" step="0.1"></label>
+        <label>Recuadro de dibujo<select id="f-dibujo"><option value="no">Sin recuadro</option><option value="s">Pequeño</option><option value="m">Mediano</option><option value="l">Grande</option></select></label>
+        <label style="grid-column:1/-1">Indicación del dibujo (opcional)<input id="f-dibujoTxt" maxlength="90" placeholder="Ej: Dibuja y rotula una célula animal"></label>
       </div>
       <h3>Lista del curso</h3>
-      <p class="mut" style="margin:0 0 6px">Un nombre por línea, en orden de lista. El alumno marca su N° de lista en la hoja y el nombre aparece solo.</p>
+      <p class="mut" style="margin:0 0 6px">Un nombre por línea, en orden de lista. Al escanear, la app te propone al siguiente alumno de la lista y te muestra el nombre escrito en la hoja para confirmarlo. Conviene escanear las hojas ordenadas por lista.</p>
       <textarea id="f-alumnos" placeholder="Acevedo Rojas, Martina&#10;Bravo Soto, Tomás&#10;…"></textarea>
       <h3>Pruebas guardadas</h3>
       <div class="row"><button id="pNew">Nueva prueba</button><button id="pDup">Duplicar</button><button class="danger" id="pDel">Eliminar</button></div>
@@ -179,8 +189,9 @@ td.nr{color:var(--red);font-weight:700}td.nb{color:var(--blue);font-weight:700}
   <div class="two">
     <div>
       <h2>Hoja de respuestas</h2>
-      <p>Hasta 60 preguntas con 2 a 5 alternativas. Imprímela en tamaño carta y fotocópiala; los cuatro cuadrados y el punto negro le indican a la app cómo está orientada la hoja.</p>
-      <div class="row"><label style="width:120px">Copias<input id="copias" type="number" min="1" max="50" value="1"></label><button class="pri" id="printBtn" style="align-self:flex-end">Imprimir</button></div>
+      <p>Hasta 60 preguntas con 2 a 5 alternativas. Su tamaño se ajusta a la prueba (y al recuadro de dibujo, si lo agregas). Los cuatro cuadrados y el punto negro le indican a la app cómo está orientada la hoja.</p>
+      <div class="row"><label style="width:140px">N° de hojas<input id="copias" type="number" min="1" max="50" value="1"></label><button class="pri" id="printBtn" style="align-self:flex-end">Imprimir</button></div>
+      <p class="note" id="porPag"></p>
       <p class="note" id="printMsg">Tip: marca con lápiz grafito o pasta oscura, rellenando el círculo completo.</p>
     </div>
     <div class="sheetwrap" id="sheetPrev"></div>
@@ -204,16 +215,23 @@ td.nr{color:var(--red);font-weight:700}td.nb{color:var(--blue);font-weight:700}
 <script>
 {
 const LET='ABCDE', KEY='notaya-v1';
-const G={M:[[12,12],[188,12],[12,248],[188,248]],dot:[27,12],r:2.7,y0:86,rh:7.4,rows:20,colX:[18,78,138],bx:12,dx:8,idX:52,idDx:7.4,idY:[60,69]};
+let G;
+/* Geometría compacta: preguntas en columnas a lo ancho de toda la hoja (pocas filas = hoja baja).
+   Recuadro de dibujo opcional bajo las respuestas. Unidades: la hoja mide 200 de ancho. */
+const DIB={no:0,s:35,m:55,l:110};
+function geo(p){const r=2.2,dx=6,need=7+(p.alt-1)*dx+r+2.6,maxC=Math.max(1,Math.min(8,Math.floor(186/need))),rows=Math.ceil(p.n/maxC),
+  cols=Math.ceil(p.n/rows),cw=Math.min(need*1.35,186/cols),y0=27,rh=6,last=y0+(rows-1)*rh,db=DIB[p.dibujo]||0,bY=last+r+(p.dibujoTxt?8:5),
+  H=Math.round(((db?bY+db+3:last+r+2)+12)*10)/10;
+  return{H,M:[[8,8],[192,8],[8,H-8],[192,H-8]],dot:[19,8],r,y0,rh,rows,cols,colX:[...Array(cols)].map((_,c)=>7+c*cw),bx:7,dx,box:db?[10,bY,180,db]:null}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const coma=(x,d=1)=>x.toFixed(d).replace('.',',');
 
-function nuevaPrueba(nombre){return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),nombre:nombre||'Prueba 1',curso:'',n:20,alt:5,pts:1,exig:60,nmin:1,nmax:7,naprob:4,clave:Array(20).fill(-1),alumnos:'',res:[]}}
+function nuevaPrueba(nombre){return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),nombre:nombre||'Prueba 1',curso:'',n:20,alt:5,pts:1,exig:60,nmin:1,nmax:7,naprob:4,clave:Array(20).fill(-1),alumnos:'',dibujo:'no',dibujoTxt:'',res:[]}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.pruebas&&s.pruebas.length)return s}catch(e){}
   const p=nuevaPrueba('Prueba de ejemplo');p.clave=[...'BDACABDCEADBCAEDBACD'].map(c=>LET.indexOf(c));return{pruebas:[p],activa:p.id}}
 let S=load();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('No se pudo guardar: la memoria del navegador está llena. Exporta y borra pruebas antiguas.');return false}};
 const P=()=>S.pruebas.find(p=>p.id===S.activa)||S.pruebas[0];
 
 /* ---------- Nota chilena (igual que escaladenotas.cl) ---------- */
@@ -237,24 +255,22 @@ const nombreDe=(p,l)=>{if(l<1)return'';const a=p.alumnos.split('\n').map(s=>s.tr
 
 /* ---------- Hoja SVG ---------- */
 const qpos=(i,k)=>{const c=Math.floor(i/G.rows),r=i%G.rows;return[G.colX[c]+G.bx+k*G.dx,G.y0+r*G.rh]};
-const idpos=(row,d)=>[G.idX+d*G.idDx,G.idY[row]];
 function svgSheet(p){
-  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 260" font-family="Arial,Helvetica,sans-serif" fill="#000"><rect width="200" height="260" fill="#fff"/>`;
-  for(const[x,y]of G.M)s+=`<rect x="${x-5}" y="${y-5}" width="10" height="10"/>`;
-  s+=`<circle cx="${G.dot[0]}" cy="${G.dot[1]}" r="3.2"/>`;
-  s+=`<text x="34" y="13.6" font-size="5.2" font-weight="700">${esc(p.nombre).slice(0,60)}</text><text x="34" y="19.4" font-size="3" fill="#444">${esc(p.curso)}${p.curso?' · ':''}${p.n} preguntas · Hoja de respuestas</text>`;
-  s+=`<text x="14" y="34" font-size="3.6">Nombre</text><line x1="28" y1="34.6" x2="186" y2="34.6" stroke="#000" stroke-width=".3"/>`;
-  s+=`<text x="14" y="44" font-size="3.6">Curso</text><line x1="26" y1="44.6" x2="100" y2="44.6" stroke="#000" stroke-width=".3"/><text x="106" y="44" font-size="3.6">Fecha</text><line x1="118" y1="44.6" x2="186" y2="44.6" stroke="#000" stroke-width=".3"/>`;
-  s+=`<text x="14" y="54.6" font-size="3" font-weight="700">N° de lista</text><text x="14" y="61.1" font-size="2.9">Decena</text><text x="14" y="70.1" font-size="2.9">Unidad</text>`;
-  for(let d=0;d<10;d++){const[x]=idpos(0,d);s+=`<text x="${x}" y="54.6" font-size="2.9" text-anchor="middle" fill="#444">${d}</text>`;for(let r=0;r<2;r++){const[,y]=idpos(r,d);s+=`<circle cx="${x}" cy="${y}" r="${G.r}" fill="none" stroke="#222" stroke-width=".45"/>`}}
-  ['Rellena por completo un','solo círculo por pregunta.','Usa lápiz grafito o pasta','oscura. Ej: 07 = decena 0,','unidad 7.'].forEach((t,i)=>s+=`<text x="130" y="${55+i*4}" font-size="2.8" fill="#333">${t}</text>`);
-  const cols=Math.ceil(p.n/G.rows);
-  for(let c=0;c<cols;c++)for(let k=0;k<p.alt;k++){const[x]=qpos(c*G.rows,k);s+=`<text x="${x}" y="${G.y0-5.4}" font-size="3.2" text-anchor="middle" font-weight="700" fill="#333">${LET[k]}</text>`}
-  for(let i=0;i<p.n;i++){const[x0,y]=qpos(i,0);s+=`<text x="${x0-5}" y="${y+1.2}" font-size="3.4" text-anchor="end" font-weight="700">${i+1}</text>`;
-    for(let k=0;k<p.alt;k++){const[x]=qpos(i,k);s+=`<circle cx="${x}" cy="${y}" r="${G.r}" fill="none" stroke="#222" stroke-width=".45"/>`}}
-  s+=`<text x="100" y="250" font-size="2.6" text-anchor="middle" fill="#888">NotaYa · no dobles ni rayes los cuadrados negros</text></svg>`;
-  return s;
+  G=geo(p);
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 ${G.H}" font-family="Arial,Helvetica,sans-serif" fill="#000"><rect width="200" height="${G.H}" fill="#fff"/>`;
+  for(const[x,y]of G.M)s+=`<rect x="${x-4}" y="${y-4}" width="8" height="8"/>`;
+  s+=`<circle cx="${G.dot[0]}" cy="${G.dot[1]}" r="2.6"/>`;
+  s+=`<text x="25" y="9.6" font-size="4" font-weight="700">${esc((p.nombre+(p.curso?' · '+p.curso:'')).slice(0,64))}</text>`;
+  s+=`<text x="8" y="18" font-size="3.2">Nombre</text><line x1="21" y1="18.5" x2="186" y2="18.5" stroke="#000" stroke-width=".3"/>`;
+  for(let c=0;c<G.cols;c++)for(let k=0;k<p.alt;k++){const[x]=qpos(c*G.rows,k);s+=`<text x="${x}" y="${G.y0-3.9}" font-size="2.6" text-anchor="middle" font-weight="700" fill="#333">${LET[k]}</text>`}
+  for(let i=0;i<p.n;i++){const[x0,y]=qpos(i,0);s+=`<text x="${x0-3.4}" y="${y+1}" font-size="2.8" text-anchor="end" font-weight="700">${i+1}</text>`;
+    for(let k=0;k<p.alt;k++){const[x]=qpos(i,k);s+=`<circle cx="${x}" cy="${y}" r="${G.r}" fill="none" stroke="#222" stroke-width=".4"/>`}}
+  if(G.box){const[x,y,w,h]=G.box;if(p.dibujoTxt)s+=`<text x="${x}" y="${y-2.2}" font-size="3" fill="#222">${esc(p.dibujoTxt.slice(0,90))}</text>`;
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="none" stroke="#555" stroke-width=".35"/>`}
+  return s+'</svg>';
 }
+/* Cuántas hojas caben en una carta (área útil ~196 × 259 mm, con 6 mm entre hojas para cortar). */
+const porPagina=p=>Math.max(1,Math.floor((259+6)/(geo(p).H*0.98+6)));
 
 /* ---------- Visión: marcas, homografía, lectura ---------- */
 function grab(src,maxSide){
@@ -264,7 +280,7 @@ function grab(src,maxSide){
   const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);
   const d=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);
   for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
-  return{g,w,h,c};
+  return{g,w,h,c,d};
 }
 function findQuad(im){
   const{g,w,h}=im,W1=w+1,I=new Float64Array(W1*(h+1));
@@ -285,8 +301,8 @@ function findQuad(im){
     comps.push({cnt,cx:sx/cnt,cy:sy/cnt,bw:mxx-mnx+1,bh:mxy-mny+1,touch:mnx===0||mny===0||mxx===w-1||mxy===h-1})}
   const cand=comps.filter(c=>{const ar=c.bw/c.bh;return c.cnt>=25&&!c.touch&&ar>0.55&&ar<1.8&&c.cnt/(c.bw*c.bh)>=0.7&&c.bw<w/5&&c.bh<h/5}).sort((a,b)=>b.cnt-a.cnt);
   const minDim=Math.min(w,h);
-  for(let a=0;a<6&&a<cand.length;a++){
-    const top=cand[a],set=cand.slice(a).filter(c=>c.cnt>=top.cnt*0.2);if(set.length<4)break;
+  for(let a=0;a<10&&a<cand.length;a++){
+    const top=cand[a],set=cand.slice(a).filter(c=>c.cnt>=top.cnt*0.2);if(set.length<4)continue;
     const pick=f=>set.reduce((b,c)=>f(c)>f(b)?c:b);
     const tl=pick(c=>-(c.cx+c.cy)),br=pick(c=>c.cx+c.cy),tr=pick(c=>c.cx-c.cy),bl=pick(c=>c.cy-c.cx);
     const q=[tl,tr,br,bl];if(new Set(q).size<4)continue;
@@ -294,7 +310,7 @@ function findQuad(im){
     const pts=q.map(c=>[c.cx,c.cy]);let sg=0,okc=true,minSide=1e9;
     for(let i=0;i<4;i++){const A=pts[i],B=pts[(i+1)%4],C=pts[(i+2)%4];const cr=(B[0]-A[0])*(C[1]-B[1])-(B[1]-A[1])*(C[0]-B[0]);
       if(sg===0)sg=Math.sign(cr);else if(Math.sign(cr)!==sg)okc=false;minSide=Math.min(minSide,Math.hypot(B[0]-A[0],B[1]-A[1]))}
-    if(okc&&minSide>minDim*0.2)return pts;
+    if(okc&&minSide>minDim*0.08)return pts;
   }
   return null;
 }
@@ -315,15 +331,14 @@ function readRow(im,H,pts){const m=pts.map(([x,y])=>meanAt(im,H,x,y,G.r*0.55)),r
   if(mx<0.22)return{v:-1,d};const mk=d.map((v,i)=>v>=Math.max(0.22,mx*0.6)?i:-1).filter(i=>i>=0);
   return{v:mk.length===1?mk[0]:-2,d};}
 function leer(im,p,quad){
-  const S4=[G.M[0],G.M[1],G.M[3],G.M[2]];let H=null,best=1e9;
-  for(let k=0;k<4;k++){const h=homog(S4,[0,1,2,3].map(i=>quad[(i+k)%4]));if(!h)continue;const dm=meanAt(im,h,G.dot[0],G.dot[1],2);if(dm<best){best=dm;H=h}}
+  G=geo(p);const S4=[G.M[0],G.M[1],G.M[3],G.M[2]];let H=null,best=1e9;
+  for(let k=0;k<4;k++){const h=homog(S4,[0,1,2,3].map(i=>quad[(i+k)%4]));if(!h)continue;const dm=meanAt(im,h,G.dot[0],G.dot[1],1.6);if(dm<best){best=dm;H=h}}
   if(!H)return null;
   const resp=[];for(let i=0;i<p.n;i++)resp.push(readRow(im,H,[...Array(p.alt)].map((_,k)=>qpos(i,k))).v);
-  const dec=readRow(im,H,[...Array(10)].map((_,d)=>idpos(0,d))).v,uni=readRow(im,H,[...Array(10)].map((_,d)=>idpos(1,d))).v;
-  const lista=uni>=0?(dec>=0?dec*10:0)+uni:-1;
-  return{resp,lista,H,quad};
+  return{resp,H,quad};
 }
 function anotar(im,r,p){
+  G=geo(p);
   const c=document.createElement('canvas');c.width=im.w;c.height=im.h;const x=c.getContext('2d');x.drawImage(im.c,0,0);
   x.lineWidth=Math.max(2,im.w/300);x.strokeStyle='#1d8a4a';x.beginPath();r.quad.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.stroke();
   for(let i=0;i<p.n;i++)for(let k=0;k<p.alt;k++){const[sx,sy]=qpos(i,k),[u,v]=r.H(sx,sy),[u2,v2]=r.H(sx+G.r,sy),rad=Math.hypot(u2-u,v2-v)*1.15;
@@ -334,13 +349,40 @@ function anotar(im,r,p){
   return c;
 }
 
+/* Recorta una zona de la hoja (en unidades de la hoja), la endereza y la limpia. */
+function recorte(im,H,x0,y0,w,h,sc){
+  const W=Math.max(1,Math.round(w*sc)),Hh=Math.max(1,Math.round(h*sc)),N=W*Hh,c=document.createElement('canvas');c.width=W;c.height=Hh;
+  const ctx=c.getContext('2d'),o=ctx.createImageData(W,Hh),O=o.data,D=im.d,iw=im.w,ih=im.h;
+  for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){const[u,v]=H(x0+(i+.5)/sc,y0+(j+.5)/sc),k=(j*W+i)*4;
+    const xi=Math.min(iw-1.001,Math.max(0,u-.5)),yi=Math.min(ih-1.001,Math.max(0,v-.5)),x1=xi|0,y1=yi|0,fx=xi-x1,fy=yi-y1,a=(y1*iw+x1)*4,b=a+4,cc=a+iw*4,dd=cc+4;
+    for(let ch=0;ch<3;ch++)O[k+ch]=(D[a+ch]*(1-fx)+D[b+ch]*fx)*(1-fy)+(D[cc+ch]*(1-fx)+D[dd+ch]*fx)*fy;O[k+3]=255}
+  const L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=O[i*4]*.3+O[i*4+1]*.59+O[i*4+2]*.11;
+  // color del papel (25% más claro) y luz local por bloques, para borrar sombras
+  const th=Float32Array.from(L).sort()[Math.floor(N*.75)];let pr=0,pg=0,pb=0,n=0;
+  for(let i=0;i<N;i++)if(L[i]>=th){pr+=O[i*4];pg+=O[i*4+1];pb+=O[i*4+2];n++}pr/=n;pg/=n;pb/=n;const Lg=pr*.3+pg*.59+pb*.11;
+  const B=24,bw=Math.ceil(W/B),bh=Math.ceil(Hh/B),bm=new Float32Array(bw*bh),bd=new Float32Array(bw*bh);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){const v=[];for(let j=by*B;j<Math.min(Hh,by*B+B);j++)for(let i=bx*B;i<Math.min(W,bx*B+B);i++)v.push(L[j*W+i]);v.sort((p,q)=>p-q);bm[by*bw+bx]=v[Math.floor(v.length*.9)]}
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){let m=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const y=by+j,x=bx+i;if(y>=0&&x>=0&&y<bh&&x<bw)m=Math.max(m,bm[y*bw+x])}bd[by*bw+bx]=Math.max(m,Lg*.5)}
+  let ink=0;
+  for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){
+    const gx=Math.min(bw-1,Math.max(0,(i+.5)/B-.5)),gy=Math.min(bh-1,Math.max(0,(j+.5)/B-.5)),x1=gx|0,y1=gy|0,x2=Math.min(bw-1,x1+1),y2=Math.min(bh-1,y1+1),fx=gx-x1,fy=gy-y1;
+    const lp=(bd[y1*bw+x1]*(1-fx)+bd[y1*bw+x2]*fx)*(1-fy)+(bd[y2*bw+x1]*(1-fx)+bd[y2*bw+x2]*fx)*fy,f=Lg/lp,k=(j*W+i)*4;
+    let r=O[k]*255/pr*f,g=O[k+1]*255/pg*f,b=O[k+2]*255/pb*f;const l=(r*.3+g*.59+b*.11)/255;
+    if(l>0.8){r=g=b=255}else{ink++;const t=Math.min(1,(0.8-l)/0.35)*.4;r*=1-t;g*=1-t;b*=1-t}
+    O[k]=r;O[k+1]=g;O[k+2]=b}
+  ctx.putImageData(o,0,0);return{c,ink:ink/N};
+}
+function sugerida(p){const a=p.alumnos.split('\n').map(x=>x.trim());for(let i=0;i<a.length;i++)if(a[i]&&!p.res.some(r=>r.lista===i+1))return i+1;return -1}
+
 /* ---------- Escaneo ---------- */
 let mode='alumno',pend=null,stream=null,live=false,pausa=false,lastQ=null,stable=0;
 const video=$('#video'),ov=$('#ov');
 function procesar(im,quiet){
   const q=findQuad(im);if(!q){if(!quiet)msg('No encontré los 4 cuadrados negros. Encuadra la hoja entera, sin sombras fuertes, y vuelve a intentar.');return false}
   const p=P(),r=leer(im,p,q);if(!r)return false;
-  pend={resp:r.resp,lista:r.lista,nombre:nombreDe(p,r.lista),edit:-1};
+  const nom=recorte(im,r.H,20,10.6,112,9.4,4).c;let dib=null,vacio=false;
+  if(G.box){const[x,y,w,h]=G.box,d=recorte(im,r.H,x+1.8,y+1.8,w-3.6,h-3.6,3);if(d.ink>0.003)dib=d.c.toDataURL('image/jpeg',.82);else vacio=true}
+  const l=sugerida(p);pend={resp:r.resp,lista:l,nombre:nombreDe(p,l),dib,vacio,nom,edit:-1};
   try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
   renderPend(anotar(im,r,p));msg('');return true;
 }
@@ -375,12 +417,16 @@ function renderPend(canvas){
     const c=corregir(p,pend.resp);
     box.innerHTML=`<div class="card"><div class="big"><div class="nota ${ncls(c.nota,p)}">${coma(c.nota)}</div>
       <div class="facts"><span><b>${coma(c.pje,c.pje%1?1:0)}</b> de ${coma(c.pmax,c.pmax%1?1:0)} pts</span><span><b>${coma(c.pct)}%</b> de logro</span><span class="mut">${c.ok} correctas de ${c.keyed}</span></div></div>
-      <div class="grid" style="margin-top:14px;grid-template-columns:90px minmax(0,1fr)"><label>N° lista<input id="pl" type="number" min="0" value="${pend.lista>0?pend.lista:''}"></label><label>Nombre<input id="pn" value="${esc(pend.nombre)}"></label></div>
+      ${pend.nom?'<div class="nomimg"><span class="mut">Nombre escrito en la hoja</span><div id="nomImg"></div></div>':''}
+      ${selAlumno(p)}
       <div class="chips" id="chips">${chips(pend.resp,p.clave,p)}</div>
       <div class="row" style="margin-top:14px"><button class="pri" id="sv">Guardar${live?' y seguir':''}</button><button id="disc">Descartar</button></div>
-      <p class="note">Verde: correcta · Rojo: incorrecta · Gris: en blanco o doble marca. Toca una pregunta para corregir la lectura.</p><div id="resImg"></div></div>`;
-    $('#pl').oninput=e=>{pend.lista=parseInt(e.target.value)||-1;const n=nombreDe(p,pend.lista);if(n){pend.nombre=n;$('#pn').value=n}};
+      <p class="note">Verde: correcta · Rojo: incorrecta · Gris: en blanco o doble marca. Toca una pregunta para corregir la lectura.</p>
+      ${pend.dib?`<h3>Dibujo digitalizado</h3><img class="dib" src="${pend.dib}" alt="Dibujo del alumno"><div class="row" style="margin-top:8px"><a class="btn" download="${esc(archivo(pend.nombre))}.jpg" href="${pend.dib}">Descargar dibujo</a></div>`:pend.vacio?'<p class="note">El recuadro de dibujo está vacío.</p>':''}
+      <div id="resImg"></div></div>`;
+    const sl=$('#pl');if(sl)sl.onchange=()=>{pend.lista=+sl.value;pend.nombre=pend.lista>0?nombreDe(p,pend.lista):'';$('#pn').value=pend.nombre;$('#pnw').hidden=pend.lista>0};
     $('#pn').oninput=e=>pend.nombre=e.target.value;
+    if(pend.nom)$('#nomImg').appendChild(pend.nom);
     $('#sv').onclick=guardar;
   }
   if(lastCanvas)$('#resImg').appendChild(lastCanvas);
@@ -388,21 +434,26 @@ function renderPend(canvas){
   $('#disc').onclick=()=>{pend=null;lastCanvas=null;pausa=false;renderPend();msg(live?'Buscando la hoja…':'')};
   const uk=$('#useKey');if(uk)uk.onclick=()=>{p.clave=pend.resp.map(v=>v>=0?v:-1);save();toast('Clave actualizada');pend=null;lastCanvas=null;pausa=false;renderAll()};
 }
+function selAlumno(p){const a=p.alumnos.split('\n').map(x=>x.trim());
+  const sel=a.some(Boolean)?`<label>Alumno<select id="pl"><option value="-1">— Otro nombre —</option>${a.map((n,i)=>n?`<option value="${i+1}" ${pend.lista===i+1?'selected':''}>${p.res.some(r=>r.lista===i+1)?'✓ ':''}${i+1}. ${esc(n)}</option>`:'').join('')}</select></label>`:'';
+  return`<div class="grid" style="margin-top:12px;grid-template-columns:minmax(0,1fr)">${sel}<label id="pnw" ${pend.lista>0?'hidden':''}>Nombre<input id="pn" value="${esc(pend.nombre)}"></label></div>`}
+const archivo=n=>('Dibujo '+(n||'sin nombre')+' - '+P().nombre).replace(/[\\/:*?"<>|]+/g,'').slice(0,80);
 function chips(resp,clave,p){return resp.map((v,i)=>{const l=v>=0?LET[v]:v===-2?'×2':'–';
   const cl=!clave?(v>=0?'':'blank'):clave[i]<0?'nokey':v<0?'blank':v===clave[i]?'ok':'bad';
   return`<button class="chip ${cl}" data-i="${i}" aria-label="Pregunta ${i+1}: ${l}">${i+1}<b>${l}</b></button>`}).join('')}
-function guardar(){const p=P();const item={lista:pend.lista,nombre:pend.nombre.trim(),resp:pend.resp.slice(),t:Date.now()};
+function guardar(){const p=P();const item={lista:pend.lista,nombre:(pend.lista>0?nombreDe(p,pend.lista):pend.nombre).trim(),resp:pend.resp.slice(),t:Date.now()};
+  if(pend.dib)item.dib=pend.dib;
   if(pend.edit>=0)p.res.splice(pend.edit,1);
-  if(item.lista>0)p.res=p.res.filter(x=>x.lista!==item.lista);
-  p.res.push(item);save();const c=corregir(p,item.resp);
-  toast(`Guardado: ${item.nombre||'N° '+(item.lista>0?item.lista:'s/n')} — ${coma(c.nota)}`);
+  const n0=p.res.length;p.res=p.res.filter(x=>!(item.lista>0?x.lista===item.lista:item.nombre&&x.lista<1&&x.nombre===item.nombre));
+  p.res.push(item);if(!save())return;const c=corregir(p,item.resp);
+  toast(`${p.res.length<=n0?'Reemplazada':'Guardada'}: ${item.nombre||'sin nombre'} — ${coma(c.nota)}`);
   pend=null;lastCanvas=null;pausa=false;renderPend();renderRes();msg(live?'Buscando la hoja…':'');}
 
 /* ---------- Resultados ---------- */
 function filas(p){return p.res.map((r,idx)=>({...r,idx,...corregir(p,r.resp)})).sort((a,b)=>(a.lista<1?999:a.lista)-(b.lista<1?999:b.lista))}
 function renderRes(){
   const p=P(),f=filas(p);$('#resTitle').textContent=`Resultados · ${p.nombre}`;
-  if(!f.length){$('#stats').innerHTML='';$('#tabla').innerHTML='<tr><td><div class="empty">Aún no hay hojas guardadas en esta prueba.</div></td></tr>';$('#items').innerHTML='';return}
+  if(!f.length){$('#galBox').hidden=true;$('#stats').innerHTML='';$('#tabla').innerHTML='<tr><td><div class="empty">Aún no hay hojas guardadas en esta prueba.</div></td></tr>';$('#items').innerHTML='';return}
   const ns=f.map(r=>r.nota),prom=ns.reduce((a,b)=>a+b,0)/ns.length,apr=ns.filter(n=>n>=p.naprob).length;
   $('#stats').innerHTML=[['Hojas',f.length],['Promedio',coma(prom,2)],['Aprobados',`${apr} (${Math.round(apr/f.length*100)}%)`],['Más alta',coma(Math.max(...ns))],['Más baja',coma(Math.min(...ns))]].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
   $('#tabla').innerHTML=`<thead><tr><th class="n">N°</th><th>Nombre</th><th class="n">Pje</th><th class="n">%</th><th class="n">Nota</th><th></th></tr></thead><tbody>${f.map(r=>`<tr><td class="n">${r.lista>0?r.lista:'–'}</td><td>${esc(r.nombre)||'<span class="mut">Sin nombre</span>'}</td><td class="n">${coma(r.pje,r.pje%1?1:0)}/${coma(r.pmax,r.pmax%1?1:0)}</td><td class="n">${coma(r.pct,0)}%</td><td class="n n${ncls(r.nota,p)}">${coma(r.nota)}</td><td class="n"><button data-e="${r.idx}" style="min-height:36px;padding:4px 10px">Revisar</button> <button class="danger" data-d="${r.idx}" style="min-height:36px;padding:4px 10px" aria-label="Borrar">✕</button></td></tr>`).join('')}</tbody>`;
@@ -410,10 +461,13 @@ function renderRes(){
     const cnt=Array(p.alt).fill(0);f.forEach(r=>{if(r.resp[i]>=0&&r.resp[i]!==p.clave[i])cnt[r.resp[i]]++});const mx=Math.max(...cnt),wr=mx?LET[cnt.indexOf(mx)]:'';
     it+=`<div class="item"><b>${i+1}</b><div class="bar"><i class="${pc<50?'lo':''}" style="width:${pc}%"></i></div><span class="mut" title="Distractor más elegido">${Math.round(pc)}%${wr?' · '+wr:''}</span></div>`}
   $('#items').innerHTML=it||'<p class="mut">Define la clave para ver el análisis.</p>';
+  const dd=f.filter(r=>r.dib);
+  $('#galBox').hidden=!dd.length;
+  $('#gal').innerHTML=dd.map(r=>`<figure><img src="${r.dib}" alt="Dibujo de ${esc(r.nombre)}"><figcaption><span>${esc(r.nombre)||'Sin nombre'}</span><b class="n${ncls(r.nota,p)}">${coma(r.nota)}</b></figcaption><a class="btn" download="${esc(archivo(r.nombre))}.jpg" href="${r.dib}">Descargar</a></figure>`).join('');
 }
 $('#tabla').onclick=e=>{const p=P(),d=e.target.closest('[data-d]'),ed=e.target.closest('[data-e]');
   if(d){const b=d;if(b.dataset.c){p.res.splice(+b.dataset.d,1);save();renderRes()}else{b.dataset.c=1;b.textContent='¿Borrar?'}}
-  if(ed){const r=p.res[+ed.dataset.e];pend={resp:r.resp.slice(),lista:r.lista,nombre:r.nombre,edit:+ed.dataset.e};lastCanvas=null;mode='alumno';[...$('#mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m==='alumno'));go('scan');renderPend()}};
+  if(ed){const r=p.res[+ed.dataset.e];pend={resp:r.resp.slice(),lista:r.lista,nombre:r.nombre,dib:r.dib||null,edit:+ed.dataset.e};lastCanvas=null;mode='alumno';[...$('#mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m==='alumno'));go('scan');renderPend()}};
 function csv(){const p=P(),f=filas(p);const h=['N° lista','Nombre','Correctas','Puntaje','Puntaje máximo','Porcentaje','Nota',...[...Array(p.n)].map((_,i)=>'P'+(i+1))];
   const q=s=>/[;"\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;
   return[h.join(';'),...f.map(r=>[r.lista>0?r.lista:'',q(r.nombre),r.ok,coma(r.pje,1),coma(r.pmax,1),coma(r.pct,1),coma(r.nota),...r.resp.map(v=>v>=0?LET[v]:v===-2?'X':'')].join(';'))].join('\n')}
@@ -421,10 +475,10 @@ $('#csvCopy').onclick=async()=>{try{await navigator.clipboard.writeText(csv().re
 $('#csvDl').onclick=()=>{try{const b=new Blob(['﻿'+csv()],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(P().nombre||'resultados').replace(/[^\w\- ]+/g,'')+'.csv';document.body.appendChild(a);a.click();a.remove();toast('CSV descargado (si no aparece, usa «Copiar tabla»)')}catch(e){toast('Descarga bloqueada: usa «Copiar tabla»')}};
 
 /* ---------- Configuración y clave ---------- */
-const F=['nombre','curso','n','alt','pts','exig','nmin','naprob','nmax','alumnos'];
-function renderCfg(){const p=P();F.forEach(k=>{const el=$('#f-'+k);if(document.activeElement!==el)el.value=p[k]});renderKey()}
+const F=['nombre','curso','n','alt','pts','exig','nmin','naprob','nmax','alumnos','dibujo','dibujoTxt'],TXT=['nombre','curso','alumnos','dibujo','dibujoTxt'];
+function renderCfg(){const p=P();F.forEach(k=>{const el=$('#f-'+k);if(document.activeElement!==el)el.value=p[k]??(k==='dibujo'?'no':'')});renderKey()}
 F.forEach(k=>$('#f-'+k).addEventListener('input',e=>{const p=P();let v=e.target.value;
-  if(!['nombre','curso','alumnos'].includes(k)){v=parseFloat(v);if(isNaN(v))return}
+  if(!TXT.includes(k)){v=parseFloat(v);if(isNaN(v))return}
   if(k==='n'){v=Math.max(1,Math.min(60,Math.round(v)));p.clave=[...Array(v)].map((_,i)=>p.clave[i]??-1)}
   if(k==='alt'){v=Math.round(v);p.clave=p.clave.map(c=>c<v?c:-1)}
   p[k]=v;save();if(k==='n'||k==='alt')renderKey();renderSel();renderRes();renderEsc();renderHoja();renderInfo()}));
@@ -440,8 +494,8 @@ $('#pDel').onclick=e=>{const b=e.target;if(S.pruebas.length<2){toast('Debe queda
   S.pruebas=S.pruebas.filter(p=>p.id!==S.activa);S.activa=S.pruebas[0].id;save();renderAll()};
 
 /* ---------- Hoja, escala, info ---------- */
-function renderHoja(){$('#sheetPrev').innerHTML=svgSheet(P())}
-$('#printBtn').onclick=()=>{const n=Math.max(1,Math.min(50,parseInt($('#copias').value)||1)),s=svgSheet(P());$('#printArea').innerHTML=s.repeat(n);
+function renderHoja(){$('#sheetPrev').innerHTML=svgSheet(P());const k=porPagina(P());$('#porPag').textContent=k>1?`Caben ${k} hojas por página carta: imprime y corta por la línea punteada. Escanea cada hoja por separado.`:'Cabe 1 hoja por página carta.'}
+$('#printBtn').onclick=()=>{const n=Math.max(1,Math.min(50,parseInt($('#copias').value)||1)),s=svgSheet(P());const k=porPagina(P());let h='';for(let i=0;i<n;i+=k)h+='<div class="pg">'+Array(Math.min(k,n-i)).fill(s).join('<div class="cut"></div>')+'</div>';$('#printArea').innerHTML=h;
   try{window.print();$('#printMsg').textContent='Si no se abrió el diálogo de impresión, abre esta app como archivo en tu navegador (en la vista de Claude imprimir está bloqueado).'}catch(e){$('#printMsg').textContent='Imprimir está bloqueado en esta vista: abre la app como archivo en tu navegador.'}};
 function renderEsc(){const p=P(),keyed=p.clave.filter(c=>c>=0).length||p.n,pmax=keyed*p.pts;
   $('#escTitle').textContent=`Escala · ${p.nombre}`;
