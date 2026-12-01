@@ -472,7 +472,7 @@ dialog.ancho{max-width:min(860px,calc(100vw - 32px))}
 </dialog>
 
 <script src="banco-felipeso/catalogo.js?v=20261104b"></script>
-<script src="gatitos/catalogo.js?v=20261111"></script>
+<script src="gatitos/catalogo.js?v=20261201"></script>
 <script src="gatitos/anim.js?v=20261111"></script>
 <script src="firebase/df.js?v=20261104e" data-sin-visita data-sin-aviso></script>
 <script>
@@ -1384,7 +1384,7 @@ async function cargarTiene(id) {
       <div class="bl"><b>🐱 Gatitos (${ids.length}${ids.length ? ' · valor ' + fmt(val) + ' ₣' : ''})</b>
         ${uid ? (ids.length ? `<div class="gts">${ids.map(g => `<span><img src="gatitos/img/${esc(g)}.webp" alt="">${esc(nomG(g))}${g === fav ? ' ⭐' : ''}</span>`).join('')}</div>` : '<span class="muted">No tiene gatitos.</span>')
           : '<span class="muted">No se encontró su usuario del sitio (la cuenta no está vinculada a un correo con el que haya entrado).</span>'}
-        ${ma ? `<div style="margin-top:6px">🐾 Mascota: <b style="display:inline;font-size:inherit">${esc(nomG(ma.gatito))}</b></div>` : ''}</div>
+        ${ma && ma.gatito ? `<div style="margin-top:6px">🐾 Mascota: <b style="display:inline;font-size:inherit">${esc(nomG(ma.gatito))}</b>${typeof ma.semilla === 'number' && ma.semilla >= 0 ? ' 🌱 sembrada' : ''}${ma.edad ? ` · ${Math.floor(ma.edad / 24)} días` : ''}</div>` : ''}${ma && ma.memorial && Object.keys(ma.memorial).length ? `<div class="muted" style="font-size:12.5px">🌈 En el recuerdo: ${Object.entries(ma.memorial).map(([g, d]) => esc(nomG(g)) + ' (' + d + ' días)').join(', ')}</div>` : ''}</div>
       <div class="bl"><b>🎟️ Beneficios por usar (${benef.length})</b>${benef.length ? benef.map(m => `<div>${esc(m.item)} <span class="muted">· ${fecha(m.fecha)}${m.tipo === 'ruleta' ? ' · ruleta' : m.tipo === 'regalo-recibido' ? ' · regalo' : ''}</span></div>`).join('') : '<span class="muted">Nada pendiente.</span>'}
         ${congel.length ? `<div style="margin-top:6px" class="muted">🔒 Congelados: ${congel.map(m => esc(m.item || m.motivo) + ' (' + esc(m.canje) + ')').join(' · ')}</div>` : ''}</div>
       ${enVenta.length ? `<div class="bl"><b>🏷️ A la venta</b>${enVenta.map(x => `<div>${esc(x.item)} · ${fmt(x.precio)} ₣ · ${esc(x.estado)}</div>`).join('')}</div>` : ''}
