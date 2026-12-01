@@ -127,7 +127,7 @@
   // Esperanza de vida en días según cómo la han cuidado.
   M.vidaDias = function (c, sembrada) {
     var V = M.vida, rm = c.edad > 0 ? c.mal / c.edad : 0, rb = c.edad > 0 ? c.bien / c.edad : 0;
-    if (rm >= V.umbralMal) return V.malMax - (V.malMax - V.malMin) * Math.min(1, (rm - V.umbralMal) / 0.5);
+    if (rm >= V.umbralMal) return rm >= 0.75 ? V.malMin : V.malMax - 180 * (rm - V.umbralMal);   // igual que vidaDias() en las reglas
     if (sembrada) return V.flor;
     return rb >= V.umbralBien ? V.bien : V.base;
   };
@@ -139,16 +139,17 @@
       germina: sem ? Math.min(1, (c.edad - m.semilla) / M.vida.germinaH) : 0,
       pBien: c.edad > 0 ? c.bien / c.edad : 0, pMal: c.edad > 0 ? c.mal / c.edad : 0 };
   };
+  // Para los poderes, la floración cuenta con la edad guardada en la última acción (igual que florecida() en las reglas).
+  M.florGuardada = function (m) { return M.sembrada(m) && (m.edad || 0) >= m.semilla + M.vida.germinaH; };
   // Multiplicador del poder mensual de ESE gatito: ×2 si es tu mascota bien cuidada, ×3 si además floreció (×2 × 1,5).
   M.multiplicador = function (m, gid, ahora, cfg) {
     if (!m || m.gatito !== gid) return 1;
-    var v = M.vidaDe(m, ahora, cfg);
-    if (v.fase === 'partio' || !M.feliz(M.estado(m, ahora, cfg))) return 1;
-    return v.fase === 'flor' ? 3 : 2;
+    if (M.vidaDe(m, ahora, cfg).fase === 'partio' || !M.feliz(M.estado(m, ahora, cfg))) return 1;
+    return M.florGuardada(m) ? 3 : 2;
   };
   // Décimas semanales con la floración bien cuidada (+50 %, redondeado hacia arriba; tope 5). Igual que decimasFlor() en las reglas.
   M.decimasFlor = function (n) { return n === 1 ? 2 : n === 2 ? 3 : n >= 3 ? 5 : 0; };
-  M.florFeliz = function (m, ahora, cfg) { return !!m && M.vidaDe(m, ahora, cfg).fase === 'flor' && M.feliz(M.estado(m, ahora, cfg)); };
+  M.florFeliz = function (m, ahora, cfg) { return !!m && M.vidaDe(m, ahora, cfg).fase !== 'partio' && M.florGuardada(m) && M.feliz(M.estado(m, ahora, cfg)); };
   // Campos de vida que se guardan en cada acción.
   M.camposReloj = function (m, ahora, cfg) { var c = M.reloj(m, ahora, cfg); return { edad: c.edad, bien: c.bien, mal: c.mal }; };
 

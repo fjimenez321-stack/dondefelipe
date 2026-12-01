@@ -745,7 +745,7 @@ service cloud.firestore {
     function estadoFeliz(e) { return e.comida >= 70 && e.higiene >= 70 && e.diversion >= 70 && e.energia >= 70 && e.salud >= 80; }
     function mascotaFeliz(g) {
       return exists(rutaMascota(request.auth.uid)) && get(rutaMascota(request.auth.uid)).data.gatito == g
-        && estadoFeliz(estadoMascota(get(rutaMascota(request.auth.uid)).data)) && !partio(get(rutaMascota(request.auth.uid)).data);
+        && estadoFeliz(estadoMascota(get(rutaMascota(request.auth.uid)).data));
     }
     function costoMascota(a) { return {'comer1': 8000, 'comer2': 20000, 'banar': 10000, 'vet': 40000,
       'galletas': 4000, 'atun': 14000, 'raton': 6000, 'laser': 12000, 'cepillo': 5000, 'cama': 9000}.get(a, 0); }
@@ -787,13 +787,24 @@ service cloud.firestore {
     // La mascota guarda las horas de cuidado acumuladas hasta «t» (edad, bien, mal). Vida: 180 días; 240 si estuvo
     // bien cuidada al menos la mitad del tiempo; si estuvo mal cuidada (algo en 0 o enferma) un 25 % o más, entre 120 y 30;
     // sembrada (floración): 365. La semilla germina en 168 horas de cuidado (7 días) y la mascota pasa a ser flor.
-    function menor(a, b) { return a < b ? a : b; }
-    function mayor(a, b) { return a > b ? a : b; }
+    // (con variables «let» y sin funciones anidadas: así las reglas compiladas no crecen demasiado)
     function tramoBien(m, h) {
-      return m.salud < 80 ? 0.0 : mayor(0.0, menor(h, menor((m.comida - 70) / 2.0, menor((m.higiene - 70) / 1.4, (m.diversion - 70) / 1.4)))
-        - mayor(0.0, (70 - m.energia) / 5.0));
+      let fc = (m.comida - 70) / 2.0;
+      let fh = (m.higiene - 70) / 1.4;
+      let fd = (m.diversion - 70) / 1.4;
+      let fin = fc < fh ? (fc < fd ? fc : fd) : (fh < fd ? fh : fd);
+      let tope = h < fin ? h : fin;
+      let ini = (70 - m.energia) / 5.0;
+      let b = tope - (ini > 0 ? ini : 0.0);
+      return m.salud < 80 || b < 0 ? 0.0 : b;
     }
-    function tramoMal(m, h) { return m.salud < 40 ? h : mayor(0.0, h - menor(m.comida / 2.0, menor(m.higiene / 1.4, m.diversion / 1.4))); }
+    function tramoMal(m, h) {
+      let zc = m.comida / 2.0;
+      let zh = m.higiene / 1.4;
+      let zd = m.diversion / 1.4;
+      let cero = zc < zh ? (zc < zd ? zc : zd) : (zh < zd ? zh : zd);
+      return m.salud < 40 ? h : (h > cero ? h - cero : 0.0);
+    }
     function relojMascota(m) {
       let h = horasMascota(m);
       return {'edad': m.get('edad', 0) + h, 'bien': m.get('bien', 0) + tramoBien(m, h), 'mal': m.get('mal', 0) + tramoMal(m, h)};
@@ -801,11 +812,11 @@ service cloud.firestore {
     function vidaDias(c, sembrada) {
       let rm = c.edad > 0 ? c.mal / c.edad : 0.0;
       let rb = c.edad > 0 ? c.bien / c.edad : 0.0;
-      return rm >= 0.25 ? 120 - 90 * menor(1.0, (rm - 0.25) / 0.5) : (sembrada ? 365 : (rb >= 0.5 ? 240 : 180));
+      return rm >= 0.75 ? 30 : (rm >= 0.25 ? 120 - 180 * (rm - 0.25) : (sembrada ? 365 : (rb >= 0.5 ? 240 : 180)));
     }
     function vivaCon(m, c) { return c.edad < vidaDias(c, m.get('semilla', -1) >= 0) * 24; }
-    function partio(m) { return m.get('gatito', '') != '' && !vivaCon(m, relojMascota(m)); }
-    function florecida(m) { return m.get('semilla', -1) >= 0 && relojMascota(m).edad >= m.semilla + 168; }
+    // Para los poderes se usa la edad guardada en la última acción (sin recalcular el reloj).
+    function florecida(m) { return m.get('semilla', -1) >= 0 && m.get('edad', 0) >= m.semilla + 168; }
     function cercaH(a, b) { return a - b <= 0.1 && b - a <= 0.1; }
     function relojIgual(x, c) { return cercaH(x.get('edad', -9), c.edad) && cercaH(x.get('bien', -9), c.bien) && cercaH(x.get('mal', -9), c.mal); }
     function vidaGuardada(o, g) { return o.get('vidas', {}).get(g, {'edad': 0, 'bien': 0, 'mal': 0}); }
@@ -855,9 +866,13 @@ service cloud.firestore {
         && mismaVida(n, vidaGuardada(o, n.gatito)) && n.get('semilla', 0) == -1
         && igual(n, o, 'inv', []) && igual(n, o, 'viste', {}) && igual(n, o, 'vidas', {}) && igual(n, o, 'item', '') && igual(n, o, 'memorial', {});
     }
+    function cambioMascotaValido(n, o, uid) {
+      let c = relojMascota(o);
+      return n.acc == 'despedir' ? despedidaValida(n, o, c, uid)
+        : (n.acc == 'adoptar' ? readopcionValida(n, o, uid) : cuidadoValido(n, o, c, uid));
+    }
     // La mascota (si existe) del que hace la petición.
     function miMascota() { return get(rutaMascota(request.auth.uid)).data; }
-    function petPartio() { return exists(rutaMascota(request.auth.uid)) && partio(miMascota()); }
     function mascotaFlorFeliz(g) { return mascotaFeliz(g) && florecida(miMascota()); }
     // Floración bien cuidada de un gatito con décimas semanales: +50 % (redondeado hacia arriba, tope 5).
     function decimasFlor(n) { return n == 1 ? 2 : (n == 2 ? 3 : (n >= 3 ? 5 : 0)); }
@@ -890,9 +905,7 @@ service cloud.firestore {
         && intEntre(request.resource.data.energia) && intEntre(request.resource.data.salud)
         && request.resource.data.acc in ['comer1', 'comer2', 'banar', 'jugar', 'vet', 'cambiar', 'galletas', 'atun', 'raton', 'laser', 'cepillo', 'cama',
              'comprar', 'vestir', 'sembrar', 'despedir', 'adoptar']
-        && (request.resource.data.acc == 'despedir' ? despedidaValida(request.resource.data, resource.data, relojMascota(resource.data), uid)
-            : (request.resource.data.acc == 'adoptar' ? readopcionValida(request.resource.data, resource.data, uid)
-            : cuidadoValido(request.resource.data, resource.data, relojMascota(resource.data), uid)))
+        && cambioMascotaValido(request.resource.data, resource.data, uid)
         // las acciones con costo van con su movimiento 'mascota' en la misma escritura
         && (costoAcc(request.resource.data) == 0
               || (miCuentaBanco() != '' && opsDespues(miCuentaBanco()) == opsAntes(miCuentaBanco()) + 1
@@ -1447,7 +1460,7 @@ service cloud.firestore {
     function opPoder(d) {
       let n = decimasPoder(request.auth.uid);
       let flor = d.item != textoDecimas(n, sumativasPoder());
-      return n > 0 && d.monto == 0 && d.canje == 'pendiente' && !petPartio()
+      return n > 0 && d.monto == 0 && d.canje == 'pendiente'
         && (!flor || (florSemanal() && d.item == textoDecimas(decimasFlor(n), 0) + ' (floración ×1,5)'))
         && !d.keys().hasAny(['gatito', 'oferta', 'precio', 'pedido', 'transferencia'])
         && !exists(rutaPoder(d.cuenta, semanaHoy()))
@@ -1505,7 +1518,6 @@ service cloud.firestore {
             || (d.item == itemMensual(g, 2) && mascotaFeliz(g))
             // ×3 (×2 × 1,5) si además ya floreció
             || (d.item == itemMensual(g, 3) && mascotaFlorFeliz(g)))
-        && !petPartio()
         && !d.keys().hasAny(['oferta', 'precio', 'pedido', 'transferencia'])
         && !exists(rutaPoderMes(d.cuenta, mesHoy(), g))
         && getAfter(rutaPoderMes(d.cuenta, mesHoy(), g)).data.mes == mesHoy();
