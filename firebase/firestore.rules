@@ -487,6 +487,7 @@ service cloud.firestore {
         && s2.apuesta[c] != null && s2.apuesta[c].gatito in resource.data.ids
         && request.resource.data.ids == resource.data.ids.removeAll([s2.apuesta[c].gatito])
         && request.resource.data.ids.size() == resource.data.ids.size() - 1
+        && !enraizado(uid, s2.apuesta[c].gatito)
         && (!exists(rutaAj(cod)) || get(rutaAj(cod)).data.apuesta[c] == null);
     }
     function gatitoDeAjedrez(uid) {
@@ -744,7 +745,7 @@ service cloud.firestore {
     function estadoFeliz(e) { return e.comida >= 70 && e.higiene >= 70 && e.diversion >= 70 && e.energia >= 70 && e.salud >= 80; }
     function mascotaFeliz(g) {
       return exists(rutaMascota(request.auth.uid)) && get(rutaMascota(request.auth.uid)).data.gatito == g
-        && estadoFeliz(estadoMascota(get(rutaMascota(request.auth.uid)).data));
+        && estadoFeliz(estadoMascota(get(rutaMascota(request.auth.uid)).data)) && !partio(get(rutaMascota(request.auth.uid)).data);
     }
     function costoMascota(a) { return {'comer1': 8000, 'comer2': 20000, 'banar': 10000, 'vet': 40000,
       'galletas': 4000, 'atun': 14000, 'raton': 6000, 'laser': 12000, 'cepillo': 5000, 'cama': 9000}.get(a, 0); }
@@ -769,7 +770,102 @@ service cloud.firestore {
     }
     function opMascota(d) {
       let m = getAfter(rutaMascota(request.auth.uid)).data;
-      return m.t == request.time && costoMascota(m.acc) > 0 && d.monto == 0 - costoMascota(m.acc);
+      return m.t == request.time && costoAcc(m) > 0 && d.monto == 0 - costoAcc(m);
+    }
+    // ── Boutique: ropa, artículos y semilla de floración (debe coincidir con MASCOTA.articulos en gatitos/mascota.js) ──
+    function precioArticulo(i) { return {'mono': 15000, 'jockey': 20000, 'paja': 25000, 'copa': 40000, 'birrete': 60000, 'corona': 150000,
+      'anteojos': 16000, 'lentes': 22000, 'cascabel': 12000, 'bufanda': 18000, 'corbata': 20000, 'medalla': 45000,
+      'globo': 6000, 'ovillo': 8000, 'plato': 10000, 'peluche': 12000, 'farol': 18000, 'cuadro': 25000, 'casita': 35000, 'sofa': 50000,
+      'semilla': 200000}.get(i, 0); }
+    function zonaArticulo(i) { return {'mono': 'cabeza', 'jockey': 'cabeza', 'paja': 'cabeza', 'copa': 'cabeza', 'birrete': 'cabeza', 'corona': 'cabeza',
+      'anteojos': 'cara', 'lentes': 'cara', 'cascabel': 'cuello', 'bufanda': 'cuello', 'corbata': 'cuello', 'medalla': 'cuello'}.get(i, ''); }
+    function costoAcc(m) { return m.acc == 'comprar' ? precioArticulo(m.get('item', '')) : costoMascota(m.acc); }
+    function prendaOk(v, k, inv) { return v.get(k, '') == '' || (v.get(k, '') in inv && zonaArticulo(v.get(k, '')) == k); }
+    function vesteValida(v, inv) { return v.keys().hasOnly(['cabeza', 'cara', 'cuello']) && prendaOk(v, 'cabeza', inv) && prendaOk(v, 'cara', inv) && prendaOk(v, 'cuello', inv); }
+
+    // ── Vida y floración (debe coincidir con MASCOTA.tramo / reloj / vidaDias en gatitos/mascota.js) ──
+    // La mascota guarda las horas de cuidado acumuladas hasta «t» (edad, bien, mal). Vida: 180 días; 240 si estuvo
+    // bien cuidada al menos la mitad del tiempo; si estuvo mal cuidada (algo en 0 o enferma) un 25 % o más, entre 120 y 30;
+    // sembrada (floración): 365. La semilla germina en 168 horas de cuidado (7 días) y la mascota pasa a ser flor.
+    function menor(a, b) { return a < b ? a : b; }
+    function mayor(a, b) { return a > b ? a : b; }
+    function tramoBien(m, h) {
+      return m.salud < 80 ? 0.0 : mayor(0.0, menor(h, menor((m.comida - 70) / 2.0, menor((m.higiene - 70) / 1.4, (m.diversion - 70) / 1.4)))
+        - mayor(0.0, (70 - m.energia) / 5.0));
+    }
+    function tramoMal(m, h) { return m.salud < 40 ? h : mayor(0.0, h - menor(m.comida / 2.0, menor(m.higiene / 1.4, m.diversion / 1.4))); }
+    function relojMascota(m) {
+      let h = horasMascota(m);
+      return {'edad': m.get('edad', 0) + h, 'bien': m.get('bien', 0) + tramoBien(m, h), 'mal': m.get('mal', 0) + tramoMal(m, h)};
+    }
+    function vidaDias(c, sembrada) {
+      let rm = c.edad > 0 ? c.mal / c.edad : 0.0;
+      let rb = c.edad > 0 ? c.bien / c.edad : 0.0;
+      return rm >= 0.25 ? 120 - 90 * menor(1.0, (rm - 0.25) / 0.5) : (sembrada ? 365 : (rb >= 0.5 ? 240 : 180));
+    }
+    function vivaCon(m, c) { return c.edad < vidaDias(c, m.get('semilla', -1) >= 0) * 24; }
+    function partio(m) { return m.get('gatito', '') != '' && !vivaCon(m, relojMascota(m)); }
+    function florecida(m) { return m.get('semilla', -1) >= 0 && relojMascota(m).edad >= m.semilla + 168; }
+    function cercaH(a, b) { return a - b <= 0.1 && b - a <= 0.1; }
+    function relojIgual(x, c) { return cercaH(x.get('edad', -9), c.edad) && cercaH(x.get('bien', -9), c.bien) && cercaH(x.get('mal', -9), c.mal); }
+    function vidaGuardada(o, g) { return o.get('vidas', {}).get(g, {'edad': 0, 'bien': 0, 'mal': 0}); }
+    function mismaVida(n, x) { return n.get('edad', -1) == x.edad && n.get('bien', -1) == x.bien && n.get('mal', -1) == x.mal; }
+    function enCien(n) { return n.comida == 100 && n.higiene == 100 && n.diversion == 100 && n.energia == 100 && n.salud == 100; }
+    function igual(n, o, k, d) { return n.get(k, d) == o.get(k, d); }
+    // Sembrada (germinando o flor): enraizada, no se puede cambiar, vender, regalar ni apostar.
+    function enraizado(uid, g) {
+      return exists(rutaMascota(uid)) && get(rutaMascota(uid)).data.get('gatito', '') == g && get(rutaMascota(uid)).data.get('semilla', -1) >= 0;
+    }
+    // Cuidar, cambiar de gatito, comprar en la boutique, vestir o sembrar (mascota viva).
+    function cuidadoValido(n, o, c, uid) {
+      let a = n.acc;
+      return o.get('gatito', '') != '' && vivaCon(o, c)
+        && accionValida(n, estadoMascota(o), a in ['comprar', 'vestir', 'sembrar'] ? 'nada' : a)
+        && (a == 'cambiar'
+              ? (n.gatito in gatitosAntes(uid) && n.gatito != o.gatito && n.cambio == request.time
+                 && (request.time > o.cambio + duration.value(7, 'd') || !(o.gatito in gatitosAntes(uid)))
+                 && o.get('semilla', -1) == -1
+                 && n.get('vidas', {}).diff(o.get('vidas', {})).affectedKeys().hasOnly([o.gatito])
+                 && relojIgual(n.vidas[o.gatito], c) && mismaVida(n, vidaGuardada(o, n.gatito)))
+              : (n.gatito == o.gatito && n.cambio == o.cambio && relojIgual(n, c) && igual(n, o, 'vidas', {})))
+        && igual(n, o, 'memorial', {})
+        && (a == 'comprar'
+              ? (precioArticulo(n.get('item', '')) > 0 && !(n.item in o.get('inv', []))
+                 && n.get('inv', []) == o.get('inv', []).concat([n.item])
+                 && (n.item != 'semilla' || o.get('semilla', -1) == -1))
+              : igual(n, o, 'item', ''))
+        && (a == 'sembrar'
+              ? ('semilla' in o.get('inv', []) && o.get('semilla', -1) == -1
+                 && n.get('inv', []) == o.get('inv', []).removeAll(['semilla']) && n.get('semilla', -1) == n.edad)
+              : (igual(n, o, 'semilla', -1) && (a == 'comprar' || igual(n, o, 'inv', []))))
+        && (a == 'vestir' ? vesteValida(n.get('viste', {}), n.get('inv', [])) : igual(n, o, 'viste', {}));
+    }
+    // Se acabó su vida: el gatito sale de la colección (en la misma escritura) y queda en el recuerdo.
+    function despedidaValida(n, o, c, uid) {
+      return o.get('gatito', '') != '' && !vivaCon(o, c)
+        && n.gatito == '' && n.cambio == o.cambio && enCien(n)
+        && n.get('edad', -1) == 0 && n.get('bien', -1) == 0 && n.get('mal', -1) == 0 && n.get('semilla', 0) == -1
+        && igual(n, o, 'inv', []) && igual(n, o, 'viste', {}) && igual(n, o, 'vidas', {}) && igual(n, o, 'item', '')
+        && n.get('memorial', {}).diff(o.get('memorial', {})).affectedKeys().hasOnly([o.gatito]) && n.memorial[o.gatito] is int
+        && (!(o.gatito in gatitosAntes(uid)) || getAfter(rutaGatitos(uid)).data.ids == gatitosAntes(uid).removeAll([o.gatito]));
+    }
+    // Adoptar otra vez después de una despedida.
+    function readopcionValida(n, o, uid) {
+      return o.get('gatito', '') == '' && n.gatito in gatitosAntes(uid) && n.cambio == request.time && enCien(n)
+        && mismaVida(n, vidaGuardada(o, n.gatito)) && n.get('semilla', 0) == -1
+        && igual(n, o, 'inv', []) && igual(n, o, 'viste', {}) && igual(n, o, 'vidas', {}) && igual(n, o, 'item', '') && igual(n, o, 'memorial', {});
+    }
+    // La mascota (si existe) del que hace la petición.
+    function miMascota() { return get(rutaMascota(request.auth.uid)).data; }
+    function petPartio() { return exists(rutaMascota(request.auth.uid)) && partio(miMascota()); }
+    function mascotaFlorFeliz(g) { return mascotaFeliz(g) && florecida(miMascota()); }
+    // Floración bien cuidada de un gatito con décimas semanales: +50 % (redondeado hacia arriba, tope 5).
+    function decimasFlor(n) { return n == 1 ? 2 : (n == 2 ? 3 : (n >= 3 ? 5 : 0)); }
+    function florSemanal() {
+      return exists(rutaMascota(request.auth.uid))
+        && miMascota().get('gatito', '') in ['naranjo', 'gris', 'dormilon', 'patitas', 'aseo', 'blanconegro', 'tricolor', 'comelon',
+             'siames', 'negro', 'estirado', 'jugueton', 'caja', 'tronco', 'rick', 'barril', 'muro', 'fantasma', 'cosmico', 'dorado', 'masita', 'miauricio']
+        && mascotaFlorFeliz(miMascota().gatito);
     }
     match /mascotas/{uid} {
       allow read: if esProfe() || soyYo(uid);
@@ -783,20 +879,22 @@ service cloud.firestore {
         && request.resource.data.energia == 100 && request.resource.data.salud == 100
         && request.resource.data.acc == 'adoptar'
         && request.resource.data.t == request.time && request.resource.data.cambio == request.time && request.resource.data.actualizado == request.time;
-      // cuidar (o cambiar de gatito, cada 7 días o si ya no lo tienes)
+      // cuidar, cambiar de gatito (cada 7 días o si ya no lo tienes; nunca si está sembrada), comprar en la boutique,
+      // vestir, sembrar, despedirse cuando se acaba su vida y adoptar otra después
       allow update: if esColegio() && soyYo(uid)
-        && request.resource.data.keys().hasOnly(['uid', 'cuenta', 'gatito', 'comida', 'higiene', 'diversion', 'energia', 'salud', 't', 'cambio', 'acc', 'actualizado'])
+        && request.resource.data.keys().hasOnly(['uid', 'cuenta', 'gatito', 'comida', 'higiene', 'diversion', 'energia', 'salud', 't', 'cambio', 'acc', 'actualizado',
+             'edad', 'bien', 'mal', 'vidas', 'inv', 'viste', 'semilla', 'item', 'memorial'])
         && request.resource.data.uid == uid && request.resource.data.cuenta == resource.data.cuenta
         && request.resource.data.t == request.time && request.resource.data.actualizado == request.time
-        && request.resource.data.acc in ['comer1', 'comer2', 'banar', 'jugar', 'vet', 'cambiar', 'galletas', 'atun', 'raton', 'laser', 'cepillo', 'cama']
-        && accionValida(request.resource.data, estadoMascota(resource.data), request.resource.data.acc)
-        && (request.resource.data.acc == 'cambiar'
-              ? (request.resource.data.gatito in gatitosAntes(uid) && request.resource.data.gatito != resource.data.gatito
-                 && request.resource.data.cambio == request.time
-                 && (request.time > resource.data.cambio + duration.value(7, 'd') || !(resource.data.gatito in gatitosAntes(uid))))
-              : (request.resource.data.gatito == resource.data.gatito && request.resource.data.cambio == resource.data.cambio))
+        && intEntre(request.resource.data.comida) && intEntre(request.resource.data.higiene) && intEntre(request.resource.data.diversion)
+        && intEntre(request.resource.data.energia) && intEntre(request.resource.data.salud)
+        && request.resource.data.acc in ['comer1', 'comer2', 'banar', 'jugar', 'vet', 'cambiar', 'galletas', 'atun', 'raton', 'laser', 'cepillo', 'cama',
+             'comprar', 'vestir', 'sembrar', 'despedir', 'adoptar']
+        && (request.resource.data.acc == 'despedir' ? despedidaValida(request.resource.data, resource.data, relojMascota(resource.data), uid)
+            : (request.resource.data.acc == 'adoptar' ? readopcionValida(request.resource.data, resource.data, uid)
+            : cuidadoValido(request.resource.data, resource.data, relojMascota(resource.data), uid)))
         // las acciones con costo van con su movimiento 'mascota' en la misma escritura
-        && (costoMascota(request.resource.data.acc) == 0
+        && (costoAcc(request.resource.data) == 0
               || (miCuentaBanco() != '' && opsDespues(miCuentaBanco()) == opsAntes(miCuentaBanco()) + 1
                   && getAfter(rutaOp(miCuentaBanco(), opsDespues(miCuentaBanco()))).data.tipo == 'mascota'));
     }
@@ -1344,12 +1442,16 @@ service cloud.firestore {
         + (m == 0 ? '' : (m == 1 ? ' y 1 décima sumativa' : ' y ' + string(m) + ' décimas sumativas'));
     }
     // El movimiento no mueve dinero: deja las décimas «por usar» (el profe las aplica en el panel).
+    // Con la mascota florecida y bien cuidada (si da décimas semanales): +50 % (ver decimasFlor). Si tu mascota ya
+    // terminó su vida, primero hay que despedirla (la página lo hace sola).
     function opPoder(d) {
       let n = decimasPoder(request.auth.uid);
-      return n > 0 && d.monto == 0 && d.canje == 'pendiente' && d.item == textoDecimas(n, sumativasPoder())
+      let flor = d.item != textoDecimas(n, sumativasPoder());
+      return n > 0 && d.monto == 0 && d.canje == 'pendiente' && !petPartio()
+        && (!flor || (florSemanal() && d.item == textoDecimas(decimasFlor(n), 0) + ' (floración ×1,5)'))
         && !d.keys().hasAny(['gatito', 'oferta', 'precio', 'pedido', 'transferencia'])
         && !exists(rutaPoder(d.cuenta, semanaHoy()))
-        && getAfter(rutaPoder(d.cuenta, semanaHoy())).data.decimas == n;
+        && getAfter(rutaPoder(d.cuenta, semanaHoy())).data.decimas == (flor ? decimasFlor(n) : n);
     }
     // ── Premio único: Ava y Calha dan 5 formativas y 2 sumativas una sola vez por cuenta y por gatita ──
     function rutaPremio(c, g) { return /databases/$(database)/documents/gatitos_premios/$(c + '__' + g); }
@@ -1389,7 +1491,7 @@ service cloud.firestore {
                                       'ava': ' · Educación Física, profesora Dahian', 'calha': ' · Educación Física, profesora Dahian'}.get(g, ''); }
     function itemMensual(g, x) {
       return nombreMensual(g) + ': ' + string(5 * x) + ' décimas formativas y ' + string(sumMensual(g) * x) + ' décimas sumativas del mes'
-        + (x == 2 ? ' (×2 mascota feliz)' : '') + ramoMensual(g);
+        + (x == 2 ? ' (×2 mascota feliz)' : (x == 3 ? ' (×3 floración feliz)' : '')) + ramoMensual(g);
     }
     // El de Nietzsche conserva el formato antiguo (<cuenta>__<mes>); los demás llevan el gatito al final.
     function idPoderMes(c, m, g) { return g == 'nietzsche' ? c + '__' + string(m) : c + '__' + string(m) + '__' + g; }
@@ -1400,7 +1502,10 @@ service cloud.firestore {
         && d.monto == 0 && d.canje == 'pendiente'
         && (d.item == itemMensual(g, 1)
             // ×2 si ESE gatito es tu mascota y está bien cuidada
-            || (d.item == itemMensual(g, 2) && mascotaFeliz(g)))
+            || (d.item == itemMensual(g, 2) && mascotaFeliz(g))
+            // ×3 (×2 × 1,5) si además ya floreció
+            || (d.item == itemMensual(g, 3) && mascotaFlorFeliz(g)))
+        && !petPartio()
         && !d.keys().hasAny(['oferta', 'precio', 'pedido', 'transferencia'])
         && !exists(rutaPoderMes(d.cuenta, mesHoy(), g))
         && getAfter(rutaPoderMes(d.cuenta, mesHoy(), g)).data.mes == mesHoy();
@@ -1430,7 +1535,8 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.semana == semanaHoy()
         && pid == request.resource.data.cuenta + '__s' + string(semanaHoy())
-        && request.resource.data.decimas == decimasPoder(request.auth.uid)
+        && (request.resource.data.decimas == decimasPoder(request.auth.uid)
+            || (request.resource.data.decimas == decimasFlor(decimasPoder(request.auth.uid)) && florSemanal()))
         && request.resource.data.fecha == request.time
         && opsDespues(request.resource.data.cuenta) == opsAntes(request.resource.data.cuenta) + 1
         && getAfter(rutaOp(request.resource.data.cuenta, opsDespues(request.resource.data.cuenta))).data.tipo == 'poder-gatito';
@@ -2157,7 +2263,15 @@ service cloud.firestore {
     function gatitoACustodia(uid) {
       return resource != null && request.resource.data.ids.size() == resource.data.ids.size() - 1
         && resource.data.ids.removeAll(request.resource.data.ids).size() == 1
-        && gatitoPublicado(uid, resource.data.ids.removeAll(request.resource.data.ids)[0]);
+        && gatitoPublicado(uid, resource.data.ids.removeAll(request.resource.data.ids)[0])
+        && !enraizado(uid, resource.data.ids.removeAll(request.resource.data.ids)[0]);
+    }
+    // Se acabó la vida de la mascota: sale de la colección junto con la despedida (acc 'despedir').
+    function gatitoDespedido(uid) {
+      return resource != null && exists(rutaMascota(uid))
+        && getAfter(rutaMascota(uid)).data.acc == 'despedir' && getAfter(rutaMascota(uid)).data.t == request.time
+        && get(rutaMascota(uid)).data.get('gatito', '') in resource.data.ids
+        && request.resource.data.ids == resource.data.ids.removeAll([get(rutaMascota(uid)).data.gatito]);
     }
     function gatitoPublicado(uid, g) {
       return getAfter(rutaItem('g-' + uid + '-' + g)).data.estado == 'venta'
@@ -2188,7 +2302,7 @@ service cloud.firestore {
             ? gatitoAAjedrez(uid)
             : ((resource != null && request.resource.data.ids == resource.data.ids)   // solo cambia el favorito
                || compraDeGatito(uid) || gatitoACustodia(uid) || gatitoDeVuelta(uid) || gatitoEscapado()
-               || gatitoARegalo(uid) || gatitoRegaloRecibido(uid) || gatitoRegaloDevuelto(uid)));
+               || gatitoARegalo(uid) || gatitoRegaloRecibido(uid) || gatitoRegaloDevuelto(uid) || gatitoDespedido(uid)));
       // Cobrar gatitos de una partida de ajedrez («ajedrezCobro» = código de la sala; el tope sube a 45 para que siempre se pueda cobrar).
       allow update: if esColegio() && soyYo(uid)
         && request.resource.data.get('ajedrezCobro', '') != resource.data.get('ajedrezCobro', '')
