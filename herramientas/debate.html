@@ -314,6 +314,8 @@ const CRITERIOS = [
 ];
 const JURADO = { nombre: 'Comité / Jurado', postura: 'Jurado', icono: '⚖️', color: '#12306E', claro: '#E6EAF4', tipo: 'jurado', mision: 'Dirigir el debate, evaluar a ambos equipos con la pauta y dar el veredicto.' };
 const PRENSA = { nombre: 'Prensa verificadora', postura: 'Fact-checkers', icono: '📰', color: '#0B6BA3', claro: '#E3F1FA', tipo: 'prensa', mision: 'Comprobar si los datos que se dicen son ciertos e informar al jurado. Al final, escribir el titular.' };
+/* norma opcional por debate (celular: true): el celular solo se usa en la preparación */
+const NORMA_CEL = 'El celular solo se usa en la preparación de argumentos y en las dos pausas (preparar la refutación y pausa estratégica). En aperturas, refutaciones, preguntas cruzadas, informe de la prensa y cierres, los equipos que debaten lo guardan: cada uso se sanciona con −1 punto al equipo. El jurado y la prensa lo usan solo para la pauta y la verificación.';
 /* tipo de turno: apertura · pausa · refutacion · preguntas · prensa · cierre ; lado: A, B o '' */
 /* duración: corta ≈ 15 min · normal ≈ 25 min · larga ≈ 32 min */
 const DURACIONES = { c: { nombre: 'Corta (≈15 min)', m: [2,2,1,1,1,3,2,1,1,1] }, n: { nombre: 'Normal (≈25 min)', m: [3,3,2,2,2,4,3,2,2,2] }, l: { nombre: 'Larga (≈32 min)', m: [4,4,2,3,3,5,3,2,3,3] } };
@@ -505,6 +507,66 @@ const DEBATES = {
       prensa: PRENSA
     },
     reflexion: '¿Qué regla propondrías para que tengamos señal en todo el planeta sin perder el cielo estrellado?'
+  },
+  'terapia-hormonal': {
+    id: 'terapia-hormonal-2026',      // no cambiar: es la clave con que se guarda el trabajo de los estudiantes
+    clave: 'debate-terapia-hormonal', // nombre del trabajo en la cuenta (Panel del profe → Trabajos)
+    titulo: 'Hormonas, pubertad y decisiones',
+    subtitulo: 'Debate · Biología 2° Medio · Hormonas y pubertad',
+    gancho: 'En el Congreso hay un proyecto para prohibir estos tratamientos en menores de 18 años, y en noviembre de 2026 el Senado empató 21 a 21 al votar si se subía de 16 a 18 años la edad para financiarlos con fondos públicos. ¿Qué sabe la biología… y qué no sabemos todavía?',
+    mocion: 'Se debe prohibir la hormonización cruzada y los bloqueadores de pubertad en menores de 18 años.',
+    volver: { href: '../index.html', texto: 'El Mundo de Felipe' },
+    celular: true,
+    normas: ['Se debate una política de salud pública, no la identidad ni la vida de nadie. Prohibidas las burlas y los comentarios sobre personas del curso o de la comunidad.'],
+    contexto: {
+      datos: [
+        ['Bloqueadores de la pubertad', 'Medicamentos que frenan la señal de la hipófisis (LH y FSH) a ovarios y testículos: la pubertad se detiene mientras se usan.'],
+        ['Hormonas cruzadas', 'Estrógenos o testosterona que desarrollan los caracteres sexuales secundarios del género con que la persona se identifica. Varios de sus efectos son permanentes.'],
+        ['Tanner II y 16 años', 'Lo que fija hoy el Ministerio de Salud: bloqueo de la pubertad desde la etapa Tanner II (inicio de la pubertad) y hormonas no antes de los 16 años, con evaluación caso a caso y consentimiento de los representantes legales.'],
+        ['600', 'Menores de 18 años en terapia hormonal en julio de 2024, según el Minsal. Ninguno tenía menos de 10 años: 68% tenía entre 15 y 17, y 32% entre 10 y 14.'],
+        ['14 años', 'Desde esa edad la Ley de Identidad de Género (21.120, de 2018) permite cambiar el nombre y el sexo registral, con autorización de un tribunal de familia.'],
+        ['21 a 21', 'Votación del Senado (19 de noviembre de 2026) que rechazó subir de 16 a 18 años la edad para estas terapias con financiamiento público.']
+      ],
+      cronologia: [
+        ['2018', 'Se aprueba la Ley de Identidad de Género (21.120).'],
+        ['Abr 2024', 'En el Reino Unido, el Informe Cass concluye que la evidencia sobre estos tratamientos en menores es débil.'],
+        ['Jun 2024', 'El Minsal sugiere no iniciar nuevos tratamientos hormonales en menores de 18 años hasta publicar lineamientos (Circular N°7).'],
+        ['May 2025', 'La Cámara aprueba el informe de una comisión investigadora que recomienda limitar estas terapias a mayores de 18.'],
+        ['Ago 2025', 'Un grupo de diputados presenta un proyecto que prohíbe terapias hormonales y cirugías en menores de 18. Incluye sanción penal para los médicos (este debate discute solo la prohibición).'],
+        ['Feb 2026', 'Circular complementaria N°3 del Minsal: bloqueo desde Tanner II, hormonas desde los 16 y consentimiento familiar.'],
+        ['Nov 2026', 'El Gobierno propone en el Presupuesto 2027 subir la edad a 18 para el financiamiento público. El Senado la rechaza en empate.']
+      ],
+      fuentes: 'Ministerio de Salud vía The Clinic (feb 2026) y Emol (2025); El Desconcierto (2025 y 2026); BioBioChile (2025); CIPER; Colegio Médico de Chile (mar 2026); Sociedad Chilena de Pediatría vía La Tercera (2024); Tordoff y otros, JAMA Network Open (2022); Informe Cass, NHS England (2024).'
+    },
+    equipos: {
+      precaucion: {
+        nombre: 'Equipo Precaución', postura: 'A favor de la moción', icono: '⏳', color: '#8A6410', claro: '#FBF3DD', tipo: 'debate',
+        mision: 'Defender que se prohíban los bloqueadores y la hormonización cruzada antes de los 18 años, porque la evidencia aún no es sólida y algunos efectos no se pueden revertir.',
+        evidencia: [
+          ['Evidencia «notablemente débil»', 'La revisión encargada por el sistema de salud inglés (NHS) concluyó que la evidencia sobre estos tratamientos en menores es notablemente débil y da poca claridad sobre sus efectos a largo plazo.', 'Informe Cass vía NBC News, abr 2024'],
+          ['1 de 50 estudios', 'De 50 estudios sobre bloqueadores de la pubertad revisados por la Universidad de York, solo uno era de alta calidad.', 'Informe Cass vía PA Media, abr 2024'],
+          ['¿Tiempo para pensar?', 'Según el Informe Cass, la gran mayoría de quienes usan bloqueadores pasa después a hormonas cruzadas, y sus efectos sobre el desarrollo cognitivo y la fertilidad no están claros.', 'Al Jazeera, abr 2024'],
+          ['Otros países frenaron', 'Tras el informe, el Reino Unido dejó los bloqueadores solo para ensayos clínicos. Los autores del proyecto chileno citan también a Finlandia, que restringió estos tratamientos en menores.', 'Scientific American, 2024; El Desconcierto, ago 2025'],
+          ['Sin consenso científico', 'La propia subsecretaria de Salud Pública reconoció en 2024 que no existe consenso científico sobre las consecuencias a largo plazo de la terapia hormonal.', 'La Tercera, jul 2024'],
+          ['Efectos irreversibles y poco control', 'Los autores del proyecto de ley de 2025 sostienen que se trata de intervenciones irreversibles sin suficiente respaldo científico, y que Chile no tiene un registro real de estos procedimientos.', 'El Desconcierto, ago 2025']
+        ]
+      },
+      acceso: {
+        nombre: 'Equipo Acceso', postura: 'En contra de la moción', icono: '🩺', color: '#1F4FB3', claro: '#E8EFFC', tipo: 'debate',
+        mision: 'Defender que NO se prohíban: que los adolescentes trans puedan acceder a estos tratamientos con evaluación médica, consentimiento familiar y las edades que fija hoy el Minsal.',
+        evidencia: [
+          ['Menos depresión en un año', 'En 104 jóvenes trans de 13 a 20 años, quienes recibieron bloqueadores u hormonas tuvieron 60% menos probabilidad de depresión moderada o grave y 73% menos de ideas suicidas o autolesiones en 12 meses.', 'Tordoff y otros, JAMA Network Open, 2022'],
+          ['Los médicos chilenos la respaldan', 'El Colegio Médico y sociedades científicas chilenas (endocrinología, ginecología infantil, obstetricia) pidieron implementar la guía técnica de terapia hormonal en adolescentes, para reducir la depresión y la conducta suicida.', 'Carta del Colegio Médico a la ministra de Salud, mar 2026'],
+          ['La Sociedad de Pediatría también', 'La Sociedad Chilena de Pediatría respaldó el uso de bloqueadores de la pubertad y destacó resultados positivos en salud mental.', 'La Tercera, jun 2024'],
+          ['No es a cualquier edad ni sin control', 'La norma chilena actual exige evaluación caso a caso, hormonas no antes de los 16 años y consentimiento de los representantes legales.', 'Minsal vía The Clinic, feb 2026'],
+          ['Cuidado con los mitos', 'Expertos descartaron que en Chile se hormone a menores de 3 años: según el Minsal, ningún menor de 10 años recibía terapia hormonal en 2024.', 'Radio U. de Chile, 2025; Minsal vía Emol, 2025'],
+          ['La ley ya reconoce su identidad', 'Desde los 14 años, la Ley 21.120 permite a los adolescentes cambiar su nombre y sexo registral.', 'CIPER; Ley 21.120']
+        ]
+      },
+      comite: Object.assign({}, JURADO, { nombre: 'Comisión de Salud del Senado' }),
+      prensa: PRENSA
+    },
+    reflexion: 'Más allá de tu postura: ¿qué evidencia científica tendría que existir para que cambiaras de opinión?'
   }
 };
 
@@ -764,6 +826,10 @@ function vGuia(){
     jurado: ['Elige tu rol en el jurado (abajo).', 'Lee la <b>Pauta</b> antes de que empiece el debate.', 'El presidente/a usa el reloj de la pestaña <b>Debate</b> para dar la palabra.', 'Mientras escuchas, puntúa a ambos equipos y anota observaciones.', 'En <b>Veredicto</b>, revisen los totales (ya descuentan los datos falsos) y escriban la justificación.'],
     prensa: ['Elige tu rol en la prensa (abajo).', 'Estudia las fichas de ambos equipos en <b>Verificar</b>.', 'Cuando un equipo diga un dato, búscalo en las fichas y toca <b>Registrar este dato</b>, o escríbelo si no está.', 'En el turno de la prensa, el reportero/a informa al jurado los datos falsos.', 'En <b>Titular</b>, escriban el titular de prensa del debate.']
   }[t.tipo];
+  if(CONFIG.celular){
+    if(t.tipo === 'debate') pasos.splice(3, 1, 'Antes de la apertura, copien <b>en papel</b> sus argumentos, datos y preguntas: mientras alguien habla, el celular se guarda (📵 −1 punto al equipo por cada uso).', 'Durante los turnos, anoten en papel lo que dice el rival. En las dos <b>pausas</b> sí pueden usar el celular para preparar la respuesta.');
+    if(t.tipo === 'jurado') pasos.splice(4, 0, 'Si alguien de un equipo que debate usa el celular durante un turno con la palabra (no en las pausas), súmalo en <b>Pauta → Uso de celular</b> (−1 punto cada vez).');
+  }
   return `<div class="card tint"><span class="tag">${esc(t.postura)}</span><h2>${esc(t.nombre)}</h2><p style="margin:0">${esc(t.mision)}</p></div>
   ${checklistHTML()}
   <div class="card"><h3>Qué hacer, paso a paso</h3><ol class="steps">${pasos.map(p=>`<li>${p}</li>`).join('')}</ol></div>
@@ -772,7 +838,7 @@ function vGuia(){
     ${S.rol?`<div class="card sand" style="margin:6px 0 0"><b>${esc(S.rol)}:</b> ${esc((roles.find(r=>r[0]===S.rol)||['',''])[1])}</div>`:'<p class="hint">Toca el rol que te asignó tu equipo.</p>'}
   </div>
   <div class="card"><h3>Tu voto inicial (opinión personal)</h3><p class="small">Vota lo que tú piensas, no lo que defiende tu equipo. Al final votarás de nuevo.</p>${voteSeg('voto_inicial')}</div>
-  <div class="card"><h3>Reglas del debate</h3><ul class="dots"><li>Se discuten argumentos, no personas.</li><li>Todo dato lleva su fuente. Un dato falso cuesta 1 punto.</li><li>El tiempo se respeta: al terminar, se cierra la frase y se cede la palabra.</li><li>Solo habla quien tiene el turno; las ideas se pasan por escrito al orador.</li></ul></div>
+  <div class="card"><h3>Reglas del debate</h3><ul class="dots"><li>Se discuten argumentos, no personas.</li><li>Todo dato lleva su fuente. Un dato falso cuesta 1 punto.</li><li>El tiempo se respeta: al terminar, se cierra la frase y se cede la palabra.</li><li>Solo habla quien tiene el turno; las ideas se pasan por escrito al orador.</li>${(CONFIG.normas||[]).map(n=>`<li>${esc(n)}</li>`).join('')}${CONFIG.celular?`<li><b>📵 Celular:</b> ${esc(NORMA_CEL)}</li>`:''}</ul></div>
   <div class="row"><button class="btn ghost sm" data-act="leave">Me equivoqué de equipo</button></div>`;
 }
 function voteSeg(path){
@@ -862,7 +928,11 @@ function ahoraHTML(){
 function vDebate(){
   const t = team(), tags = tagsDe(t.tipo), cur = clock.i, tag = D().noteTag || tags[0][0];
   const notas = (D().notas || []).slice().reverse();
-  return `${clockHTML()}${ahoraHTML()}
+  const enPausa = CONFIG.turnos[cur] && CONFIG.turnos[cur][3] === 'pausa';
+  const aviso = CONFIG.celular && t.tipo === 'debate' ? (enPausa
+    ? `<div class="card tint"><h3>📱 Pausa: pueden usar el celular</h3><p class="small" style="margin:0">Revisen sus notas y preparen la respuesta. Cuando termine la pausa, el celular se guarda otra vez.</p></div>`
+    : `<div class="card warn"><h3>📵 Mientras se debate, celular guardado</h3><p class="small" style="margin:0">Úsalo solo en la preparación y en las dos pausas. Durante aperturas, refutaciones, preguntas, prensa y cierres usen sus apuntes en papel: cada uso le resta 1 punto a tu equipo.</p></div>`) : '';
+  return `${aviso}${clockHTML()}${ahoraHTML()}
   <div class="card"><h3>${t.tipo==='jurado'?'Observaciones del jurado':t.tipo==='prensa'?'Apuntes de la prensa':'Bitácora de observación e ideas'}</h3>
     <p class="small">Anota rápido. Cada nota queda marcada con el turno y la hora.</p>
     <div class="chips" role="group" aria-label="Tipo de nota">${tags.map(g=>`<button class="chip ${tag===g[0]?'on':''}" data-act="ntag" data-v="${esc(g[0])}" aria-pressed="${tag===g[0]}">${esc(g[1])}</button>`).join('')}</div>
@@ -876,7 +946,7 @@ function vDebate(){
 }
 
 /* ---------- PAUTA y VEREDICTO (jurado) ---------- */
-function puntos(eq, d){ d = d || D(); const p = d.pauta || {}; let t = 0, n = 0; CONFIG.criterios.forEach((c,i)=>{ if(p[eq+'_'+i]){ t += +p[eq+'_'+i]; n++; } }); return { t: t - (+(d['falsos_'+eq]||0)), n }; }
+function puntos(eq, d){ d = d || D(); const p = d.pauta || {}; let t = 0, n = 0; CONFIG.criterios.forEach((c,i)=>{ if(p[eq+'_'+i]){ t += +p[eq+'_'+i]; n++; } }); return { t: t - (+(d['falsos_'+eq]||0)) - (CONFIG.celular ? +(d['cel_'+eq]||0) : 0), n }; }
 function vPauta(){
   const p = D().pauta || {}, L = CONFIG.lados, max = CONFIG.criterios.length * 3;
   const hechos = L.reduce((a,eq)=>a+puntos(eq).n, 0), total = L.length * CONFIG.criterios.length;
@@ -887,6 +957,9 @@ function vPauta(){
   <div class="card"><h3>Descuentos de la prensa (−1 por dato falso)</h3>
     ${L.map(eq=>`<div class="row" style="justify-content:space-between;margin:6px 0"><b style="color:${lado(eq).color}">${esc(lado(eq).nombre)}</b><div class="counter"><button data-act="fals" data-v="${eq}|-1" aria-label="Quitar un descuento">−</button><b>${+(D()['falsos_'+eq]||0)}</b><button data-act="fals" data-v="${eq}|1" aria-label="Sumar un descuento">+</button></div></div>`).join('')}
   </div>
+  ${CONFIG.celular?`<div class="card"><h3>📵 Uso de celular durante el debate (−1 por falta)</h3><p class="small">Cuenta cada vez que un integrante de un equipo usa el celular entre la apertura y el cierre.</p>
+    ${L.map(eq=>`<div class="row" style="justify-content:space-between;margin:6px 0"><b style="color:${lado(eq).color}">${esc(lado(eq).nombre)}</b><div class="counter"><button data-act="cel" data-v="${eq}|-1" aria-label="Quitar una falta por celular">−</button><b>${+(D()['cel_'+eq]||0)}</b><button data-act="cel" data-v="${eq}|1" aria-label="Sumar una falta por celular">+</button></div></div>`).join('')}
+  </div>`:''}
   <div class="tot">${L.map(eq=>{ const r = puntos(eq); return `<div class="box" style="background:${lado(eq).color}">${esc(lado(eq).nombre)}<b>${r.t}</b>de ${max}${r.n<CONFIG.criterios.length?` · faltan ${CONFIG.criterios.length-r.n}`:''}</div>`; }).join('')}</div>`;
 }
 function vVeredicto(){
@@ -964,7 +1037,7 @@ function bloques(eq, d){
   }
   if(t.tipo === 'jurado'){
     const p = d.pauta || {};
-    push('Pauta', CONFIG.criterios.map((c,i)=>c[0]+': '+CONFIG.lados.map(l=>corto(lado(l).nombre)+' '+(p[l+'_'+i]||'—')).join(' · ')).join('\n')+'\nDescuentos: '+CONFIG.lados.map(l=>corto(lado(l).nombre)+' '+(d['falsos_'+l]||0)).join(' · '));
+    push('Pauta', CONFIG.criterios.map((c,i)=>c[0]+': '+CONFIG.lados.map(l=>corto(lado(l).nombre)+' '+(p[l+'_'+i]||'—')).join(' · ')).join('\n')+'\nDescuentos: '+CONFIG.lados.map(l=>corto(lado(l).nombre)+' '+(d['falsos_'+l]||0)).join(' · ')+(CONFIG.celular?'\nFaltas por celular: '+CONFIG.lados.map(l=>corto(lado(l).nombre)+' '+(d['cel_'+l]||0)).join(' · '):''));
     push('Total', CONFIG.lados.map(l=>lado(l).nombre+' '+puntos(l, d).t).join(' · '));
     push('Ganador', d.ganador); push('Mejor argumento', d.mejor_arg); push('Justificación', d.justif);
   }
@@ -1196,7 +1269,7 @@ function renderDocente(){
       <div class="mo">«${esc(CONFIG.mocion)}»</div>
       <div class="grid2" style="align-items:center;max-width:900px;margin:0 auto">
         <div><div class="qrbox" id="qrEst"><p class="small">Generando QR…</p></div></div>
-        <div style="text-align:left"><ol class="steps"><li>Escanea el código con la cámara del celular.</li><li>Escribe tu nombre (o entra con tu cuenta).</li><li>Entra <b>solo</b> al equipo que te tocó.</li><li>Elige tu rol y sigue la lista de verificación.</li></ol>
+        <div style="text-align:left"><ol class="steps"><li>Escanea el código con la cámara del celular.</li><li>Escribe tu nombre (o entra con tu cuenta).</li><li>Entra <b>solo</b> al equipo que te tocó.</li><li>Elige tu rol y sigue la lista de verificación.</li>${CONFIG.celular?'<li><b>📵 Mientras se debate, celular guardado</b> (salvo en las pausas). Prepara tus apuntes en papel.</li>':''}</ol>
           <div class="out" style="margin-top:10px">${esc(enlaceEst())}</div>
           <div class="row" style="margin-top:10px"><button class="btn" data-act="copyest">Copiar enlace</button><button class="btn ghost" data-act="full">⛶ Pantalla completa</button></div></div>
       </div></div>`;
@@ -1212,7 +1285,8 @@ function renderDocente(){
     ${DOC.reparto?`<div class="eqgrid">${eqs.map(k=>{ const t = CONFIG.equipos[k]; return `<div class="eqcard"><div class="hd" style="background:${t.color}">${t.icono} ${esc(t.nombre)} <span style="font-weight:600;opacity:.9">· ${(DOC.reparto[k]||[]).length}</span></div><ol>${(DOC.reparto[k]||[]).map(x=>`<li>${esc(x[0])} <span>· ${esc(x[1])}</span></li>`).join('')||'<li><span>Sin integrantes</span></li>'}</ol></div>`; }).join('')}</div>`:''}`;
   }
   if(DOC.tab === 'reloj'){
-    body = `${bigClockHTML()}<p class="small" style="text-align:center;margin:10px 0">Atajos: <span class="kbd">Espacio</span> iniciar o pausar · <span class="kbd">→</span> siguiente · <span class="kbd">←</span> anterior · <span class="kbd">F</span> pantalla completa. Total del debate: ${totalMin()} min.</p>
+    const pausa = CONFIG.turnos[clock.i][3] === 'pausa';
+    body = `${CONFIG.celular?`<div class="warnline" style="font-size:1.15rem;text-align:center;margin-bottom:10px;${pausa?'background:#E8F5EC;border-color:#2E8B57;color:#1E5E3A':''}">${pausa?'📱 <b>Pausa: celulares permitidos.</b> Al terminar, se guardan otra vez.':'📵 <b>Celulares guardados en los equipos que debaten</b> (−1 punto por uso). Se pueden usar solo en las pausas.'}</div>`:''}${bigClockHTML()}<p class="small" style="text-align:center;margin:10px 0">Atajos: <span class="kbd">Espacio</span> iniciar o pausar · <span class="kbd">→</span> siguiente · <span class="kbd">←</span> anterior · <span class="kbd">F</span> pantalla completa. Total del debate: ${totalMin()} min.</p>
     <ul class="turns">${CONFIG.turnos.map((x,i)=>`<li class="${i===clock.i?'cur':''} ${i<clock.i?'done':''}" data-act="turn" data-v="${i}" role="button" tabindex="0"><span class="tn">${i+1}</span><span class="tx">${esc(x[0])}<small>${esc(x[1])}</small></span><span class="tm">${x[2]}’</span></li>`).join('')}</ul>`;
   }
   if(DOC.tab === 'votacion'){
@@ -1261,6 +1335,7 @@ document.addEventListener('click', e=>{
     case 'clkreset': stopClock(); clock.left = null; render(true); break;
     case 'clknext': if(clock.i >= CONFIG.turnos.length-1){ toast('Ese fue el último turno'); return; } loadTurn(clock.i+1); render(true); break;
     case 'score': { const [eq,i,n] = v.split('|'); const p = D().pauta || (D().pauta = {}); p[eq+'_'+i] = (+p[eq+'_'+i] === +n) ? 0 : +n; save(); render(true); break; }
+    case 'cel': { const [eq,dl] = v.split('|'); const k = 'cel_'+eq; D()[k] = Math.max(0, (+(D()[k]||0)) + (+dl)); save(); render(true); break; }
     case 'fals': { const [eq,dl] = v.split('|'); const k = 'falsos_'+eq; D()[k] = Math.max(0, (+(D()[k]||0)) + (+dl)); save(); render(true); break; }
     case 'vq': D().vForm = Object.assign(D().vForm||{quien:lado(CONFIG.lados[0]).nombre,ver:'Correcto'}, {quien:v}); save(); render(true); break;
     case 'vv': D().vForm = Object.assign(D().vForm||{quien:lado(CONFIG.lados[0]).nombre,ver:'Correcto'}, {ver:v}); save(); render(true); break;
