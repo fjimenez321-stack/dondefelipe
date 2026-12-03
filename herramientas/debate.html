@@ -250,6 +250,27 @@ textarea:focus,input:focus,select:focus{outline:none;border-color:var(--team);bo
 .vrow button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:1.05rem}
 .warnline{background:var(--gold-l);border:1.5px solid var(--gold);border-radius:10px;padding:8px 10px;font-size:.86rem;color:var(--gold-d);margin-top:8px}
 
+/* rúbrica de participación */
+.rubwrap{overflow-x:auto;margin:8px 0}
+table.rub{border-collapse:collapse;width:100%;min-width:640px;font-size:.82rem}
+table.rub th,table.rub td{border:1px solid var(--line);padding:6px 7px;vertical-align:top;text-align:left}
+table.rub thead th{background:var(--navy);color:#fff;font-size:.76rem}
+table.rub tbody th{background:var(--bg);width:20%;color:var(--navy)}
+table.rub tbody th small{display:block;font-weight:500;color:var(--muted);margin-top:3px}
+table.rub .dimr td{background:var(--gold-l);color:var(--gold-d);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem}
+table.rub.res{min-width:0}
+table.rub.res td{text-align:center}
+.aurow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}
+.aurow .aun{flex:1;min-width:160px}
+.aurow .aun span{display:block;font-size:.72rem;color:var(--muted)}
+.audesc{flex-basis:100%;margin:2px 0 0;color:var(--gold-d)}
+.seg4{display:flex;gap:4px}
+.seg4 button{width:40px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:900;color:var(--muted)}
+.seg4 button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.notabig{font-size:1.05rem;color:var(--navy)}
+.rubnota{font-size:1.4rem;font-weight:900;color:var(--blue);min-width:56px;text-align:right}
+.rubnota.bajo{color:var(--danger)}
+.rubst input{width:100%}
 /* guía de roles */
 .rolg{margin-top:10px}
 .rolcrit{background:var(--navy);color:#fff;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.9rem}
@@ -916,6 +937,7 @@ const DEBATES = {
       comite: Object.assign({}, JURADO, { nombre: 'Comité Nacional de Bioética' }),
       prensa: PRENSA
     },
+    conceptos: ['línea germinal y somática', 'CRISPR-Cas9 y edición de bases', 'mosaicismo', 'enfermedades hereditarias', 'diagnóstico genético preimplantacional', 'eugenesia y consentimiento'],
     reflexion: 'Si mañana la técnica fuera 100% segura, ¿dónde pondrías tú el límite entre curar y «mejorar»? Da un ejemplo de cada lado.'
   }
 };
@@ -1424,6 +1446,7 @@ function checklist(){
   }
   add('Votar al final', g('voto_final')?1:0, 1, 'cierre');
   add('Responder la reflexión', [g('refl.duda'),g('refl.falta'),g('refl.medida')].filter(Boolean).length, 3, 'cierre');
+  add('Autoevaluarme con la rúbrica', RUBRICA.filter(c=>(d.auto||{})[c.k]).length, RUBRICA.length, 'cierre');
   const hechos = it.filter(x=>x.n>=x.de).length;
   return { it, hechos, total: it.length, pct: Math.round(it.reduce((a,x)=>a+x.n/x.de,0)/it.length*100) };
 }
@@ -1434,6 +1457,52 @@ function checklistHTML(){
     <ul class="chk">${c.it.map(x=>{ const ok = x.n>=x.de, half = !ok && x.n>0; return `<li class="${ok?'ok':half?'half':''}"><button data-act="tab" data-v="${x.tab}"><span class="bx" aria-hidden="true">${ok?'✓':half?x.n:''}</span><span class="tx">${esc(x.txt)}${x.de>1?` <span class="small">(${x.n}/${x.de})</span>`:''}</span><span class="go">${ok?'Listo':'Ir ›'}</span></button></li>`; }).join('')}</ul></div>`;
 }
 
+/* ---------- RÚBRICA DE PARTICIPACIÓN (autoevaluación del estudiante y evaluación del profe) ----------
+   9 criterios en 4 dimensiones, 4 niveles cada uno (máx. 36 puntos). Nota en escala 1,0–7,0 con 60 % de exigencia. */
+const NIVELES_R = [[4,'Destacado'],[3,'Logrado'],[2,'En desarrollo'],[1,'Inicial']];
+const RUBRICA = [
+  { k:'prep', dim:'Preparación', nombre:'Preparación y bitácora',
+    n:['Completa toda su lista de verificación antes del debate y llega con su material listo para su rol.','Completa la mayor parte de su bitácora; le falta un detalle menor.','Prepara solo algunas partes o lo hace a última hora, durante el debate.','No prepara su material o depende de lo que hacen otros.'] },
+  { k:'evid', dim:'Preparación', nombre:'Investigación y uso de evidencia',
+    n:['Selecciona los datos más pertinentes, siempre con fuente, y los distingue de opiniones.','Usa datos con fuente, aunque no siempre los más fuertes.','Usa datos sin fuente o los confunde con opiniones.','No usa evidencia o usa datos incorrectos.'] },
+  { k:'rol', dim:'Participación activa', nombre:'Cumplimiento del rol',
+    n:['Cumple todas las tareas de su rol (orador/a, jurado o prensa) con autonomía y en el momento justo.','Cumple su rol con pequeños olvidos o con algo de ayuda.','Cumple su rol solo en parte o necesita que se lo recuerden varias veces.','No asume su rol.'] },
+  { k:'part', dim:'Participación activa', nombre:'Participación en el debate y la Arena',
+    n:['Interviene con aportes relevantes: argumenta, pregunta, anota, verifica o reacciona con fundamento.','Participa con aportes adecuados, aunque no siempre oportunos.','Participa poco o con aportes superficiales.','No participa o se distrae.'] },
+  { k:'equipo', dim:'Participación activa', nombre:'Trabajo en equipo',
+    n:['Colabora, escucha, pasa información útil a su equipo y ayuda a integrar a todos.','Colabora y escucha a su equipo.','Colabora solo cuando se lo piden.','Trabaja aislado o dificulta el trabajo del equipo.'] },
+  { k:'cont', dim:'Dominio de contenidos', nombre:'Dominio de contenidos científicos',
+    n:['Usa los conceptos clave con precisión y los relaciona con el problema del debate.','Usa los conceptos clave correctamente, con errores menores.','Usa los conceptos de forma imprecisa o los confunde.','No usa los conceptos del tema o comete errores graves.'] },
+  { k:'arg', dim:'Dominio de contenidos', nombre:'Argumentación y pensamiento crítico',
+    n:['Construye argumentos AER completos, refuta lo que dijo el otro y reconoce los límites de su postura.','Argumenta con afirmación y evidencia, y responde al rival en lo principal.','Da opiniones con poca evidencia o repite sin responder al rival.','No argumenta o solo descalifica.'] },
+  { k:'resp', dim:'Actitud', nombre:'Respeto y normas',
+    n:['Respeta turnos, tiempos y normas (incluido el celular), y trata con respeto a todos.','Comete una falta menor a las normas.','Comete varias faltas o necesita llamados de atención.','Falta el respeto o impide que el debate avance.'] },
+  { k:'refl', dim:'Actitud', nombre:'Reflexión final',
+    n:['Reflexiona con profundidad: reconoce qué lo hizo dudar, qué le faltó saber y por qué pensó lo que pensó.','Responde la reflexión con ideas claras.','Responde de forma breve o superficial.','No responde la reflexión.'] }
+];
+const RUB_MAX = RUBRICA.length * 4;
+function notaChilena(p, max){ max = max || RUB_MAX; if(!(p > 0)) return null; const e = .6 * max; const n = p < e ? 1 + 3 * p / e : 4 + 3 * (p - e) / (max - e); return Math.round(Math.min(7, Math.max(1, n)) * 10) / 10; }
+const notaTxt = n => n === null ? '–' : n.toFixed(1).replace('.', ',');
+function rubSuma(obj){ const v = RUBRICA.map(c=>+((obj||{})[c.k])||0); return { pts: v.reduce((a,b)=>a+b,0), n: v.filter(Boolean).length }; }
+/* conceptos clave del debate (para el criterio de contenidos) */
+function conceptosClave(){ return CONFIG.conceptos || ((CONFIG.contexto && CONFIG.contexto.datos) || []).map(d=>d[0]).slice(0, 6); }
+/* tabla de la rúbrica (sirve en pantalla y para imprimir) */
+function rubricaTablaHTML(){
+  let dim = '';
+  return `<div class="rubwrap"><table class="rub"><thead><tr><th>Criterio</th>${NIVELES_R.map(n=>`<th>${n[0]} · ${esc(n[1])}</th>`).join('')}</tr></thead><tbody>${RUBRICA.map(c=>{
+    const cab = c.dim !== dim ? (dim = c.dim, `<tr class="dimr"><td colspan="5">${esc(c.dim)}</td></tr>`) : '';
+    return cab + `<tr><th>${esc(c.nombre)}${c.k==='cont'&&conceptosClave().length?`<small>Conceptos: ${esc(conceptosClave().join(' · '))}</small>`:''}</th>${c.n.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
+    <p class="small">Puntaje máximo ${RUB_MAX}. Nota con 60 % de exigencia: ${Math.ceil(RUB_MAX*.6)} puntos = 4,0.</p>`;
+}
+/* autoevaluación del estudiante (pestaña Cierre) */
+function autoevalHTML(){
+  const a = D().auto || {}, s = rubSuma(a), nota = s.n === RUBRICA.length ? notaChilena(s.pts) : null;
+  return `<div class="card" id="autoev"><h3>Autoevaluación de mi participación</h3><p class="small">Marca con honestidad el nivel que alcanzaste. Tu profe usará la misma rúbrica y comparará.</p>
+    ${RUBRICA.map(c=>`<div class="aurow"><div class="aun"><b>${esc(c.nombre)}</b><span>${esc(c.dim)}</span></div><div class="seg4">${NIVELES_R.slice().reverse().map(n=>`<button class="${+a[c.k]===n[0]?'on':''}" data-act="auto" data-v="${c.k}|${n[0]}" title="${esc(c.n[4-n[0]])}" aria-pressed="${+a[c.k]===n[0]}">${n[0]}</button>`).join('')}</div>
+      ${a[c.k]?`<p class="small audesc">${esc(c.n[4 - a[c.k]])}</p>`:''}</div>`).join('')}
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small">${s.n} de ${RUBRICA.length} criterios · ${s.pts}/${RUB_MAX} puntos</span><b class="notabig">${nota!==null?'Nota estimada '+notaTxt(nota):'Completa todos los criterios'}</b></div>
+    <label class="lb" for="auJ">¿Qué harías distinto en el próximo debate?</label><textarea id="auJ" data-bind="auto_mejora">${val('auto_mejora')}</textarea></div>`;
+}
 /* ---------- GUÍA ---------- */
 function vGuia(){
   const t = team(), roles = ROLES[t.tipo];
@@ -1454,6 +1523,7 @@ function vGuia(){
     ${S.rol?`<div class="card sand" style="margin:6px 0 0"><b>${esc(S.rol)}:</b> ${esc((roles.find(r=>r[0]===S.rol)||['',''])[1])}</div>${rolGuiaHTML(S.rol)}`:'<p class="hint">Toca el rol que te asignó tu equipo para ver tu guía: qué hacer antes, durante y al final, y qué decir.</p>'}
   </div>
   ${ORGANIZACION[t.tipo]?`<div class="card tint"><h3>Cómo trabaja ${t.tipo==='jurado'?'el jurado':'la prensa'}</h3><ol class="steps">${ORGANIZACION[t.tipo].map(x=>`<li>${x}</li>`).join('')}</ol></div>`:''}
+  <details class="card"><summary><b>📝 Cómo se evaluará tu participación (rúbrica)</b></summary><p class="small">Preparación, participación activa, dominio de contenidos y actitud. Al final te autoevaluarás con esta misma rúbrica en la pestaña Cierre.</p>${rubricaTablaHTML()}</details>
   <details class="card"><summary><b>Ver todos los roles del equipo</b></summary>${roles.map(r=>`<div class="rolall"><b>${esc(r[0])}</b><span>${esc(r[1])}</span><button class="btn ghost sm" data-act="rol" data-v="${esc(r[0])}">Es mi rol</button></div>`).join('')}</details>
   <div class="card"><h3>Tu voto inicial (opinión personal)</h3><p class="small">Vota lo que tú piensas, no lo que defiende tu equipo. Al final votarás de nuevo.</p>${voteSeg('voto_inicial')}</div>
   <div class="card"><h3>Reglas del debate</h3><ul class="dots"><li>Se discuten argumentos, no personas.</li><li>Todo dato lleva su fuente. Un dato falso cuesta 1 punto.</li><li>El tiempo se respeta: al terminar, se cierra la frase y se cede la palabra.</li><li>Solo habla quien tiene el turno; las ideas se pasan por escrito al orador.</li>${(CONFIG.normas||[]).map(n=>`<li>${esc(n)}</li>`).join('')}${CONFIG.celular?`<li><b>📵 Celular:</b> ${esc(NORMA_CEL)}</li>`:''}</ul></div>
@@ -1652,6 +1722,7 @@ function vCierre(){
     <label class="lb" for="rf2">¿Qué dato te faltó para estar seguro/a?</label><textarea id="rf2" data-bind="refl.falta">${val('refl.falta')}</textarea>
     <label class="lb" for="rf3">${esc(CONFIG.reflexion)}</label><textarea id="rf3" data-bind="refl.medida">${val('refl.medida')}</textarea>
   </div>
+  ${autoevalHTML()}
   ${cuentaHTML()}
   <div class="card dark"><h3>Mi bitácora</h3><p class="small" style="color:#D6E0F5">Descárgala o guárdala en PDF si tu profe te la pide así.</p>
     <div class="row"><button class="btn" style="background:var(--gold);color:var(--navy)" data-act="print">🖨 Imprimir / PDF</button><button class="btn ghost" style="color:#fff;border-color:#fff" data-act="download">⬇ Descargar .txt</button><button class="btn ghost" style="color:#fff;border-color:#fff" data-act="copy">Copiar</button></div>
@@ -1687,6 +1758,7 @@ function bloques(eq, d){
   push('Observaciones del debate', (d.notas||[]).map(n=>'[Turno '+n.turno+' · '+n.hora+'] '+((tags.find(x=>x[0]===n.tag)||['',n.tag])[1])+': '+n.txt).join('\n'));
   push('Voto final', d.voto_final);
   push('Reflexión', [g('refl.duda')&&'Me hizo dudar: '+g('refl.duda'), g('refl.falta')&&'Me faltó: '+g('refl.falta'), g('refl.medida')&&'Propuesta: '+g('refl.medida')].filter(Boolean).join('\n'));
+  { const au = D().auto || {}, sm = rubSuma(au); if(sm.n) push('Autoevaluación', RUBRICA.filter(c=>au[c.k]).map(c=>c.nombre + ': ' + au[c.k] + ' (' + NIVELES_R[4-au[c.k]][1] + ')').join('\n') + '\nPuntaje: ' + sm.pts + '/' + RUB_MAX + (sm.n===RUBRICA.length ? ' · Nota estimada ' + notaTxt(notaChilena(sm.pts)) : '') + (g('auto_mejora') ? '\nLo haría distinto: ' + g('auto_mejora') : '')); }
   return out;
 }
 function exportText(){
@@ -1856,7 +1928,7 @@ const DKEY = CONFIG ? 'debate_docente_' + CONFIG.id : 'debate_docente';
 function dload(){ try{ return JSON.parse(localStorage.getItem(DKEY)) || {}; }catch(e){ return {}; } }
 let DOC = Object.assign({ tab: 'proyectar', nombres: '', reparto: null, votos: { ini: {f:0,c:0,n:0}, fin: {f:0,c:0,n:0} } }, dload());
 function dsave(){ try{ localStorage.setItem(DKEY, JSON.stringify(DOC)); }catch(e){} }
-const DTABS = [['proyectar','📽️','Proyectar'],['equipos','👥','Equipos'],['reloj','⏱️','Reloj'],['arena','🏟️','Arena'],['votacion','🗳️','Votación'],['resultados','📊','Resultados']];
+const DTABS = [['proyectar','📽️','Proyectar'],['equipos','👥','Equipos'],['reloj','⏱️','Reloj'],['arena','🏟️','Arena'],['rubrica','📝','Rúbrica'],['votacion','🗳️','Votación'],['resultados','📊','Resultados']];
 /* orden de prioridad de los roles al repartir (los primeros se asignan primero) */
 const PRIORIDAD = {
   debate: { base: ['Capitán/a','Orador/a de cierre','Refutador/a','Estratega de preguntas','Investigador/a','Cronometrista y secretario/a'], extra: ['Refutador/a','Investigador/a'] },
@@ -1865,6 +1937,23 @@ const PRIORIDAD = {
 };
 function azar(n){ try{ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }catch(e){ return Math.floor(Math.random()*n); } }
 function nombresLista(){ const vistos = new Set(); return String(DOC.nombres||'').split('\n').map(x=>x.replace(/^\s*\d+[.)-]?\s*/,'').trim()).filter(x=>x && x.length < 80 && !vistos.has(x.toLowerCase()) && vistos.add(x.toLowerCase())); }
+/* estudiantes a evaluar con la rúbrica: los del sorteo (con equipo y rol) o la lista del curso */
+function rubAlumnos(){
+  if(DOC.reparto) return Object.keys(CONFIG.equipos).flatMap(k=>(DOC.reparto[k]||[]).map(x=>({ n: x[0], eq: corto(CONFIG.equipos[k].nombre), rol: x[1] || '' })));
+  return nombresLista().map(n=>({ n, eq: '', rol: '' }));
+}
+function vRubricaDocente(){
+  const al = rubAlumnos(), evald = al.filter(a=>rubSuma((DOC.rub||{})[a.n]).n === RUBRICA.length).length;
+  const prom = (()=>{ const ns = al.map(a=>rubSuma((DOC.rub||{})[a.n])).filter(s=>s.n===RUBRICA.length).map(s=>notaChilena(s.pts)); return ns.length ? notaTxt(Math.round(ns.reduce((a,b)=>a+b,0)/ns.length*10)/10) : '–'; })();
+  return `<div class="card tint"><h2>📝 Rúbrica de participación</h2><p style="margin:0 0 6px">9 criterios en 4 dimensiones: preparación, participación activa, dominio de contenidos y actitud. Toca el nivel (1 a 4) de cada estudiante; la nota se calcula con 60 % de exigencia. Los estudiantes se autoevalúan con la misma rúbrica en su pestaña Cierre (queda en Panel del profe → Trabajos).</p>
+    <div class="row"><button class="btn sm" data-act="rubcsv" ${al.length?'':'disabled'}>⬇ Exportar notas (CSV)</button><button class="btn ghost sm" data-act="rubprint">🖨 Imprimir rúbrica${al.length?' y resultados':''}</button><span class="small">${evald}/${al.length} evaluados · promedio ${prom}</span></div></div>
+  <details class="card"><summary><b>Ver los descriptores de cada nivel</b></summary>${rubricaTablaHTML()}</details>
+  ${al.length ? al.map((a,i)=>{ const r = (DOC.rub||{})[a.n] || {}, sm = rubSuma(r), nota = sm.n === RUBRICA.length ? notaChilena(sm.pts) : null;
+    return `<div class="card rubst"><div class="row" style="justify-content:space-between"><div><b>${esc(a.n)}</b><div class="small">${esc(a.eq)}${a.rol?' · '+esc(a.rol):''}</div></div><div class="rubnota ${nota!==null&&nota<4?'bajo':''}">${nota!==null?notaTxt(nota):sm.pts+'/'+RUB_MAX}</div></div>
+      ${RUBRICA.map(c=>`<div class="aurow"><div class="aun"><b>${esc(c.nombre)}</b></div><div class="seg4">${NIVELES_R.slice().reverse().map(n=>`<button class="${+r[c.k]===n[0]?'on':''}" data-act="rubn" data-v="${i}|${c.k}|${n[0]}" title="${esc(n[1]+': '+c.n[4-n[0]])}">${n[0]}</button>`).join('')}</div></div>`).join('')}
+      <input type="text" data-rubobs="${i}" value="${esc(r.obs||'')}" placeholder="Observación (opcional)" maxlength="200" style="margin-top:6px"></div>`; }).join('')
+  : `<div class="card warn"><p style="margin:0">Primero pega la lista del curso en <b>Equipos</b> (o sortea los equipos para que aparezcan con su equipo y rol).</p></div>`}`;
+}
 function sortear(){
   const nombres = nombresLista().slice();
   for(let i = nombres.length - 1; i > 0; i--){ const j = azar(i + 1); [nombres[i], nombres[j]] = [nombres[j], nombres[i]]; }
@@ -1938,6 +2027,7 @@ function renderDocente(){
     <button class="btn ghost sm" data-act="votoreset">Reiniciar votación</button>`;
   }
   if(DOC.tab === 'arena') body = vArenaDocente();
+  if(DOC.tab === 'rubrica') body = vRubricaDocente();
   else if(esProfeCuenta()) setTimeout(arenaConectar, 0);   // para sincronizar el turno con la arena
   if(DOC.tab === 'resultados'){
     const panel = '../panel-profe.html?trabajo=' + encodeURIComponent(CONFIG.clave);
@@ -2008,6 +2098,15 @@ document.addEventListener('click', e=>{
     case 'sortear': sortear(); render(true); toast('Equipos sorteados'); break;
     case 'copyrep': copiar(repartoTexto(), 'Equipos copiados'); break;
     case 'printrep': { const pr = document.getElementById('print'); pr.innerHTML = `<h1>${esc(CONFIG.titulo)} · Equipos</h1><p>«${esc(CONFIG.mocion)}»</p><div class="eqgrid">${Object.keys(CONFIG.equipos).map(k=>{ const t = CONFIG.equipos[k]; return `<div class="eqcard"><div class="hd">${esc(t.nombre)} · ${esc(t.postura)}</div><ol>${(DOC.reparto[k]||[]).map(x=>`<li>${esc(x[0])} — ${esc(x[1])}</li>`).join('')}</ol></div>`; }).join('')}</div>`; window.print(); break; }
+    case 'auto': { const [k, n] = v.split('|'); const d = D(); d.auto = d.auto || {}; d.auto[k] = +n; save(); render(true); break; }
+    case 'rubn': { const [i, k, n] = v.split('|'); const nm = rubAlumnos()[+i]; if(!nm) return; DOC.rub = DOC.rub || {}; const r = DOC.rub[nm.n] = DOC.rub[nm.n] || {}; r[k] = +r[k] === +n ? 0 : +n; dsave(); render(true); break; }
+    case 'rubcsv': { const filas = [['Estudiante','Equipo','Rol'].concat(RUBRICA.map(c=>c.nombre), ['Puntaje','Nota','Observación'])];
+      rubAlumnos().forEach(a=>{ const r = (DOC.rub||{})[a.n] || {}, s = rubSuma(r); filas.push([a.n, a.eq, a.rol].concat(RUBRICA.map(c=>r[c.k]||''), [s.pts, s.n===RUBRICA.length?notaTxt(notaChilena(s.pts)):'', r.obs||''])); });
+      const csv = '\ufeff' + filas.map(f=>f.map(x=>'"' + String(x).replace(/"/g,'""') + '"').join(';')).join('\r\n');
+      const bl = new Blob([csv], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'rubrica-' + debKey() + '.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); break; }
+    case 'rubprint': { const pr = document.getElementById('print'), al = rubAlumnos();
+      pr.innerHTML = `<h1>${esc(CONFIG.titulo)} · Rúbrica de participación</h1><p>«${esc(CONFIG.mocion)}»</p>${rubricaTablaHTML()}` + (al.length ? `<h2 style="page-break-before:always">Resultados</h2><table class="rub res"><thead><tr><th>Estudiante</th>${RUBRICA.map((c,i)=>`<th title="${esc(c.nombre)}">C${i+1}</th>`).join('')}<th>Pts</th><th>Nota</th></tr></thead><tbody>${al.map(a=>{ const r = (DOC.rub||{})[a.n]||{}, s = rubSuma(r); return `<tr><th>${esc(a.n)}<small>${esc(a.eq)}${a.rol?' · '+esc(a.rol):''}</small></th>${RUBRICA.map(c=>`<td>${r[c.k]||''}</td>`).join('')}<td>${s.pts}</td><td><b>${s.n===RUBRICA.length?notaTxt(notaChilena(s.pts)):''}</b></td></tr>`; }).join('')}</tbody></table><p class="small">${RUBRICA.map((c,i)=>'C'+(i+1)+' '+c.nombre).join(' · ')}</p>` : '');
+      window.print(); break; }
     case 'printroles': { const pr = document.getElementById('print');
       pr.innerHTML = `<h1>${esc(CONFIG.titulo)} · Tarjetas de rol</h1><p>«${esc(CONFIG.mocion)}»</p>` + Object.keys(CONFIG.equipos).map(k=>{ const t = CONFIG.equipos[k];
         const quien = r => ((DOC.reparto||{})[k]||[]).filter(x=>x[1]===r).map(x=>x[0]).join(', ');
@@ -2065,6 +2164,7 @@ document.addEventListener('input', e=>{
   if(el.dataset.ar === 'txt'){ AR.draft = el.value; const c = document.getElementById('arCnt'); if(c) c.textContent = el.value.length + '/160'; return; }
   if(el.dataset.av === 'm'){ if(AR.avTmp) AR.avTmp.m = el.value; return; }
   if(el.dataset.ed){ const o = edLoad(); o[el.dataset.ed] = el.value; edSave(o); clearTimeout(edT); edT = setTimeout(actualizarShare, 500); return; }
+  if(el.dataset.rubobs !== undefined){ const nm = rubAlumnos()[+el.dataset.rubobs]; if(nm){ DOC.rub = DOC.rub || {}; (DOC.rub[nm.n] = DOC.rub[nm.n] || {}).obs = el.value; dsave(); } return; }
   if(el.dataset.doc === 'nombres'){ DOC.nombres = el.value; dsave(); const n = nombresLista().length, k = Object.keys(CONFIG.equipos).length, por = Math.floor(n/k); const h = document.getElementById('dCuenta'); if(h) h.textContent = n + ' estudiante' + (n===1?'':'s') + (n ? ' · unos ' + por + (n%k ? '-' + (por+1) : '') + ' por equipo' : '') + '. Se ignoran los nombres repetidos y la numeración.'; const bt = document.querySelector('[data-act="sortear"]'); if(bt) bt.disabled = !n; return; }
   if(el.dataset.bind){ setP(el.dataset.bind, el.value); save();
     const m = el.closest('.arg'); if(m){ const i = el.dataset.bind.split('.')[1]; m.querySelector('.meter i').style.width = (argLleno(i)/3*100)+'%'; } }
