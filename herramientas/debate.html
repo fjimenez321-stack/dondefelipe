@@ -250,6 +250,22 @@ textarea:focus,input:focus,select:focus{outline:none;border-color:var(--team);bo
 .vrow button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:1.05rem}
 .warnline{background:var(--gold-l);border:1.5px solid var(--gold);border-radius:10px;padding:8px 10px;font-size:.86rem;color:var(--gold-d);margin-top:8px}
 
+/* preguntas del profe y retroalimentación */
+.pqg{margin-top:10px}
+.pqg h3{color:var(--c);margin:0 0 6px}
+.pq{display:block;width:100%;text-align:left;border:1.5px solid var(--line);border-left:5px solid var(--c);background:#fff;border-radius:10px;padding:9px 12px;margin:6px 0;font-size:1rem;color:var(--ink);line-height:1.35}
+.pq.used{opacity:.5;text-decoration:line-through}
+.rk{font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:10px 0 4px}
+.rk.ok{color:#2E7D4F}
+.rk.mej{color:var(--gold-d)}
+.retroed h3{color:var(--c)}
+.retroed textarea{margin-top:10px;min-height:54px}
+.retrogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+.retrocard{background:var(--cl);border:2px solid var(--c);border-radius:16px;padding:12px 14px}
+.retrocard .hd{font-weight:900;font-size:1.15rem;color:var(--c)}
+.retrocard ul{margin:2px 0 0;padding-left:18px}
+.retrocard li{font-size:1.02rem;margin:2px 0}
+.retrocard .rtx{margin:8px 0 0;font-style:italic}
 /* rúbrica de participación */
 .rubwrap{overflow-x:auto;margin:8px 0}
 table.rub{border-collapse:collapse;width:100%;min-width:640px;font-size:.82rem}
@@ -494,7 +510,7 @@ const ROL_GUIA = {
   },
   /* ===== jurado ===== */
   'Presidente/a': {
-    a: ['Abre la pestaña Debate: ahí está el reloj oficial y tu guion para cada turno.', 'Lee los 10 turnos y quién habla en cada uno.', 'Explica las reglas al curso antes de empezar (la guía las trae).'],
+    a: ['Abre la pestaña Debate: ahí está el reloj oficial y tu guion para cada turno.', 'Lee los 11 turnos y quién habla en cada uno.', 'Explica las reglas al curso antes de empezar (la guía las trae).'],
     d: ['Da la palabra leyendo el guion del turno y presiona Iniciar.', 'Avisa «Quedan 30 segundos» y, al llegar a cero, «Tiempo: termine su frase».', 'Si alguien interrumpe, detén el reloj y pide orden. No opinas sobre el tema.', 'Si el profe sincroniza la Arena, avanza al mismo ritmo que el reloj del profe.'],
     f: ['Cuando terminen los cierres, da la palabra al vocero/a para el veredicto.'],
     fr: ['«Se abre el debate. La moción es…»', '«Tiene la palabra…, N minutos. Comienza el tiempo.»', '«Tiempo. Termine su frase, por favor.»'],
@@ -586,6 +602,7 @@ function guionPresidente(i){
     refutacion: ['«Refutación de ' + eq + '. Deben responder a lo que dijo el otro equipo. ' + m + '. Comienza el tiempo.»'],
     preguntas: ['«Preguntas cruzadas: cada equipo hace 2 preguntas, alternando. Empieza ' + A + '. Las respuestas deben ser breves y directas. ' + m + ' en total.»'],
     prensa: ['«La prensa informará qué datos fueron correctos, dudosos o falsos. ' + m + '.»'],
+    profe: ['«Ahora el profesor/a hará preguntas a los equipos. Respondan breve y con evidencia. Tienen ' + m + ' en total.»'],
     cierre: ['«Cierre de ' + eq + '. No se pueden presentar argumentos nuevos. ' + m + '. Comienza el tiempo.»']
   }[x[3]] || [];
   if(i === CONFIG.turnos.length - 1) g.push('Al terminar: «Se cierra el debate. El jurado deliberará y el vocero/a leerá el veredicto.»');
@@ -594,20 +611,20 @@ function guionPresidente(i){
 /* qué hace cada rol en el turno que corre (corto) */
 function rolEnTurno(rol, tipo, mio){
   const R = {
-    'Capitán/a': { apertura: mio ? 'Te toca: presenta los 3 argumentos con dato y fuente.' : 'Escucha y anota el argumento más fuerte del rival.', pausa: 'Reúne al equipo y decidan qué responder primero.' },
+    'Capitán/a': { profe: 'Decide quién de tu equipo responde cada pregunta del profe.', apertura: mio ? 'Te toca: presenta los 3 argumentos con dato y fuente.' : 'Escucha y anota el argumento más fuerte del rival.', pausa: 'Reúne al equipo y decidan qué responder primero.' },
     'Orador/a de cierre': { cierre: mio ? 'Te toca: postura, mejor argumento, lo que el rival no respondió y frase final. Nada nuevo.' : 'Escucha: ya no puedes responder, solo aprender.', pausa: 'Ajusta tu cierre con lo que pasó en el debate.' },
     'Refutador/a': { apertura: mio ? '' : 'Anota «El rival dijo» y «Punto débil».', refutacion: mio ? 'Te toca: lo que dijeron → por qué falla → el dato que lo contradice.' : 'Anota qué responden: lo usará el cierre.', pausa: 'Elige los 2 puntos más débiles del rival.' },
-    'Investigador/a': { apertura: 'Ten a mano los datos marcados por si los piden.', refutacion: 'Pásale al refutador/a el dato que contradice al rival.', pausa: 'Busca en la ficha el dato que necesita el equipo.' },
+    'Investigador/a': { profe: 'Ten listo el dato y la fuente que necesite quien responda al profe.', apertura: 'Ten a mano los datos marcados por si los piden.', refutacion: 'Pásale al refutador/a el dato que contradice al rival.', pausa: 'Busca en la ficha el dato que necesita el equipo.' },
     'Estratega de preguntas': { preguntas: 'Te toca: pregunta corto y escucha. Si te preguntan, responde en 1 o 2 frases.' },
     'Cronometrista y secretario/a': { _: 'Muestra el tiempo al orador y anota lo que dice el rival con el número de turno.' },
     'Presidente/a': { _: 'Lee tu guion, presiona Iniciar y avisa a los 30 segundos.' },
-    'Evaluador/a de argumentos': { apertura: '¿Cada argumento tiene afirmación, evidencia y razonamiento?', cierre: '¿El cierre se apoya en el mejor argumento?', pausa: 'Ten listos tus puntajes parciales para el relator/a.' },
+    'Evaluador/a de argumentos': { profe: '¿Las respuestas al profe muestran dominio de los conceptos?', apertura: '¿Cada argumento tiene afirmación, evidencia y razonamiento?', cierre: '¿El cierre se apoya en el mejor argumento?', pausa: 'Ten listos tus puntajes parciales para el relator/a.' },
     'Evaluador/a de evidencia': { _: 'Cada dato: ¿dijeron la fuente?', prensa: 'Anota los datos falsos que informa la prensa (−1 cada uno).' },
     'Evaluador/a de refutación': { refutacion: '¿Responden a lo que dijo el rival o repiten lo suyo?', preguntas: '¿Las respuestas son directas o esquivan?' },
     'Evaluador/a de respeto y tiempos': { _: 'Anota interrupciones, faltas de respeto y quién se pasa del tiempo (con el turno).' },
     'Relator/a': { pausa: 'Pide a cada evaluador/a su puntaje y regístralo en la pauta oficial.', prensa: 'Registra los descuentos por datos falsos.' },
     'Vocero/a': { _: 'Anota con «Mejor momento» lo que más pesa para el veredicto.', cierre: 'Prepárate: al terminar los cierres lees el veredicto.' },
-    'Verificador/a': { _: 'Cada dato que se diga: búscalo y regístralo (Correcto, Dudoso o Falso).', pausa: 'Revisa tu lista con el editor/a.' },
+    'Verificador/a': { profe: 'Si en las respuestas aparecen datos nuevos, regístralos y verifícalos.', _: 'Cada dato que se diga: búscalo y regístralo (Correcto, Dudoso o Falso).', pausa: 'Revisa tu lista con el editor/a.' },
     'Editor/a': { pausa: 'Revisa los Dudosos y Falsos con los verificadores y decide el veredicto final.', _: 'Escucha y ayuda a verificar lo más difícil.' },
     'Reportero/a': { prensa: 'Te toca: lee el informe de abajo y pide los descuentos al jurado.', _: 'Sigue la lista de datos: la leerás en el turno de la prensa.' },
     'Redactor/a': { _: 'Anota frases llamativas con «Frase para el titular».' }
@@ -628,10 +645,10 @@ const ORGANIZACION = {
   prensa: ['Los <b>verificadores/as</b> registran cada dato que se dice (si son dos, uno por equipo).', 'Correcto = coincide con una ficha o el contexto · Dudoso = no se puede comprobar · Falso = contradice una fuente.', 'En la pausa estratégica, el <b>editor/a</b> revisa con ellos los dudosos y falsos y decide.', 'El <b>reportero/a</b> lee el informe en el turno de la prensa: cada dato falso resta 1 punto.', 'El <b>redactor/a</b> escribe el titular del debate.', 'La prensa es imparcial: verifica igual a los dos equipos y no opina sobre el tema.']
 };
 /* norma opcional por debate (celular: true): el celular solo se usa en la preparación */
-const NORMA_CEL = 'El celular solo se usa en la preparación de argumentos y en las dos pausas (preparar la refutación y pausa estratégica). En aperturas, refutaciones, preguntas cruzadas, informe de la prensa y cierres, los equipos que debaten lo guardan: cada uso se sanciona con −1 punto al equipo. El jurado y la prensa lo usan solo para la pauta y la verificación.';
-/* tipo de turno: apertura · pausa · refutacion · preguntas · prensa · cierre ; lado: A, B o '' */
-/* duración: corta ≈ 15 min · normal ≈ 25 min · larga ≈ 32 min */
-const DURACIONES = { c: { nombre: 'Corta (≈15 min)', m: [2,2,1,1,1,3,2,1,1,1] }, n: { nombre: 'Normal (≈25 min)', m: [3,3,2,2,2,4,3,2,2,2] }, l: { nombre: 'Larga (≈32 min)', m: [4,4,2,3,3,5,3,2,3,3] } };
+const NORMA_CEL = 'El celular solo se usa en la preparación de argumentos y en las dos pausas (preparar la refutación y pausa estratégica). En aperturas, refutaciones, preguntas cruzadas, informe de la prensa, preguntas del profe y cierres, los equipos que debaten lo guardan: cada uso se sanciona con −1 punto al equipo. El jurado y la prensa lo usan solo para la pauta y la verificación.';
+/* tipo de turno: apertura · pausa · refutacion · preguntas · prensa · profe · cierre ; lado: A, B o '' */
+/* duración: corta ≈ 17 min · normal ≈ 28 min · larga ≈ 36 min (incluye las preguntas del profe) */
+const DURACIONES = { c: { nombre: 'Corta (≈17 min)', m: [2,2,1,1,1,3,2,2,1,1,1] }, n: { nombre: 'Normal (≈28 min)', m: [3,3,2,2,2,4,3,3,2,2,2] }, l: { nombre: 'Larga (≈36 min)', m: [4,4,2,3,3,5,3,4,2,3,3] } };
 function turnosPara(A, B, du){
   const m = (DURACIONES[du] || DURACIONES.n).m;
   return [
@@ -642,9 +659,10 @@ function turnosPara(A, B, du){
     ['Refutación · ' + A, 'Refutadores/as', m[4], 'refutacion', 'A'],
     ['Preguntas cruzadas (2 por equipo)', 'Estrategas de preguntas', m[5], 'preguntas', ''],
     ['Informe de la prensa', 'Reportero/a', m[6], 'prensa', ''],
-    ['Pausa estratégica', 'Ambos equipos', m[7], 'pausa', ''],
-    ['Cierre · ' + B, 'Orador/a de cierre', m[8], 'cierre', 'B'],
-    ['Cierre · ' + A, 'Orador/a de cierre', m[9], 'cierre', 'A']
+    ['Preguntas del profe a los equipos', 'Cualquier integrante (decide el capitán/a)', m[7], 'profe', ''],
+    ['Pausa estratégica', 'Ambos equipos', m[8], 'pausa', ''],
+    ['Cierre · ' + B, 'Orador/a de cierre', m[9], 'cierre', 'B'],
+    ['Cierre · ' + A, 'Orador/a de cierre', m[10], 'cierre', 'A']
   ];
 }
 
@@ -1718,11 +1736,12 @@ function ahoraHTML(){
       else if(tipo === 'refutacion'){ who = 'Le toca a tu equipo · refutación'; const r = [0,1].map(i=>getP('rival.'+i+'.resp') ? (getP('rival.'+i+'.arg')||'Rival')+' → '+getP('rival.'+i+'.resp') : ''); const db = deTag('debil'), id = deTag('idea'); body = (li(r)||li(db)||li(id)) ? `${li(db)?`<b class="small">Puntos débiles que anotaste</b><ul>${li(db)}</ul>`:''}${li(id)?`<b class="small">Ideas para responder</b><ul>${li(id)}</ul>`:''}${li(r)?`<b class="small">Respuestas preparadas</b><ul>${li(r)}</ul>`:''}` : `<p class="small" style="margin:4px 0 0">No hay notas de puntos débiles todavía. Respondan lo más importante que dijo el rival.</p>`; }
       else { who = 'Le toca a tu equipo · cierre'; const m = getP('mejor'); const i = m ? (+m-1) : -1; body = i>=0 ? `<p style="margin:4px 0 0"><b>Argumento más sólido:</b> ${esc(getP('args.'+i+'.af')||'—')}</p><p class="small" style="margin:2px 0 0"><b>Dato:</b> ${esc(getP('args.'+i+'.evtxt')||'—')}</p><p class="small" style="margin:2px 0 0"><b>Razonamiento:</b> ${esc(getP('args.'+i+'.ra')||'—')}</p>` : `<p class="small" style="margin:4px 0 0">Marquen su argumento más sólido en <b>Argumentos</b> para tenerlo aquí.</p>`; }
     } else if(tipo === 'preguntas'){ who = 'Preguntas cruzadas'; const q = [getP('preg.0'), getP('preg.1')]; body = li(q) ? `<ul>${li(q)}</ul>` : `<p class="small" style="margin:4px 0 0">Escriban sus preguntas en <b>Argumentos</b>.</p>`; }
+    else if(tipo === 'profe'){ who = 'Preguntas del profe'; body = `<p style="margin:4px 0 0">El profe hará preguntas a ambos equipos. Respondan breve (máximo 1 minuto), con un dato y su fuente. Cualquier integrante puede responder: el capitán/a decide quién.</p>${conceptosClave().length?`<p class="small" style="margin:6px 0 0"><b>Repasen estos conceptos:</b> ${esc(conceptosClave().join(' · '))}</p>`:''}`; }
     else if(tipo === 'prensa'){ who = 'Habla la prensa'; body = `<p style="margin:4px 0 0">Anota qué datos de tu equipo marcaron como dudosos o falsos: cada falso resta 1 punto.</p>`; }
     else { who = 'Pausa'; const db = deTag('debil'); body = li(db) ? `<b class="small">Puntos débiles del rival que anotaste</b><ul>${li(db)}</ul>` : `<p style="margin:4px 0 0">Junten sus notas y decidan qué responder.</p>`; }
   } else if(t.tipo === 'jurado'){
     who = 'Qué mirar en este turno';
-    body = {apertura:'¿Los argumentos tienen afirmación, evidencia y razonamiento?', refutacion:'¿Responden directamente lo que dijo el otro equipo?', cierre:'¿El cierre resume y responde lo que quedó abierto?', preguntas:'¿Las respuestas son directas o esquivan la pregunta?', prensa:'Anota en la Pauta los datos falsos que informe la prensa (−1 cada uno).', pausa:'Revisa tus puntajes y completa lo que falte.'}[tipo];
+    body = {apertura:'¿Los argumentos tienen afirmación, evidencia y razonamiento?', refutacion:'¿Responden directamente lo que dijo el otro equipo?', cierre:'¿El cierre resume y responde lo que quedó abierto?', preguntas:'¿Las respuestas son directas o esquivan la pregunta?', prensa:'Anota en la Pauta los datos falsos que informe la prensa (−1 cada uno).', profe:'¿Responden al profe con evidencia y usan bien los conceptos científicos?', pausa:'Revisa tus puntajes y completa lo que falte.'}[tipo];
     body = `<p style="margin:4px 0 0">${esc(body)}</p>`;
   } else {
     who = tipo === 'prensa' ? 'Les toca informar' : 'Qué hacer en este turno';
@@ -1929,7 +1948,7 @@ function renderHerramienta(){
       <div style="background:#12306E"><b>Jurado</b>Dirige los turnos, evalúa con pauta y da el veredicto.</div>
       <div style="background:#0B6BA3"><b>Prensa</b>Verifica los datos que se dicen y escribe el titular.</div>
     </div>
-    <div class="card" style="margin-top:14px"><ul class="dots"><li>10 turnos cronometrados: aperturas, refutaciones, preguntas cruzadas, informe de la prensa y cierres (unos 25 minutos).</li><li>Cada dato falso detectado por la prensa resta 1 punto en la pauta del jurado.</li><li>Con la cuenta de El Mundo de Felipe, el trabajo de cada estudiante se guarda solo y aparece en el Panel del profe → Trabajos.</li><li>🏟️ <b>Arena</b>: cada estudiante con cuenta crea un avatar, publica argumentos, datos y preguntas, y reacciona a los del otro bando. Gana XP, niveles e insignias; el profe proyecta el escenario, destaca y modera.</li></ul></div>
+    <div class="card" style="margin-top:14px"><ul class="dots"><li>11 turnos cronometrados: aperturas, refutaciones, preguntas cruzadas, informe de la prensa, preguntas del profe y cierres (unos 28 minutos).</li><li>💬 Al final, después de la votación, el profe entrega una retroalimentación breve a cada equipo.</li><li>Cada dato falso detectado por la prensa resta 1 punto en la pauta del jurado.</li><li>Con la cuenta de El Mundo de Felipe, el trabajo de cada estudiante se guarda solo y aparece en el Panel del profe → Trabajos.</li><li>🏟️ <b>Arena</b>: cada estudiante con cuenta crea un avatar, publica argumentos, datos y preguntas, y reacciona a los del otro bando. Gana XP, niveles e insignias; el profe proyecta el escenario, destaca y modera.</li></ul></div>
   </main>`;
 }
 const ED_KEY = 'debate_editor_borrador';
@@ -2022,7 +2041,7 @@ function renderEditor(){
       ${f('f','Ej.: La Tercera (2026); El Desconcierto (2025)','Fuentes del contexto (opcional)')}
       <label class="lb" for="ed-du">Duración de los turnos</label>
       <select id="ed-du" data-ed="du">${Object.entries(DURACIONES).map(([k,d])=>`<option value="${k}" ${(e.du||'n')===k?'selected':''}>${d.nombre}</option>`).join('')}</select>
-      <p class="hint">Los 10 turnos se ajustan solos: aperturas, refutaciones, preguntas cruzadas, prensa y cierres.</p>
+      <p class="hint">Los 11 turnos se ajustan solos: aperturas, refutaciones, preguntas cruzadas, prensa, preguntas del profe y cierres.</p>
     </div>
     ${['a','b'].map((s2,i)=>`<div class="card"><h2>${i?'Equipo en contra':'Equipo a favor'}</h2>
       ${f(s2+'n', i?'Ej.: Equipo Ciudad':'Ej.: Equipo Duna','Nombre del equipo')}
@@ -2046,7 +2065,7 @@ const DKEY = CONFIG ? 'debate_docente_' + CONFIG.id : 'debate_docente';
 function dload(){ try{ return JSON.parse(localStorage.getItem(DKEY)) || {}; }catch(e){ return {}; } }
 let DOC = Object.assign({ tab: 'proyectar', nombres: '', reparto: null, votos: { ini: {f:0,c:0,n:0}, fin: {f:0,c:0,n:0} } }, dload());
 function dsave(){ try{ localStorage.setItem(DKEY, JSON.stringify(DOC)); }catch(e){} }
-const DTABS = [['proyectar','📽️','Proyectar'],['equipos','👥','Equipos'],['reloj','⏱️','Reloj'],['arena','🏟️','Arena'],['rubrica','📝','Rúbrica'],['votacion','🗳️','Votación'],['resultados','📊','Resultados']];
+const DTABS = [['proyectar','📽️','Proyectar'],['equipos','👥','Equipos'],['reloj','⏱️','Reloj'],['arena','🏟️','Arena'],['rubrica','📝','Rúbrica'],['votacion','🗳️','Votación'],['retro','💬','Retro'],['resultados','📊','Resultados']];
 /* orden de prioridad de los roles al repartir (los primeros se asignan primero) */
 const PRIORIDAD = {
   debate: { base: ['Capitán/a','Orador/a de cierre','Refutador/a','Estratega de preguntas','Investigador/a','Cronometrista y secretario/a'], extra: ['Refutador/a','Investigador/a'] },
@@ -2060,6 +2079,87 @@ function rubAlumnos(){
   if(DOC.reparto) return Object.keys(CONFIG.equipos).flatMap(k=>(DOC.reparto[k]||[]).map(x=>({ n: x[0], eq: corto(CONFIG.equipos[k].nombre), rol: x[1] || '' })));
   return nombresLista().map(n=>({ n, eq: '', rol: '' }));
 }
+/* ---------- preguntas del profe (turno «Preguntas del profe a los equipos») ---------- */
+function preguntasProfe(){
+  const conc = conceptosClave(), out = [];
+  CONFIG.lados.forEach((k, i) => {
+    const t = CONFIG.equipos[k], rival = CONFIG.equipos[CONFIG.lados[1 - i]];
+    const propias = (CONFIG.preguntasProfe && CONFIG.preguntasProfe[k]) || [];
+    const ev = (rival.evidencia || [])[i === 0 ? 0 : 1] || (rival.evidencia || [])[0];
+    const gen = [
+      ev ? `El otro equipo dirá: «${ev[0]}». ¿Qué le responden, con un dato y su fuente?` : '',
+      '¿Cuál es el punto más débil de su propia postura? ¿Cómo lo enfrentan?',
+      conc[i] ? `Explíquenme con sus palabras qué es «${conc[i]}» y cómo se relaciona con su postura.` : '',
+      '¿Qué evidencia tendría que aparecer para que cambiaran de opinión?',
+      'Si su propuesta se aplicara mañana, ¿quién saldría perjudicado y qué harían por esa persona?'
+    ].filter(Boolean);
+    out.push({ k, t, qs: propias.concat(gen) });
+  });
+  const otros = [];
+  Object.entries(CONFIG.equipos).forEach(([k, t]) => {
+    if(t.tipo === 'jurado') otros.push({ k, t, qs: ['¿Qué criterio de la pauta está pesando más hasta ahora y por qué?'] });
+    if(t.tipo === 'prensa') otros.push({ k, t, qs: ['¿Qué dato les costó más verificar y por qué quedó como dudoso o falso?'] });
+  });
+  return out.concat(otros);
+}
+function bancoPreguntasHTML(){
+  const usadas = DOC.pq || {};
+  return `<div class="card tint" id="bancoPQ"><h2>🎓 Preguntas del profe</h2><p class="small" style="margin:0 0 8px">Alterna entre los equipos. Pide respuestas de máximo 1 minuto, con un dato y su fuente; el capitán/a decide quién responde. Toca una pregunta para marcarla como usada.</p>
+    ${preguntasProfe().map(g=>`<div class="pqg" style="--c:${g.t.color}"><h3>${g.t.icono} ${esc(g.t.nombre)}</h3>${g.qs.map((q,j)=>{ const id = g.k + '|' + j; return `<button class="pq ${usadas[id]?'used':''}" data-act="pqUse" data-v="${esc(id)}" aria-pressed="${!!usadas[id]}">${usadas[id]?'✔ ':''}${esc(q)}</button>`; }).join('')}</div>`).join('')}
+    ${conceptosClave().length?`<p class="small" style="margin:8px 0 0"><b>Conceptos clave para preguntar:</b> ${esc(conceptosClave().join(' · '))}</p>`:''}</div>`;
+}
+
+/* ---------- retroalimentación del profe (después de la votación) ---------- */
+const RETRO_CHIPS = {
+  debate: { ok: ['Usaron datos con fuente', 'Argumentos completos (AER)', 'Respondieron directamente al rival', 'Usaron bien los conceptos científicos', 'Buenas preguntas al rival', 'Buen manejo del tiempo', 'Trabajo en equipo visible', 'Respetaron turnos y normas'],
+            mej: ['Explicar el razonamiento (la R del AER)', 'Citar la fuente de cada dato', 'Responder al rival, no repetir lo propio', 'Precisar los conceptos científicos', 'Evitar opiniones sin evidencia', 'Que participen más integrantes', 'Ajustarse al tiempo', 'Respetar los turnos'] },
+  jurado: { ok: ['Veredicto bien justificado', 'Puntajes coherentes con la pauta', 'Imparcialidad', 'Buena dirección del debate'],
+            mej: ['Justificar con ejemplos concretos', 'Separar opinión personal y evaluación', 'Controlar mejor los tiempos', 'Coordinar los puntajes con el relator/a'] },
+  prensa: { ok: ['Verificaron con rigor', 'Informe claro y breve', 'Imparcialidad con ambos equipos', 'Titular preciso'],
+            mej: ['Distinguir «dudoso» de «falso»', 'Registrar los datos palabra por palabra', 'Repartirse los equipos al verificar', 'Titular sin exagerar'] }
+};
+function retroD(){ DOC.retro = DOC.retro || { eq: {}, gen: '', conc: '' }; DOC.retro.eq = DOC.retro.eq || {}; return DOC.retro; }
+function retroEq(k){ const r = retroD(); return r.eq[k] = r.eq[k] || { ok: [], mej: [], txt: '' }; }
+function cambioVoto(){
+  const V = DOC.votos, ops = [['f','A favor'],['c','En contra'],['n','No está seguro/a']];
+  const ti = ops.reduce((a,o)=>a+(+V.ini[o[0]]||0),0), tf = ops.reduce((a,o)=>a+(+V.fin[o[0]]||0),0);
+  if(!ti || !tf) return '';
+  return ops.map(o=>{ const a = Math.round((+V.ini[o[0]]||0)/ti*100), b = Math.round((+V.fin[o[0]]||0)/tf*100); return `${o[1]}: ${a}% → ${b}%`; }).join(' · ');
+}
+function retroTexto(){
+  const r = retroD(), lines = ['Retroalimentación del debate · ' + CONFIG.titulo, '«' + CONFIG.mocion + '»', ''];
+  const cv = cambioVoto(); if(cv) lines.push('Votación del curso (inicio → final): ' + cv, '');
+  Object.entries(CONFIG.equipos).forEach(([k,t])=>{ const e = retroEq(k); if(!e.ok.length && !e.mej.length && !e.txt) return;
+    lines.push(t.icono + ' ' + t.nombre); if(e.ok.length) lines.push('  Lo logrado: ' + e.ok.join('; ') + '.'); if(e.mej.length) lines.push('  Para mejorar: ' + e.mej.join('; ') + '.'); if(e.txt) lines.push('  ' + e.txt); lines.push(''); });
+  if(r.conc) lines.push('Concepto a reforzar: ' + r.conc);
+  if(r.gen) lines.push('Mensaje para el curso: ' + r.gen);
+  return lines.join('\n').trim();
+}
+function retroProyHTML(){
+  const r = retroD(), cv = cambioVoto();
+  return `<div class="card dark"><h2 style="color:#fff;margin:0 0 4px">💬 Retroalimentación del debate</h2><p style="margin:0;opacity:.9">«${esc(CONFIG.mocion)}»</p>${cv?`<p style="margin:8px 0 0"><b>Votación del curso (inicio → final):</b> ${esc(cv)}</p>`:''}</div>
+    <div class="retrogrid">${Object.entries(CONFIG.equipos).map(([k,t])=>{ const e = retroEq(k);
+      return `<div class="retrocard" style="--c:${t.color};--cl:${t.claro||'#EEF2F8'}"><div class="hd">${t.icono} ${esc(t.nombre)}</div>
+        ${e.ok.length?`<p class="rk ok">✔ Lo logrado</p><ul>${e.ok.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+        ${e.mej.length?`<p class="rk mej">↗ Para mejorar</p><ul>${e.mej.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+        ${e.txt?`<p class="rtx">${esc(e.txt)}</p>`:''}${!e.ok.length&&!e.mej.length&&!e.txt?'<p class="small">Sin comentarios aún.</p>':''}</div>`; }).join('')}</div>
+    ${r.conc||r.gen?`<div class="card sand">${r.conc?`<p style="margin:0 0 6px"><b>🔬 Concepto a reforzar:</b> ${esc(r.conc)}</p>`:''}${r.gen?`<p style="margin:0"><b>📣 Para todo el curso:</b> ${esc(r.gen)}</p>`:''}</div>`:''}`;
+}
+function vRetroDocente(){
+  const r = retroD();
+  if(DOC.retroProy) return `<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn ghost sm" data-act="retroProy">✏️ Volver a editar</button></div>${retroProyHTML()}`;
+  return `<div class="card tint"><h2>💬 Retroalimentación del profe</h2><p style="margin:0">Después de la votación final, entrega a cada equipo una retroalimentación breve: <b>1 o 2 logros y 1 aspecto para mejorar</b>. Toca las frases o escribe la tuya, y luego proyéctala.</p>
+      <div class="row" style="margin-top:10px"><button class="btn" data-act="retroProy">📽️ Proyectar retroalimentación</button><button class="btn ghost sm" data-act="retroCopy">Copiar texto</button><button class="btn ghost sm" data-act="retroPrint">🖨 Imprimir</button><button class="btn ghost sm" data-act="retroReset">Borrar</button></div></div>
+    ${cambioVoto()?`<div class="card sand"><p style="margin:0"><b>Votación del curso (inicio → final):</b> ${esc(cambioVoto())}</p></div>`:`<div class="card sand"><p class="small" style="margin:0">Registra el voto inicial y final en <b>Votación</b> para mostrar cuánto cambió la opinión del curso.</p></div>`}
+    ${Object.entries(CONFIG.equipos).map(([k,t])=>{ const e = retroEq(k), ch = RETRO_CHIPS[t.tipo] || RETRO_CHIPS.debate;
+      return `<div class="card retroed" style="--c:${t.color}"><h3>${t.icono} ${esc(t.nombre)} <span class="small" style="font-weight:600">· ${esc(t.postura||'')}</span></h3>
+        <p class="rk ok">✔ Lo logrado</p><div class="chips">${ch.ok.map(x=>`<button class="chip ${e.ok.includes(x)?'on':''}" data-act="retroChip" data-v="${esc(k)}|ok|${esc(x)}" aria-pressed="${e.ok.includes(x)}">${esc(x)}</button>`).join('')}</div>
+        <p class="rk mej">↗ Para mejorar</p><div class="chips">${ch.mej.map(x=>`<button class="chip ${e.mej.includes(x)?'on':''}" data-act="retroChip" data-v="${esc(k)}|mej|${esc(x)}" aria-pressed="${e.mej.includes(x)}">${esc(x)}</button>`).join('')}</div>
+        <textarea data-retro="${esc(k)}" placeholder="Comentario breve (opcional). Ej.: Su mejor momento fue…" maxlength="300">${esc(e.txt)}</textarea></div>`; }).join('')}
+    <div class="card"><label class="lb" for="rConc">🔬 Concepto científico a reforzar en la próxima clase</label><input type="text" id="rConc" data-retro="_conc" value="${esc(r.conc)}" maxlength="120" placeholder="${esc(conceptosClave()[0] || 'Ej.: correlación y causalidad')}">
+      <label class="lb" for="rGen">📣 Mensaje para todo el curso</label><textarea id="rGen" data-retro="_gen" maxlength="400" placeholder="Ej.: El debate mejoró cuando usaron fuentes; la próxima vez, respondan más al rival.">${esc(r.gen)}</textarea></div>`;
+}
+
 function vRubricaDocente(){
   const al = rubAlumnos(), evald = al.filter(a=>rubSuma((DOC.rub||{})[a.n]).n === RUBRICA.length).length;
   const prom = (()=>{ const ns = al.map(a=>rubSuma((DOC.rub||{})[a.n])).filter(s=>s.n===RUBRICA.length).map(s=>notaChilena(s.pts)); return ns.length ? notaTxt(Math.round(ns.reduce((a,b)=>a+b,0)/ns.length*10)/10) : '–'; })();
@@ -2132,7 +2232,8 @@ function renderDocente(){
   if(DOC.tab === 'reloj'){
     const pausa = CONFIG.turnos[clock.i][3] === 'pausa';
     body = `${CONFIG.celular?`<div class="warnline" style="font-size:1.15rem;text-align:center;margin-bottom:10px;${pausa?'background:#E8F5EC;border-color:#2E8B57;color:#1E5E3A':''}">${pausa?'📱 <b>Pausa: celulares permitidos.</b> Al terminar, se guardan otra vez.':'📵 <b>Celulares guardados en los equipos que debaten</b> (−1 punto por uso). Se pueden usar solo en las pausas.'}</div>`:''}${bigClockHTML()}<p class="small" style="text-align:center;margin:10px 0">Atajos: <span class="kbd">Espacio</span> iniciar o pausar · <span class="kbd">→</span> siguiente · <span class="kbd">←</span> anterior · <span class="kbd">F</span> pantalla completa. Total del debate: ${totalMin()} min.</p>
-    <ul class="turns">${CONFIG.turnos.map((x,i)=>`<li class="${i===clock.i?'cur':''} ${i<clock.i?'done':''}" data-act="turn" data-v="${i}" role="button" tabindex="0"><span class="tn">${i+1}</span><span class="tx">${esc(x[0])}<small>${esc(x[1])}</small></span><span class="tm">${x[2]}’</span></li>`).join('')}</ul>`;
+    <ul class="turns">${CONFIG.turnos.map((x,i)=>`<li class="${i===clock.i?'cur':''} ${i<clock.i?'done':''}" data-act="turn" data-v="${i}" role="button" tabindex="0"><span class="tn">${i+1}</span><span class="tx">${esc(x[0])}<small>${esc(x[1])}</small></span><span class="tm">${x[2]}’</span></li>`).join('')}</ul>
+    ${CONFIG.turnos[clock.i][3] === 'profe' ? bancoPreguntasHTML() : `<details class="card"><summary><b>🎓 Ver mis preguntas para el turno «Preguntas del profe»</b></summary>${bancoPreguntasHTML()}</details>`}`;
   }
   if(DOC.tab === 'votacion'){
     const V = DOC.votos, ops = [['f','A favor','#1F4FB3'],['c','En contra','#8A6410'],['n','No está seguro/a','#4F5D75']];
@@ -2142,10 +2243,11 @@ function renderDocente(){
     body = `<div class="card tint"><h2>Votación a mano alzada</h2><p style="margin:0">«${esc(CONFIG.mocion)}». Vota cada estudiante con su opinión personal, antes y después del debate.</p></div>
     <div class="vote">${blk('ini','Voto inicial')}${blk('fin','Voto final')}</div>
     ${cambio?`<div class="card dark"><h3>¿Cambió la opinión del curso?</h3><p style="margin:0">${esc(cambio)}</p></div>`:''}
-    <button class="btn ghost sm" data-act="votoreset">Reiniciar votación</button>`;
+    <div class="row"><button class="btn" data-act="dtab" data-v="retro">Siguiente: 💬 retroalimentación a los equipos →</button><button class="btn ghost sm" data-act="votoreset">Reiniciar votación</button></div>`;
   }
   if(DOC.tab === 'arena') body = vArenaDocente();
   if(DOC.tab === 'rubrica') body = vRubricaDocente();
+  if(DOC.tab === 'retro') body = vRetroDocente();
   else if(esProfeCuenta()) setTimeout(arenaConectar, 0);   // para sincronizar el turno con la arena
   if(DOC.tab === 'resultados'){
     const panel = '../panel-profe.html?trabajo=' + encodeURIComponent(CONFIG.clave);
@@ -2153,7 +2255,7 @@ function renderDocente(){
     <div class="card"><a class="btn" href="${esc(panel)}" target="_blank" rel="noopener">📊 Abrir resultados en el Panel del profe ↗</a>
       <p class="small" style="margin-top:10px">Código de este debate: <b>${esc(CONFIG.clave)}</b>${CONFIG.propio?' (en el Panel, elige «Otro debate» y escríbelo si no aparece solo).':'.'}</p></div>
     <div class="card sand"><h3>Si alguien no tiene cuenta</h3><p class="small" style="margin:0">Su trabajo queda solo en su celular. Pídele que, en la pestaña Cierre, descargue la bitácora en PDF o .txt y te la envíe.</p></div>
-    <div class="card"><h3>Para la próxima vez</h3><ul class="dots"><li>Duración de este debate: ${totalMin()} min de turnos. En el editor puedes elegir una versión corta (≈15 min) o larga (≈32 min).</li><li>Puedes <a href="debate.html?editor${LIB_KEY?'&base='+encodeURIComponent(LIB_KEY):''}">usar este debate como plantilla</a> y cambiar la moción o la evidencia.</li></ul></div>`;
+    <div class="card"><h3>Para la próxima vez</h3><ul class="dots"><li>Duración de este debate: ${totalMin()} min de turnos. En el editor puedes elegir una versión corta (≈17 min) o larga (≈36 min).</li><li>Puedes <a href="debate.html?editor${LIB_KEY?'&base='+encodeURIComponent(LIB_KEY):''}">usar este debate como plantilla</a> y cambiar la moción o la evidencia.</li></ul></div>`;
   }
   app.innerHTML = top + `<main class="wrap">${body}</main>`;
   if(DOC.tab === 'proyectar') pintarQR('qrEst', enlaceEst());
@@ -2225,6 +2327,12 @@ document.addEventListener('click', e=>{
     case 'rubprint': { const pr = document.getElementById('print'), al = rubAlumnos();
       pr.innerHTML = `<h1>${esc(CONFIG.titulo)} · Rúbrica de participación</h1><p>«${esc(CONFIG.mocion)}»</p>${rubricaTablaHTML()}` + (al.length ? `<h2 style="page-break-before:always">Resultados</h2><table class="rub res"><thead><tr><th>Estudiante</th>${RUBRICA.map((c,i)=>`<th title="${esc(c.nombre)}">C${i+1}</th>`).join('')}<th>Pts</th><th>Nota</th></tr></thead><tbody>${al.map(a=>{ const r = (DOC.rub||{})[a.n]||{}, s = rubSuma(r); return `<tr><th>${esc(a.n)}<small>${esc(a.eq)}${a.rol?' · '+esc(a.rol):''}</small></th>${RUBRICA.map(c=>`<td>${r[c.k]||''}</td>`).join('')}<td>${s.pts}</td><td><b>${s.n===RUBRICA.length?notaTxt(notaChilena(s.pts)):''}</b></td></tr>`; }).join('')}</tbody></table><p class="small">${RUBRICA.map((c,i)=>'C'+(i+1)+' '+c.nombre).join(' · ')}</p>` : '');
       window.print(); break; }
+    case 'pqUse': { DOC.pq = DOC.pq || {}; DOC.pq[v] = !DOC.pq[v]; dsave(); render(true); break; }
+    case 'retroChip': { const [k, tipo, ...rest] = v.split('|'), x = rest.join('|'), e = retroEq(k), arr = e[tipo]; const i = arr.indexOf(x); if(i >= 0) arr.splice(i, 1); else arr.push(x); dsave(); render(true); break; }
+    case 'retroProy': DOC.retroProy = !DOC.retroProy; dsave(); render(true); window.scrollTo(0, 0); break;
+    case 'retroCopy': { const t = retroTexto(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>toast('Retroalimentación copiada'), ()=>{ prompt('Copia el texto:', t); }); break; }
+    case 'retroPrint': { const pr = document.getElementById('print'); pr.innerHTML = `<h1>${esc(CONFIG.titulo)} · Retroalimentación</h1>` + retroProyHTML(); window.print(); break; }
+    case 'retroReset': if(!armar(b, '¿seguro?')) return; DOC.retro = null; dsave(); render(true); break;
     case 'printroles': { const pr = document.getElementById('print');
       pr.innerHTML = `<h1>${esc(CONFIG.titulo)} · Tarjetas de rol</h1><p>«${esc(CONFIG.mocion)}»</p>` + Object.keys(CONFIG.equipos).map(k=>{ const t = CONFIG.equipos[k];
         const quien = r => ((DOC.reparto||{})[k]||[]).filter(x=>x[1]===r).map(x=>x[0]).join(', ');
@@ -2282,6 +2390,7 @@ document.addEventListener('input', e=>{
   if(el.dataset.ar === 'txt'){ AR.draft = el.value; const c = document.getElementById('arCnt'); if(c) c.textContent = el.value.length + '/160'; return; }
   if(el.dataset.av === 'm'){ if(AR.avTmp) AR.avTmp.m = el.value; return; }
   if(el.dataset.ed){ const o = edLoad(); o[el.dataset.ed] = el.value; edSave(o); clearTimeout(edT); edT = setTimeout(actualizarShare, 500); return; }
+  if(el.dataset.retro !== undefined){ const k = el.dataset.retro, r = retroD(); if(k === '_conc') r.conc = el.value; else if(k === '_gen') r.gen = el.value; else retroEq(k).txt = el.value; dsave(); return; }
   if(el.dataset.rubobs !== undefined){ const nm = rubAlumnos()[+el.dataset.rubobs]; if(nm){ DOC.rub = DOC.rub || {}; (DOC.rub[nm.n] = DOC.rub[nm.n] || {}).obs = el.value; dsave(); } return; }
   if(el.dataset.doc === 'nombres'){ DOC.nombres = el.value; dsave(); const n = nombresLista().length, k = Object.keys(CONFIG.equipos).length, por = Math.floor(n/k); const h = document.getElementById('dCuenta'); if(h) h.textContent = n + ' estudiante' + (n===1?'':'s') + (n ? ' · unos ' + por + (n%k ? '-' + (por+1) : '') + ' por equipo' : '') + '. Se ignoran los nombres repetidos y la numeración.'; const bt = document.querySelector('[data-act="sortear"]'); if(bt) bt.disabled = !n; return; }
   if(el.dataset.bind){ setP(el.dataset.bind, el.value); save();
