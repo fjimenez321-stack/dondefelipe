@@ -30,7 +30,7 @@ header.top h1 small{display:block;font-size:13px;color:var(--ink2);font-weight:4
 .cf-form [hidden]{display:none}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .card{background:var(--slab);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
-.aviso{padding:14px 16px;border-radius:12px;background:#2a2410;color:#ffe9a6;border:1px solid #5a4a12;margin-bottom:16px}
+.aviso{padding:14px 16px;border-radius:12px;background:#2a2410;color:#ffe9a6;border:1px solid #5a4a12;margin-bottom:16px;overflow-wrap:anywhere}
 .aviso.err{background:#2b1414;color:#ffc2bd;border-color:#5c2020}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .tabs button{background:transparent;border:1px solid var(--line);color:var(--ink2);border-radius:999px;padding:7px 14px;font:600 14px system-ui;cursor:pointer}
@@ -124,11 +124,27 @@ dialog.ancho{max-width:min(860px,calc(100vw - 32px))}
       <a class="btn sm" href="a-frame/index.html" target="_blank" rel="noopener">Todos los mundos</a>
     </div>
     <div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span style="flex:1;min-width:220px">📅 <b>Atención de apoderados</b> <span class="muted" style="font-size:13px">· agenda, recepción y horarios · solo tú y el grupo moderador</span></span>
+      <a class="btn sm" href="agenda.html">Abrir agenda</a>
+    </div>
+    <div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span style="flex:1;min-width:220px">📝 <b>NotaYa</b> <span class="muted" style="font-size:13px">· corrige pruebas de selección múltiple con la cámara · nota chilena al instante · solo tú</span></span>
+      <a class="btn sm" href="notaya.html">Abrir NotaYa</a>
+    </div>
+    <div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span style="flex:1;min-width:220px">🪙 <b>Hipopesos</b> <span class="muted" style="font-size:13px">· herramientas del profe</span></span>
       <a class="btn sm" href="tarjetas.html">🎁 Gift cards (QR)</a>
       <a class="btn sm" href="subastas.html">🔨 Subastas</a>
       <a class="btn sm" href="apuestas.html">⚽ Apuestas</a>
       <a class="btn sm" href="redes.html">📸 Imágenes para redes</a>
+    </div>
+    <div class="card" style="margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="flex:1;min-width:220px">📸 <b>Resultados de torneos</b> <span class="muted" style="font-size:13px">· imagen lista para descargar o compartir</span></span>
+      <a class="btn sm" href="redes.html?p=campe">⚽ Campeonatito</a>
+      <a class="btn sm" href="redes.html?p=quem">🔥 Quemados</a>
+      <a class="btn sm" href="redes.html?p=ping">🏓 Ping pong</a>
+      <a class="btn sm" href="redes.html?p=futbolV">⚽ Varones</a>
+      <a class="btn sm" href="redes.html?p=futbolD">⚽ Damas</a>
     </div>
     <div class="card" style="margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <span style="flex:1;min-width:220px">🚩 <b>Bandera del banco</b> <span class="muted" style="font-size:13px">· se ve en la barra de la portada · ahora: <b id="estadoActual">…</b></span></span>
@@ -318,12 +334,14 @@ dialog.ancho{max-width:min(860px,calc(100vw - 32px))}
     <section id="t-trabajos" class="oculto">
       <div class="barra">
         <select id="wRec"></select>
+        <input id="wOtro" type="text" placeholder="Código del debate (debate-c-…)" style="min-width:200px" hidden>
         <input id="wBuscar" type="search" placeholder="Buscar nombre o correo…" style="flex:1;min-width:160px">
         <button class="btn sm" id="wCargar">Actualizar</button>
         <button class="btn sm" id="wExportar">Descargar CSV</button>
         <span class="muted" id="wCuenta"></span>
       </div>
       <p class="muted" style="margin:0 0 10px">Solo aparece el trabajo de quienes entraron con Google en esa página. Los Felipesos son los que marca la página (provisorios): revísalos antes de abonarlos en el Banco.</p>
+      <div id="wResumen" class="oculto" style="margin:0 0 12px"></div>
       <div class="tabla-wrap"><table><thead><tr><th>Estudiante</th><th>Correo</th><th>Avance</th><th class="num">Felipesos</th><th>Último guardado</th><th></th></tr></thead><tbody id="wTabla"></tbody></table></div>
     </section>
 
@@ -351,8 +369,9 @@ dialog.ancho{max-width:min(860px,calc(100vw - 32px))}
       <div class="grid2">
         <div class="card">
           <div class="barra" style="margin:0 0 8px"><h3 style="margin:0;flex:1">Últimos cofres</h3>
-            <select id="cfFiltro"><option value="">Todos</option><option value="cerrado">Sin abrir</option><option value="abierto">Abiertos</option><option value="comprado">Comprados / ruleta</option></select>
+            <select id="cfFiltro"><option value="">Todos</option><option value="cerrado">Sin abrir</option><option value="abierto">Abiertos</option><option value="abriendo">A medio abrir</option><option value="comprado">Comprados / ruleta</option></select>
             <button class="btn sm" id="cfRecargar">Actualizar</button></div>
+          <p class="neg" id="cfTrab" hidden style="margin:0 0 8px;font-size:13px"></p>
           <div class="tabla-wrap" style="max-height:60vh"><table><thead><tr><th>Fecha</th><th>Estudiante</th><th>Cofre</th><th>Origen</th><th>Resultado</th><th></th></tr></thead><tbody id="cfTabla"></tbody></table></div>
         </div>
         <div class="card">
@@ -372,6 +391,7 @@ dialog.ancho{max-width:min(860px,calc(100vw - 32px))}
           </div>
           <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Qué trae cada cofre (16 resultados iguales, 6,25% c/u)</summary>
             <p class="muted" style="font-size:13px">🧰 <b>Cofre</b> (₣75.000 + llave) · premio 69%: +50K, +100K, +200K ×2, +250K, +600K, gatito común, gatito sorpresa, 1 décima formativa, pase de tarea, −20% Tienda · castigo 25%: −50K, −100K, −150K, disertación · vacío 6% · en promedio devuelve ≈89% de lo gastado (cofre + llave).</p>
+            <p class="muted" style="font-size:13px">🌟 <b>Súper cofre</b> (inédito): al abrir cualquier cofre hay ≈0,001% (1 en ~105.000) de que aparezca. Se abre sin llave y da un súper cupón: cualquier cosa de la Tienda gratis (te llega como pedido «🌟 gratis con súper cupón»).</p>
             <p class="muted" style="font-size:13px">✨ <b>Especial</b> (₣400.000 + llave dorada) · premio 75%: +600K, +800K, +1M, +1,2M, +1,5M, +2M, gatito sorpresa ×3, 1 décima sumativa, 2 décimas formativas, 5 min extra · castigo 25%: −200K, −300K, −400K, disertación · en promedio devuelve ≈86% de lo gastado (cofre + llave).</p>
           </details>
         </div>
@@ -459,7 +479,7 @@ dialog.ancho{max-width:min(860px,calc(100vw - 32px))}
 </dialog>
 
 <script src="banco-felipeso/catalogo.js?v=20261104b"></script>
-<script src="gatitos/catalogo.js?v=20261111"></script>
+<script src="gatitos/catalogo.js?v=20261201"></script>
 <script src="gatitos/anim.js?v=20261111"></script>
 <script src="firebase/df.js?v=20261104e" data-sin-visita data-sin-aviso></script>
 <script>
@@ -477,7 +497,7 @@ const MULTAS = [
   { ico: '🚫', nombre: 'Insultar o agredir',     monto: 300000 }
 ];
 // Juegos que guardan puntaje (id usado en Firebase → nombre visible)
-const JUEGOS = { 'odisea': 'Odisea', 'operacion-barrera': 'Operación Barrera', 'segunda-barrera': 'Segunda Barrera', 'energia-pista': 'Pista de Energía', 'ruta-paes': 'Ruta PAES', 'ludo-chileno': 'Ludo Chileno' };
+const JUEGOS = { 'odisea': 'Odisea', 'operacion-barrera': 'Operación Barrera', 'segunda-barrera': 'Segunda Barrera', 'energia-pista': 'Pista de Energía', 'ruta-paes': 'Ruta PAES', 'ludo-chileno': 'Ludo Chileno', 'ajedrez': 'Ajedrez (victorias)' };
 // Enlace de la hoja actual (para la importación inicial)
 const CSV_HOJA = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQnbt0U0JBO566aDO1wjINscn_JchLt5T8LbBWX9Yj4VPVnXRVcDEWq2InSkalYyg/pub?output=csv&gid=1415520168';
 
@@ -515,6 +535,16 @@ document.addEventListener('click', async ev => {
     leerEstadoBanco();
   } catch (e) { toast('No se pudo cambiar: ' + (/permission/i.test(e.message) ? 'publica primero las reglas nuevas' : e.message)); }
 });
+/* ---------- abrir directo un trabajo: panel-profe.html?trabajo=<clave> (lo usa la Herramienta para debates) ---------- */
+let trabajoPedidoAbierto = false;
+function abrirTrabajoPedido() {
+  const c = new URLSearchParams(location.search).get('trabajo');
+  if (!c || trabajoPedidoAbierto) return; trabajoPedidoAbierto = true;
+  const clave = String(c).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+  if (TRABAJOS.some(t => t.clave === clave)) $('wRec').value = clave;
+  else { $('wRec').value = '__otro'; $('wOtro').value = clave; }
+  const b = document.querySelector('#tabs [data-t="trabajos"]'); if (b) b.click();
+}
 /* ---------- sesión ---------- */
 $('btnEntrar').onclick = () => DF.entrar().catch(e => { if (!e.cancelado) aviso(esc(e.message), true); });
 $('btnSalir').onclick = () => DF.salir();
@@ -531,6 +561,7 @@ DF.listo().then(fb => {
     if (!DF.esProfe(u)) { $('app').classList.add('oculto'); aviso('La cuenta <b>' + esc(u.email) + '</b> no tiene permiso de profe. Agrégala en <code>firebase/config.js</code> y en las reglas de Firestore.', true); return; }
     aviso(''); $('app').classList.remove('oculto');
     iniciarBanco();
+    abrirTrabajoPedido();
   });
 }).catch(e => {
   aviso('Firebase todavía no está conectado: ' + esc(e.message) + '<br>Completa <code>firebase/config.js</code> con los datos de tu proyecto.', true);
@@ -945,7 +976,7 @@ function notaPrecio(t) {
 function descSol(t) {
   if (t.clase === 'transferencia') return `<b>$${fmt(t.monto)}</b> · N° ${esc(t.deNumero)} ${esc(t.deNombre)} → N° ${esc(t.aNumero)} ${esc(t.aNombre)}`;
   if (t.clase === 'beneficio') return `<b>${esc(t.ico || '')} ${esc(t.item)}</b> · $${fmt(t.precio)}${notaPrecio(t)} · lo compra N° ${esc(t.compradorNumero)} ${esc(t.compradorNombre)}`;
-  if (t.clase === 'articulo') return `<b>${esc(t.ico || '📦')} ${esc(t.item)}</b> (artículo físico) · $${fmt(t.precio)}${t.cupon ? ' <span class="pill" title="Cupón de la ruleta">🛍️ con cupón −20%</span>' : ''} · para N° ${esc(t.compradorNumero)} ${esc(t.compradorNombre)}${t.curso ? ' · ' + esc(t.curso) : ''}`;
+  if (t.clase === 'articulo') return `<b>${esc(t.ico || '📦')} ${esc(t.item)}</b> (artículo físico) · $${fmt(t.precio)}${t.cupon ? (t.precio === 0 ? ' <span class="pill" title="Súper cofre">🌟 gratis con súper cupón</span>' : ' <span class="pill" title="Cupón de la ruleta">🛍️ con cupón −20%</span>') : ''} · para N° ${esc(t.compradorNumero)} ${esc(t.compradorNombre)}${t.curso ? ' · ' + esc(t.curso) : ''}`;
   return `<b>${esc(t.ico || '')} ${esc(t.item)}</b> · $${fmt(t.precio)} · ${esc(t.vendedorNombre)} se lo vende a N° ${esc(t.compradorNumero)} ${esc(t.compradorNombre)}`;
 }
 function pintarTransferencias() {
@@ -1266,6 +1297,7 @@ async function autorizarPedido(p) {
         return;
       }
       if (p.tipo === 'beneficio') {
+        if (p.cupon) tx.update(F.doc(db, 'banco_movs', p.cupon), { canje: 'usada', canjeNota: 'Usado en la Tienda: ' + String(p.item).slice(0, 150), canjeFecha: F.serverTimestamp(), canjeProfe: profe });
         tx.update(rmc, { canje: 'pendiente', canjeNota: 'Autorizada', canjeFecha: F.serverTimestamp(), canjeProfe: profe });
         tx.update(rp, { estado: 'aprobada', resuelta: F.serverTimestamp(), profe });
         return;
@@ -1390,7 +1422,7 @@ async function cargarTiene(id) {
       <div class="bl"><b>🐱 Gatitos (${ids.length}${ids.length ? ' · valor ' + fmt(val) + ' ₣' : ''})</b>
         ${uid ? (ids.length ? `<div class="gts">${ids.map(g => `<span><img src="gatitos/img/${esc(g)}.webp" alt="">${esc(nomG(g))}${g === fav ? ' ⭐' : ''}</span>`).join('')}</div>` : '<span class="muted">No tiene gatitos.</span>')
           : '<span class="muted">No se encontró su usuario del sitio (la cuenta no está vinculada a un correo con el que haya entrado).</span>'}
-        ${ma ? `<div style="margin-top:6px">🐾 Mascota: <b style="display:inline;font-size:inherit">${esc(nomG(ma.gatito))}</b></div>` : ''}</div>
+        ${ma && ma.gatito ? `<div style="margin-top:6px">🐾 Mascota: <b style="display:inline;font-size:inherit">${esc(nomG(ma.gatito))}</b>${typeof ma.semilla === 'number' && ma.semilla >= 0 ? ' 🌱 sembrada' : ''}${ma.edad ? ` · ${Math.floor(ma.edad / 24)} días` : ''}</div>` : ''}${ma && ma.memorial && Object.keys(ma.memorial).length ? `<div class="muted" style="font-size:12.5px">🌈 En el recuerdo: ${Object.entries(ma.memorial).map(([g, d]) => esc(nomG(g)) + ' (' + d + ' días)').join(', ')}</div>` : ''}</div>
       <div class="bl"><b>🎟️ Beneficios por usar (${benef.length})</b>${benef.length ? benef.map(m => `<div>${esc(m.item)} <span class="muted">· ${fecha(m.fecha)}${m.tipo === 'ruleta' ? ' · ruleta' : m.tipo === 'regalo-recibido' ? ' · regalo' : ''}</span></div>`).join('') : '<span class="muted">Nada pendiente.</span>'}
         ${congel.length ? `<div style="margin-top:6px" class="muted">🔒 Congelados: ${congel.map(m => esc(m.item || m.motivo) + ' (' + esc(m.canje) + ')').join(' · ')}</div>` : ''}</div>
       ${enVenta.length ? `<div class="bl"><b>🏷️ A la venta</b>${enVenta.map(x => `<div>${esc(x.item)} · ${fmt(x.precio)} ₣ · ${esc(x.estado)}</div>`).join('')}</div>` : ''}
@@ -1955,15 +1987,29 @@ async function cargarVisitas() {
 /* ═════════ TRABAJOS (sesiones con autoguardado) ═════════ */
 // Para sumar un recurso nuevo: agrega su clave (la de data-clave en la página) y su nombre.
 const TRABAJOS = [
+  { clave: 'bitacora-aconcagua', nombre: 'Bitácora · Salida a la cuenca del Aconcagua (3° Medio Biología)' },
   { clave: 'sesion5-penuelas', nombre: 'Sesión 5 · Buscando problemas (3° Medio Biología)' },
   { clave: 'taller-trabajo-potencia', nombre: 'Taller: trabajo y potencia (4° Medio Física)' },
   { clave: 'maquina-newton', nombre: 'La Máquina de Newton (simulador)' },
-  { clave: 'energia-pista', nombre: 'Pista de Energía (2° Medio Física, Unidad 3)' }
+  { clave: 'energia-pista', nombre: 'Pista de Energía (2° Medio Física, Unidad 3)' },
+  { clave: 'debate-dunas-concon', nombre: 'Debate · Dunas de Concón (1° Medio Biología, Unidad 4)' },
+  { clave: 'debate-terapia-hormonal', nombre: 'Debate · Hormonas, pubertad y decisiones (2° Medio Biología)' },
+  { clave: 'debate-satelites-starlink', nombre: 'Debate · Satélites vs. estrellas (1° Medio Física, Unidad 4)' },
+  { clave: 'debate-vapeadores', nombre: 'Debate · ¿Prohibir los vapeadores? (1° Medio Biología)' },
+  { clave: 'debate-perros-asilvestrados', nombre: 'Debate · Perros asilvestrados y fauna nativa (3° Medio Biología)' },
+  { clave: 'debate-edicion-embriones', nombre: 'Debate · Embriones a la carta: edición genética (3° Medio Biología)' },
+  { clave: 'debate-evolucion-creador', nombre: 'Debate · Evolución y la idea de un creador (3° Medio Biología)' },
+  { clave: 'debate-incendios-valparaiso', nombre: 'Debate · Incendios en verano (3° Medio Biología de los Ecosistemas, Unidad 4)' },
+  { clave: '__otro', nombre: 'Otro debate (creado con la Herramienta para debates)…' }
 ];
 let trabajos = [];
 $('wRec').innerHTML = TRABAJOS.map(t => `<option value="${esc(t.clave)}">${esc(t.nombre)}</option>`).join('');
 async function cargarTrabajos() {
-  const { F, db } = FB, clave = $('wRec').value;
+  const { F, db } = FB;
+  const otro = $('wRec').value === '__otro';
+  $('wOtro').hidden = !otro;
+  const clave = otro ? $('wOtro').value.trim().toLowerCase() : $('wRec').value;
+  if (otro && !/^debate-c-[0-9a-f]{8}$/.test(clave)) { $('wTabla').innerHTML = '<tr><td colspan="6" class="muted">Escribe el código que muestra el editor del debate (por ejemplo, debate-c-1a2b3c4d) y presiona Actualizar.</td></tr>'; $('wCuenta').textContent = ''; return; }
   $('wTabla').innerHTML = '<tr><td colspan="6" class="muted">Cargando…</td></tr>';
   try {
     if (!alumnos.length) {
@@ -1984,13 +2030,34 @@ function trabajosFiltrados() {
   const q = $('wBuscar').value.trim().toLowerCase();
   return trabajos.filter(w => !q || `${w.a.nombre} ${w.a.email}`.toLowerCase().includes(q));
 }
+/* Resumen de un debate (Herramienta para debates): votos, equipos, veredictos y datos falsos */
+function resumenDebate() {
+  const box = $('wResumen'), clave = $('wRec').value === '__otro' ? $('wOtro').value.trim().toLowerCase() : $('wRec').value;
+  if (!/^debate-/.test(clave) || !trabajos.length) { box.classList.add('oculto'); box.innerHTML = ''; return; }
+  const cuenta = {}, sum = (g, k) => { cuenta[g] = cuenta[g] || {}; cuenta[g][k] = (cuenta[g][k] || 0) + 1; };
+  let falsos = 0, datos = 0;
+  trabajos.forEach(w => {
+    const det = w.datos.detalle || [], uno = suf => (det.find(x => x.k.endsWith(suf)) || {}).v;
+    if (uno('Equipo actual') || det.find(x => x.k === 'Equipo actual')) sum('Equipo', (det.find(x => x.k === 'Equipo actual') || {}).v || '—');
+    const vi = uno('· Voto inicial'), vf = uno('· Voto final');
+    if (vi) sum('Voto inicial', vi); if (vf) sum('Voto final', vf);
+    if (vi && vf && vi !== vf) sum('Cambiaron de opinión', 'sí');
+    det.filter(x => x.k.endsWith('· Ganador')).forEach(x => sum('Veredicto del jurado', x.v));
+    det.filter(x => x.k.endsWith('· Datos verificados')).forEach(x => { const l = String(x.v).split('\n'); datos += l.length; falsos += l.filter(y => y.startsWith('[Falso]')).length; });
+  });
+  const fila = g => cuenta[g] ? `<tr><td style="width:30%"><b>${esc(g)}</b></td><td>${Object.entries(cuenta[g]).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)}: <b>${n}</b>`).join(' · ')}</td></tr>` : '';
+  box.innerHTML = `<div class="tabla-wrap"><table><tbody>${['Equipo', 'Voto inicial', 'Voto final', 'Cambiaron de opinión', 'Veredicto del jurado'].map(fila).join('')}${datos ? `<tr><td><b>Verificación de la prensa</b></td><td>${datos} datos revisados · <b>${falsos}</b> falsos</td></tr>` : ''}</tbody></table></div>`;
+  box.classList.remove('oculto');
+}
 function pintarTrabajos() {
+  resumenDebate();
   const l = trabajosFiltrados();
   $('wCuenta').textContent = `${l.length} estudiante${l.length !== 1 ? 's' : ''} con trabajo guardado`;
   $('wTabla').innerHTML = l.length ? l.map((w, i) => `<tr><td>${esc(w.a.nombre)}</td><td class="muted">${esc(w.a.email)}</td><td>${esc(w.datos.avance || '—')}</td><td class="num">${esc(w.datos.felipesos != null ? w.datos.felipesos : '—')}</td><td class="muted">${fecha(w.fecha)}</td><td><button class="btn sm" data-w="${trabajos.indexOf(w)}">Ver trabajo</button></td></tr>`).join('')
     : '<tr><td colspan="6" class="muted">Nadie ha guardado este trabajo todavía con su cuenta.</td></tr>';
 }
 $('wRec').onchange = cargarTrabajos;
+$('wOtro').onkeydown = ev => { if (ev.key === 'Enter') cargarTrabajos(); };
 $('wCargar').onclick = cargarTrabajos;
 $('wBuscar').oninput = pintarTrabajos;
 $('wTabla').onclick = ev => {
@@ -2035,8 +2102,12 @@ async function cofresPanel(releer = true) {
   } catch (e) { aviso('No se pudieron leer los cofres: ' + esc(e.message), true); }
   cofresTabla();
 }
+// Cofre «trabado»: quedó abriéndose hace más de 10 minutos (se cortó internet o el banco rechazó el paso 2).
+const trabado = c => c.estado === 'abriendo' && Date.now() - msC(c.tFecha) > 10 * 60000;
 function cofresTabla() {
   const f = $('cfFiltro').value;
+  const nTrab = cofresLista.filter(trabado).length;
+  $('cfTrab').hidden = !nTrab; $('cfTrab').textContent = nTrab ? `⚠️ ${nTrab} cofre(s) trabado(s) a medio abrir: usa «Destrabar» para devolver lo retenido y la llave.` : '';
   const comprado = c => !c.profe;   // comprado, ganado en la ruleta o comprado a otro estudiante
   $('cfKCerr').textContent = cofresLista.filter(c => c.estado !== 'abierto').length;
   $('cfKAb').textContent = cofresLista.filter(c => c.estado === 'abierto').length;
@@ -2044,10 +2115,10 @@ function cofresTabla() {
   const l = cofresLista.filter(c => !f || (f === 'comprado' ? comprado(c) : f === 'cerrado' ? c.estado !== 'abierto' : c.estado === f));
   $('cfTabla').innerHTML = l.map(c => `<tr><td>${msC(c.creado) ? new Date(msC(c.creado)).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'}</td>
     <td>${esc(c.nombre || c.cuenta)} <span class="muted">${esc(c.curso || '')}</span></td>
-    <td>${c.tipo === 'raro' ? '✨ Especial' : '🧰 Básico'}</td>
+    <td>${c.tipo === 'raro' ? '✨ Especial' : c.tipo === 'super' ? '🌟 Súper' : '🧰 Básico'}</td>
     <td>${comprado(c) ? esc(c.motivo || 'Comprado') : '🎁 ' + esc(c.motivo || 'Regalo')}</td>
     <td>${c.estado === 'abierto' ? esc(c.premio || 'Abierto') : c.estado === 'abriendo' ? '<span class="muted">abriéndose…</span>' : c.estado === 'en-venta' ? '<span class="muted">🔒 a la venta en el Mercado</span>' : '<span class="muted">sin abrir</span>'}</td>
-    <td>${c.estado === 'cerrado' && !comprado(c) ? `<button class="btn sm r" data-cfborrar="${esc(c.id)}">Quitar</button>` : ''}</td></tr>`).join('')
+    <td>${c.estado === 'cerrado' && !comprado(c) ? `<button class="btn sm r" data-cfborrar="${esc(c.id)}">Quitar</button>` : ''}${trabado(c) ? `<button class="btn sm" data-cfdestrabar="${esc(c.id)}" title="Devuelve lo retenido y la llave; el cofre vuelve a quedar cerrado">Destrabar</button>` : ''}</td></tr>`).join('')
     || '<tr><td colspan="6" class="muted">Aún no hay cofres.</td></tr>';
 }
 $('cfModo').onchange = cofresForm;
@@ -2079,7 +2150,26 @@ $('cfDar').onclick = async () => {
     $('cfMsg').textContent = `✅ Entregado${dest.length > 1 ? ' a ' + dest.length + ' estudiantes' : ' a ' + quien}. Lo verán en la Ruleta → Tus cofres.`;
   } catch (e) { $('cfMsg').textContent = 'No se pudo entregar: ' + e.message; }
 };
+// Destrabar: vuelve lo retenido a la cuenta, la llave queda otra vez «por usar» y el cofre, cerrado.
+async function destrabarCofre(id) {
+  const c0 = cofresLista.find(c => c.id === id); if (!c0) return;
+  if (!confirm(`¿Destrabar el cofre de ${c0.nombre || c0.cuenta}?\nVuelven ${fmt(c0.retenido || 0)} retenidos y la llave; el cofre queda cerrado para abrirlo de nuevo.`)) return;
+  const { F, db } = FB, profe = (DF.usuario() || {}).email || '';
+  try {
+    await F.runTransaction(db, async tx => {
+      const rf = F.doc(db, 'cofres', id), sf = await tx.get(rf), f = sf.exists() ? sf.data() : null;
+      if (!f || f.estado !== 'abriendo') throw new Error('ese cofre ya no está a medio abrir');
+      const rl = f.llave ? F.doc(db, 'banco_movs', f.llave) : null, sl = rl ? await tx.get(rl) : null;
+      const escribir = await devolver(F, db, tx, f.cuenta, f.retenido || 0, 'Cofre destrabado por el profe: vuelve lo retenido', {});
+      escribir();
+      if (sl && sl.exists() && sl.data().canje === 'en-uso') tx.update(rl, { canje: 'pendiente', canjeNota: 'Llave devuelta: cofre destrabado', canjeFecha: F.serverTimestamp(), canjeProfe: profe });
+      tx.update(rf, { estado: 'cerrado', retenido: 0, premio: 'Destrabado por el profe' });
+    });
+    toast('Cofre destrabado'); await cofresPanel();
+  } catch (e) { aviso('No se pudo destrabar: ' + esc(e.message), true); }
+}
 $('cfTabla').onclick = async ev => {
+  const d = ev.target.closest('[data-cfdestrabar]'); if (d) { destrabarCofre(d.dataset.cfdestrabar); return; }
   const b = ev.target.closest('[data-cfborrar]'); if (!b || !confirm('¿Quitar este cofre sin abrir?')) return;
   try { await FB.F.deleteDoc(FB.F.doc(FB.db, 'cofres', b.dataset.cfborrar)); await cofresPanel(); } catch (e) { aviso('No se pudo: ' + esc(e.message), true); }
 };

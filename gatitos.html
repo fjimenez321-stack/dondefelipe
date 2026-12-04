@@ -51,7 +51,7 @@ h1 span{color:var(--acid)}
 .rz{align-self:flex-start;font:800 11px var(--ff);letter-spacing:1.5px;text-transform:uppercase;color:#0b0b10;background:var(--rc);border-radius:999px;padding:3px 9px}
 .gato h3{font:800 24px/1 var(--ff-d);letter-spacing:.5px;margin:2px 0 0;text-transform:uppercase}
 .gato p{margin:0;color:var(--mute);font-size:13.5px;line-height:1.4;flex:1}
-.gato .pie{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:4px}
+.gato .pie{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:4px;flex-wrap:wrap}
 .precio{font:900 24px/1 var(--ff-d);color:var(--brass);white-space:nowrap}
 .mio-tag{font:700 13px var(--ff);color:var(--acid)}
 .fav{position:absolute;top:10px;right:10px;font-size:18px;background:none;border:0;cursor:pointer;color:var(--mute);z-index:1}
@@ -92,7 +92,11 @@ h1 span{color:var(--acid)}
 .oculto{display:none !important}
 .confeti{position:fixed;top:-20px;z-index:70;width:10px;height:14px;border-radius:2px;pointer-events:none;animation:cae linear forwards}
 @keyframes cae{to{transform:translateY(110vh) rotate(720deg)}}
-@media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.gato{padding:10px}.gato .img{height:110px}.gato .img img{max-height:104px}.gato h3{font-size:19px}.gato p{display:none}.cab .gato-h{height:80px}}
+@media (max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gato{padding:10px}.gato .img{height:110px}.gato .img img{max-height:104px}.gato h3{font-size:19px}.gato p{display:none}.cab .gato-h{height:80px}}
+/* Celular: el precio y el botón de cada tarjeta van en dos líneas (antes el botón quedaba cortado),
+   y los filtros ocupan su propia fila sobre el orden (antes quedaban en una columna angosta). */
+@media (max-width:560px){.gato .pie .btn{flex:1 1 100%;justify-content:center;text-align:center;min-width:0}.precio{font-size:19px}
+  body .barra-merc .filtros{flex:1 1 100%}.barra-merc select{margin-left:auto}.gato h3,.gato .adq{overflow-wrap:anywhere}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 
 /* ── mercado ── */
@@ -206,6 +210,16 @@ h1 span{color:var(--acid)}
 @media (max-width:560px){.poderes{grid-template-columns:auto 1fr}.poderes .btn{grid-column:1/-1;justify-content:center}.gato .poder{font-size:11.5px}}
 @media (max-width:560px){.form-of{grid-template-columns:1fr}.form-of .prev{height:100px}.tabs button{font-size:17px}}
 .gato .adq{font-size:12.5px;color:var(--mute);margin:6px 0 2px}
+/* boutique gatuna */
+.bq-masc{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.bq-masc .fig{position:relative;height:130px;width:110px;flex:none}
+.bq-masc .fig img{height:100%;display:block;margin:0 auto;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
+.bq-masc .fig.flor img{filter:drop-shadow(0 8px 12px rgba(0,0,0,.5)) sepia(.3) hue-rotate(50deg) saturate(1.15)}
+.bq-masc .pr{position:absolute;left:50%;transform:translateX(-50%);line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.bq-masc .pr.cabeza{top:-14%;font-size:36px}.bq-masc .pr.cara{top:21%;font-size:30px}.bq-masc .pr.cuello{top:45%;font-size:24px}
+.bq-masc .t{flex:1;min-width:200px}
+.item.mio-b{border-color:rgba(255,214,10,.45)}
+.item .zona{font:700 11px var(--ff);letter-spacing:1px;text-transform:uppercase;color:var(--mute)}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="fuentes/fuentes.css?v=20261110b">
@@ -277,6 +291,14 @@ h1 span{color:var(--acid)}
     <div class="card" id="tCupon" hidden style="border:2px dashed var(--acid);font-size:15px"></div>
     <div class="grid" id="gTienda"></div>
     <div class="card" id="tMisPedidos"><h2 class="h2s">Mis pedidos</h2><div class="lista-p" id="pedidos3"></div></div>
+  </section>
+
+  <section id="vBoutique" class="oculto">
+    <p class="intro" style="margin-top:16px">Ropa para tu mascota, artículos para su rincón y semillas de floración. Se pagan al instante y quedan en el inventario de tu mascota (los conservas aunque cambies de gatito). Se ven y se usan en <a href="mascota.html">Mi mascota</a>.</p>
+    <div class="card" id="bqMasc"></div>
+    <h2 class="h2s" style="margin-top:22px">🎀 Ropa</h2><div class="grid" id="bqRopa"></div>
+    <h2 class="h2s" style="margin-top:22px">🛋️ Artículos para su rincón</h2><div class="grid" id="bqArt"></div>
+    <h2 class="h2s" style="margin-top:22px">🌱 Semillas</h2><div class="grid" id="bqSem"></div>
   </section>
 
   <section id="vEstudiantes" class="oculto">
@@ -364,9 +386,9 @@ h1 span{color:var(--acid)}
 
 <div class="velo" id="velo" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
 
-<script src="gatitos/catalogo.js?v=20261111"></script>
+<script src="gatitos/catalogo.js?v=20261201"></script>
 <script src="gatitos/anim.js?v=20261111"></script>
-<script src="gatitos/mascota.js?v=20261030"></script>
+<script src="gatitos/mascota.js?v=20261201"></script>
 <script src="banco-felipeso/catalogo.js?v=20261104b"></script>
 <script src="firebase/df.js?v=20261104e"></script>
 <script>
@@ -404,8 +426,10 @@ const diaHoy = () => Math.floor(((window.DF && DF.ahora ? DF.ahora() : Date.now(
 const BENEF = window.CATALOGO_BENEFICIOS || [];
 // gatitos.html#coleccion (o #beneficios, #estudiantes, #mio) abre esa pestaña.
 const VISTA_INICIAL = (location.hash || '').slice(1);
+const MZ = window.MASCOTA;
+let miMasc = null, cfgM = {}, comprandoB = false, despidiendo = false;   // mascota (para la Boutique, el ×2/×3 y la floración)
 let articulos = [];
-let ofertas = [], ventas = [], vista = ['beneficios', 'tienda', 'estudiantes', 'coleccion', 'mio'].includes(VISTA_INICIAL) ? VISTA_INICIAL : 'mercado', filtro = 'todos', comprando = false, unsubs = [];
+let ofertas = [], ventas = [], vista = ['beneficios', 'tienda', 'boutique', 'estudiantes', 'coleccion', 'mio'].includes(VISTA_INICIAL) ? VISTA_INICIAL : 'mercado', filtro = 'todos', comprando = false, unsubs = [];
 
 function aviso(html, tipo) {
   $('avisos').innerHTML = html ? `<div class="aviso ${tipo || ''}">${html}</div>` : '';
@@ -425,12 +449,13 @@ const vigente = o => o.activa && (o.stock === -1 || o.stock > 0) && (!ms(o.hasta
 function pintarTabs() {
   const t = [['mercado', '🐱 Gatitos', ofertas.filter(vigente).length], ['beneficios', '🎟️ Beneficios', BENEF.length],
     ['tienda', '🛍️ Tienda', articulos.filter(artVigente).length],
+    ['boutique', '🎀 Boutique', Object.keys(MZ.articulos).length],
     ['estudiantes', '🤝 Entre estudiantes', publicaciones.filter(x => x.estado === 'venta').length],
     ['coleccion', '🐾 Mi colección', (coleccion.ids || []).length]];
   if (usuario && !esProfe) t.push(['mio', '📦 Vender o regalar', publicaciones.filter(x => x.estado === 'venta' && x.uid === usuario.uid).length + regRec.filter(r => r.estado === 'pendiente').length]);
   if (esProfe) t.push(['profe', '🧑‍🏫 Vender', ofertas.length]);
   $('tabs').innerHTML = t.map(([k, n, c]) => `<button data-v="${k}" class="${k === vista ? 'on' : ''}">${n}<span class="cuenta-n">${c}</span></button>`).join('');
-  ['mercado', 'beneficios', 'tienda', 'estudiantes', 'mio', 'coleccion', 'profe'].forEach(k => $('v' + k[0].toUpperCase() + k.slice(1)).classList.toggle('oculto', k !== vista));
+  ['mercado', 'beneficios', 'tienda', 'boutique', 'estudiantes', 'mio', 'coleccion', 'profe'].forEach(k => $('v' + k[0].toUpperCase() + k.slice(1)).classList.toggle('oculto', k !== vista));
   pintarCalle(t.map(x => x[0]));
 }
 function pintarEstado() {
@@ -466,7 +491,7 @@ function poderHtml(g) {
 function pintarPoderes() {
   const el = $('poderes'); if (!el) return;
   if (!usuario || esProfe || !cuenta) { el.innerHTML = `<div style="grid-column:1/-1"><h2 class="h2s">⚡ Poderes de tus gatitos</h2><p class="intro" style="margin:0">Cada gatito da décimas formativas cada semana (común y poco común: 1 · raro y épico: 2 · legendario y mítico: 3; máximo ${PODER_MAX_DIA} por semana). el Gato Nietzsche y el Gato del tío César dan, cada uno, 5 formativas y 2 sumativas cada mes; Ava y Calha, lo mismo en Educación Física con la profesora Dahian; Miauricio (con la profesora Carol) y Gruñona (con la profesora Paulina) dan 5 formativas y 3 sumativas cada mes en Matemáticas; los héroes (Rayo, Sombra y Luna) dan 30% de descuento en compras académicas. Los más valiosos dan además poderes especiales en clases.</p></div>`; return; }
-  const ids = coleccion.ids || [], pd = poderDelDia(ids), n = pd.formativas, txt = textoPoderDia(pd);
+  const ids = coleccion.ids || [], { pd, n, txt } = poderSemana();
   const especiales = []; ids.forEach(id => { const g = gato(id); (g && g.poderes || []).forEach(p => especiales.push([p, g.nombre])); });
   const yaHoy = poderHoy && poderHoy.semana === semanaHoy();
   const boton = !n ? `<button class="btn" disabled>${ids.length ? 'Sin décimas semanales' : 'Sin gatitos'}</button>`
@@ -512,7 +537,7 @@ function bloqueMes() {
   const mes = MESES[mesHoy() % 12];
   return mensualesDe(coleccion.ids || []).map(g => {
     const est = poderMes[g.id], ya = est && est.mes === mesHoy();
-    return `<div class="aviso ${ya ? 'ok' : ''}" style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">📜 <b>${esc(g.nombre)}</b>: ${esc(textoPoderDia(g.mensual))} cada mes.${ya ? ` Ya las reclamaste en ${mes}.` : ` Las de ${mes} están disponibles.`} <small>×2 si es tu <a href="mascota.html">mascota</a> y está bien cuidada.</small></span>
+    return `<div class="aviso ${ya ? 'ok' : ''}" style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">📜 <b>${esc(g.nombre)}</b>: ${esc(textoPoderDia(g.mensual))} cada mes.${ya ? ` Ya las reclamaste en ${mes}.` : ` Las de ${mes} están disponibles.`} <small>×2 si es tu <a href="mascota.html">mascota</a> y está bien cuidada · ×3 si además floreció.</small></span>
     ${ya || est === undefined || est === null ? '' : `<button class="btn p" data-a="reclamarMes" data-g="${esc(g.id)}"${reclamando ? ' disabled' : ''}><i class="fa-solid fa-scroll"></i> Reclamar las de ${mes}</button>`}</div>`;
   }).join('');
 }
@@ -522,13 +547,13 @@ async function reclamarMes(gid) {
   reclamando = true; pintarPoderes();
   await DF.reloj();
   const { F, db } = await DF.listo(), mes = mesHoy();
-  // ×2 si este gatito es tu mascota y está bien cuidada (se lee solo al reclamar)
-  let doble = false;
+  // ×2 si este gatito es tu mascota y está bien cuidada; ×3 si además floreció (se lee solo al reclamar)
+  let mult = 1;
   try {
     const [sm, sc] = await Promise.all([F.getDoc(F.doc(db, 'mascotas', usuario.uid)), F.getDoc(F.doc(db, 'config', 'mascotas')).catch(() => null)]);
-    if (sm.exists() && sm.data().gatito === g.id && window.MASCOTA) doble = MASCOTA.feliz(MASCOTA.estado(sm.data(), DF.ahora ? DF.ahora() : Date.now(), sc && sc.exists() ? sc.data() : {}));
-  } catch (e) { doble = false; }
-  const item = textoMensual(g, doble);
+    if (sm.exists()) mult = MZ.multiplicador(sm.data(), g.id, DF.ahora ? DF.ahora() : Date.now(), sc && sc.exists() ? sc.data() : {});
+  } catch (e) { mult = 1; }
+  const doble = mult > 1, item = textoMensual(g, mult);
   try {
     await F.runTransaction(db, async tx => {
       const rc = F.doc(db, 'banco_cuentas', cuentaId), rp = F.doc(db, 'gatitos_poderes_mes', idPoderMes(cuentaId, mes, g.id));
@@ -541,13 +566,25 @@ async function reclamarMes(gid) {
       tx.set(rp, Object.assign({ cuenta: cuentaId, uid: usuario.uid, mes, fecha: F.serverTimestamp() }, extra));
     });
     poderMes[g.id] = { mes };
-    aviso(`✓ Reclamaste ${esc(item.replace(/^[^:]+: /, ''))} de ${MESES[mes % 12]} (${esc(g.nombre)}): quedan «por usar» en tu cuenta.${doble ? ' ¡Tu mascota feliz las duplicó!' : ''}`, 'ok'); confeti(doble ? 160 : 80);
+    aviso(`✓ Reclamaste ${esc(item.replace(/^[^:]+: /, ''))} de ${MESES[mes % 12]} (${esc(g.nombre)}): quedan «por usar» en tu cuenta.${mult === 3 ? ' ¡Tu mascota florecida las triplicó! 🌸' : doble ? ' ¡Tu mascota feliz las duplicó!' : ''}`, 'ok'); confeti(doble ? 160 : 80);
   } catch (e) { aviso('No se pudieron reclamar: ' + esc(/permission/i.test(e.message) ? 'el banco lo rechazó (¿el profe publicó las reglas nuevas?)' : e.message), 'err'); }
   reclamando = false; pintar();
 }
+// Floración: si tu mascota (con décimas semanales) floreció y está bien cuidada, las décimas semanales suben ×1,5.
+function florSemanal() {
+  if (!miMasc || !miMasc.gatito || !(coleccion.ids || []).includes(miMasc.gatito)) return false;
+  const g = gato(miMasc.gatito); if (!g || !poderGato(g).formativas) return false;
+  return MZ.florFeliz(miMasc, DF.ahora ? DF.ahora() : Date.now(), cfgM);
+}
+function poderSemana() {
+  const pd = poderDelDia(coleccion.ids || []);
+  if (pd.formativas && !pd.sumativas && florSemanal()) { const n = MZ.decimasFlor(pd.formativas); return { pd: { formativas: n, sumativas: 0 }, n, txt: textoDecimas(n) + ' (floración ×1,5)' }; }
+  return { pd, n: pd.formativas, txt: textoPoderDia(pd) };
+}
 async function reclamarPoderes() {
   if (reclamando || !cuenta || !cuentaId) return;
-  const pd = poderDelDia(coleccion.ids || []), n = pd.formativas, txt = textoPoderDia(pd); if (!n) return;
+  if (miMasc && miMasc.gatito) await cargarMiMascota();   // al día (y despedida si tocaba)
+  const { pd, n, txt } = poderSemana(); if (!n) return;
   reclamando = true; pintarPoderes();
   await DF.reloj();
   const { F, db } = await DF.listo(), semana = semanaHoy(), item = 'Gatitos: ' + txt;
@@ -682,9 +719,9 @@ function pintarProfe() {
 }
 /* ═════════ sprites: calle, paseante y mascota ═════════ */
 const SP = n => 'mercado/sprites/' + n + '.webp';
-const PUESTOS = { mercado: ['tienda', 'Gatitos'], beneficios: ['puesto-frutas', 'Beneficios'], tienda: ['puesto-pan', 'Tienda'], estudiantes: ['puesto-pescado', 'Compañeros'],
+const PUESTOS = { mercado: ['tienda', 'Gatitos'], beneficios: ['puesto-frutas', 'Beneficios'], tienda: ['puesto-pan', 'Tienda'], boutique: ['puesto-frutas', 'Boutique'], estudiantes: ['puesto-pescado', 'Compañeros'],
   coleccion: ['puesto-pan', 'Colección'], mio: ['puesto-verduras', 'Vender'], profe: ['puesto-verduras', 'Vender'] };
-const CARGA = { mercado: 'moneda', beneficios: 'canasta', tienda: 'caja', estudiantes: 'caja', coleccion: 'manzana', mio: 'bolsa', profe: 'bolsa' };
+const CARGA = { mercado: 'moneda', beneficios: 'canasta', tienda: 'caja', boutique: 'bolsa', estudiantes: 'caja', coleccion: 'manzana', mio: 'bolsa', profe: 'bolsa' };
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let clavesCalle = '', paseo = { x: null, timer: null, fin: null };
 function pintarCalle(claves) {
@@ -724,6 +761,8 @@ function estadoBase() {
   if (nPend && vista !== 'profe') return { estado: 'caja', html: `Tienes <b>${nPend} pedido${nPend === 1 ? '' : 's'}</b> esperando al profe. Tu pago está guardado en la nube.` };
   switch (vista) {
     case 'beneficios': return { estado: 'carro', html: 'Elige un beneficio: pagas ahora y el profe lo autoriza.' };
+    case 'boutique': return miMasc && miMasc.gatito ? { estado: 'carro', html: `¿Qué le compramos a <b>${esc((gato(miMasc.gatito) || {}).nombre || 'tu mascota')}</b>?` }
+      : { estado: 'duda', html: 'Para comprar en la Boutique primero <a href="mascota.html">adopta una mascota</a>.' };
     case 'estudiantes': { const n = publicaciones.filter(x => x.estado === 'venta').length;
       return n ? { estado: 'caja', html: `Tus compañeros venden <b>${n}</b> cosa${n === 1 ? '' : 's'}. ¡Mira!` } : { estado: 'duerme', html: 'Zzz… nadie está vendiendo por ahora.' }; }
     case 'coleccion': if (cuenta && poderHoy === false && decimasDeGatitos(coleccion.ids || [])) return { estado: 'saluda', html: `¡Tus gatitos te dan <b>${textoPoderDia(poderDelDia(coleccion.ids || []))}</b> esta semana! Reclámalas.` };
@@ -746,7 +785,68 @@ function ponerMascota(e, saltar) {
 }
 function pintarMascota() { if (animoTemp && Date.now() < animoHasta) return; ponerMascota(estadoBase()); }
 
-function pintar() { pintarTabs(); pintarMascota(); pintarPoderes(); pintarEstado(); pintarVentas(); pintarMercado(); pintarAlbum(); pintarProfe(); pintarBeneficios(); pintarTienda(); pintarEstudiantes(); pintarMio(); pintarPedidos(); }
+function pintar() { pintarTabs(); pintarMascota(); pintarPoderes(); pintarEstado(); pintarVentas(); pintarMercado(); pintarAlbum(); pintarProfe(); pintarBeneficios(); pintarTienda(); pintarBoutique(); pintarEstudiantes(); pintarMio(); pintarPedidos(); }
+
+/* ═════════ Boutique gatuna (ropa, artículos y semillas para la mascota) ═════════ */
+function pintarBoutique() {
+  if (!$('bqMasc')) return;
+  const ah = DF.ahora ? DF.ahora() : Date.now(), hay = !!(miMasc && miMasc.gatito), inv = hay ? miMasc.inv || [] : [], viste = hay ? miMasc.viste || {} : {};
+  const v = hay ? MZ.vidaDe(miMasc, ah, cfgM) : null, sem = hay && MZ.sembrada(miMasc);
+  if (!usuario) $('bqMasc').innerHTML = '<p style="margin:0">Entra con tu cuenta para comprarle cosas a tu mascota. <button class="btn p" data-a="entrar">Entrar</button></p>';
+  else if (!hay) $('bqMasc').innerHTML = `<p style="margin:0">Todavía no tienes mascota. <a class="btn p" href="mascota.html">🐾 Adoptar una</a> — puedes elegir cualquiera de tus gatitos.</p>`;
+  else { const g = gato(miMasc.gatito) || { id: miMasc.gatito, nombre: miMasc.gatito };
+    $('bqMasc').innerHTML = `<div class="bq-masc"><div class="fig ${v.fase === 'flor' ? 'flor' : ''}"><img src="gatitos/img/${esc(g.id)}.webp" alt="">${MZ.zonas.map(([z]) => viste[z] && MZ.articulos[viste[z]] ? `<span class="pr ${z}">${MZ.articulos[viste[z]].emoji}</span>` : '').join('')}</div>
+      <div class="t"><h2 class="h2s">${esc(g.nombre)}</h2><p class="intro" style="margin:0">${v.fase === 'flor' ? '🌸 Floración' : v.fase === 'germina' ? '🌱 Germinando' : '🐱 Gatito'} · ${Math.floor(v.edad)} de ${Math.round(v.vida)} días de vida · ${inv.length} cosa${inv.length === 1 ? '' : 's'} en su inventario.</p>
+      <a class="btn" href="mascota.html" style="margin-top:8px">🎀 Vestirla y cuidarla</a></div></div>`; }
+  const carta = ([id, a]) => {
+    const tengo = inv.includes(id), alcanza = cuenta && (cuenta.saldo || 0) >= a.precio;
+    let b;
+    if (!usuario) b = '<button class="btn" data-a="entrar">Entrar</button>';
+    else if (tengo) b = `<span class="mio-tag"><i class="fa-solid fa-check"></i> ${id === 'semilla' ? 'La tienes: siémbrala en Mi mascota' : 'Ya la tienes'}</span>`;
+    else if (id === 'semilla' && sem) b = '<span class="mio-tag">🌸 Tu mascota ya está sembrada</span>';
+    else if (!hay) b = '<a class="btn" href="mascota.html">Adopta una mascota</a>';
+    else if (!cuenta) b = '<button class="btn" disabled>Sin cuenta</button>';
+    else b = `<button class="btn ${alcanza ? 'p' : ''}" data-boutique="${id}"${alcanza && !comprandoB ? '' : ' disabled'}>${alcanza ? 'Comprar' : 'Te falta ' + fmt(a.precio - (cuenta.saldo || 0)).replace(' ₣', '')}</button>`;
+    const desc = a.tipo === 'ropa' ? `<span class="zona">${esc((MZ.zonas.find(z => z[0] === a.zona) || [])[1] || '')}</span>`
+      : a.tipo === 'semilla' ? '<p>Siémbrala en tu mascota: vive 1 año y en 7 días se transforma en planta. Florecida y bien cuidada, sus beneficios suben un 50 %. Queda enraizada: no se puede cambiar, vender ni regalar.</p>'
+      : '<p>Decora el rincón de tu mascota.</p>';
+    return `<div class="item ${tengo ? 'mio-b' : ''}"><div class="ico">${a.emoji}</div><h3>${esc(a.nombre)}</h3>${desc}<div class="pie"><span class="precio">${fmt(a.precio)}</span>${b}</div></div>`;
+  };
+  const de = t => Object.entries(MZ.articulos).filter(([, a]) => a.tipo === t);
+  $('bqRopa').innerHTML = de('ropa').map(carta).join('');
+  $('bqArt').innerHTML = de('articulo').map(carta).join('');
+  $('bqSem').innerHTML = de('semilla').map(carta).join('');
+}
+async function comprarBoutique(id) {
+  const a = MZ.articulos[id]; if (!a || comprandoB || !usuario) return;
+  const g = miMasc && gato(miMasc.gatito);
+  if (!confirm(id === 'semilla' ? `¿Comprar una semilla de floración por ${fmt(a.precio)}?\nLuego la siembras en «Mi mascota» (eso es para siempre: queda enraizada).` : `¿Comprar ${a.emoji} ${a.nombre} por ${fmt(a.precio)} para ${g ? g.nombre : 'tu mascota'}?`)) return;
+  comprandoB = true; pintarBoutique();
+  try {
+    const r = await MZ.comprar(DF, usuario.uid, cuentaId, id, cfgM, g && g.nombre);
+    miMasc = Object.assign({}, r.d, { t: DF.ahora ? DF.ahora() : Date.now() });
+    aviso(`✓ Compraste ${a.emoji} ${esc(a.nombre)}. ${a.tipo === 'ropa' ? 'Pónsela en <a href="mascota.html">Mi mascota</a>.' : a.tipo === 'semilla' ? 'Siémbrala en <a href="mascota.html">Mi mascota</a>.' : 'Ya está en su rincón.'}`, 'ok'); confeti(40);
+  } catch (e) { aviso('No se pudo comprar: ' + esc(/permission/i.test(e.message) ? 'el banco lo rechazó (¿el profe publicó las reglas nuevas?)' : e.message), 'err'); }
+  comprandoB = false; pintar();
+}
+// Mascota: se lee al entrar. Si se le acabó la vida, se despide sola (sale de la colección).
+async function cargarMiMascota() {
+  miMasc = null; cfgM = {};
+  if (!usuario) return;
+  try {
+    const { F, db } = await DF.listo();
+    const [sm, sc] = await Promise.all([F.getDoc(F.doc(db, 'mascotas', usuario.uid)), F.getDoc(F.doc(db, 'config', 'mascotas')).catch(() => null)]);
+    miMasc = sm.exists() ? sm.data() : null; cfgM = sc && sc.exists() ? sc.data() : {};
+    if (miMasc && miMasc.gatito && !despidiendo && MZ.vidaDe(miMasc, DF.ahora ? DF.ahora() : Date.now(), cfgM).fase === 'partio') {
+      despidiendo = true;
+      const r = await MZ.despedirSiToca(DF, usuario.uid, cfgM).catch(() => null);
+      despidiendo = false;
+      if (r) { const g = gato(r.gatito) || { nombre: r.gatito }; aviso(`🌈 Tu mascota <b>${esc(g.nombre)}</b> terminó su vida después de ${r.dias} días y quedó en tu recuerdo. <a href="mascota.html">Adopta otra</a>.`);
+        const s2 = await F.getDoc(F.doc(db, 'mascotas', usuario.uid)); miMasc = s2.exists() ? s2.data() : null; }
+    }
+  } catch (e) { miMasc = null; }
+  pintar();
+}
 
 /* ═════════ datos ═════════ */
 function quitarSubs() { unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; }
@@ -759,7 +859,7 @@ async function cargar() {
   unsubs.push(F.onSnapshot(F.collection(db, 'tienda_articulos'), s => { articulos = s.docs.map(d => Object.assign({ id: d.id }, d.data())); pintar(); }, () => {}));
   unsubs.push(F.onSnapshot(F.collection(db, 'gatitos_ofertas'), s => { ofertas = s.docs.map(d => Object.assign({ id: d.id }, d.data())); pintar(); },
     e => aviso('No se pudieron leer las ofertas: ' + esc(e.message), 'err')));
-  regRec = []; regEnv = []; misPedidos = []; misVentas = []; misBenef = []; misCofres = []; publicaciones = []; poderHoy = null; poderMes = {}; premios = {}; adquiridos = {}; fechasPedidas = new Set();
+  miMasc = null; regRec = []; regEnv = []; misPedidos = []; misVentas = []; misBenef = []; misCofres = []; publicaciones = []; poderHoy = null; poderMes = {}; premios = {}; adquiridos = {}; fechasPedidas = new Set();
   if (usuario) {
     // Antes se escuchaba mercado_items completo (incluidas las publicaciones vendidas y retiradas, que
     // nunca se borran). Ahora: las activas de todos + todas las propias (para poder republicar).
@@ -801,6 +901,7 @@ async function cargar() {
         unsubs.push(F.onSnapshot(F.query(F.collection(db, 'regalos'), F.where('para', '==', cuentaId)), s => { regRec = s.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => msR(b.creada) - msR(a.creada)); pintar(); avisoRegalos(); }, () => {}));
         unsubs.push(F.onSnapshot(F.query(F.collection(db, 'regalos'), F.where('de', '==', cuentaId)), s => { regEnv = s.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => msR(b.creada) - msR(a.creada)); pintar(); }, () => {}));
         pedirFechas();
+        cargarMiMascota();
         unsubs.push(F.onSnapshot(F.doc(db, 'gatitos_poderes', idPoderSemana(cuentaId)), d => { poderHoy = d.exists() ? d.data() : false; pintar(); }, () => { poderHoy = null; }));
         G.filter(g => g.mensual).forEach(g => unsubs.push(F.onSnapshot(F.doc(db, 'gatitos_poderes_mes', idPoderMes(cuentaId, mesHoy(), g.id)),
           d => { poderMes[g.id] = d.exists() ? d.data() : false; pintar(); }, () => { poderMes[g.id] = null; })));
@@ -930,13 +1031,17 @@ const artVigente = a => a.activa && (a.stock === -1 || a.stock > 0);
 const CUPON = 'Ruleta: 20% de descuento en un artículo de la Tienda';
 const precioCupon = p => Math.round(p * 0.8);
 const misCupones = () => misBenef.filter(m => m.item === CUPON);
+// 🌟 Súper cupón (sale del súper cofre, ≈1 en 105.000): cualquier artículo o beneficio de la Tienda, gratis.
+const SUPER = 'Súper cofre: cualquier cosa de la Tienda gratis';
+const misSuper = () => misBenef.filter(m => m.item === SUPER);
 const imgOkArt = u => /^(https:\/\/|[a-z0-9_\-\/]+\.(webp|png|jpe?g|gif|svg)$)/i.test(String(u || ''));
 function pintarTienda() {
   $('tProfe').hidden = !esProfe; $('tMisPedidos').hidden = !usuario || esProfe;
   const l = articulos.filter(a => esProfe || a.activa).sort((a, b) => (artVigente(b) - artVigente(a)) || (a.precio - b.precio));
-  const cup = !esProfe && usuario ? misCupones().length : 0;
-  $('tCupon').hidden = !cup;
-  if (cup) $('tCupon').innerHTML = `🛍️ <b>Tienes ${cup === 1 ? 'un cupón' : cup + ' cupones'} de −20%</b> ganado${cup === 1 ? '' : 's'} en la ruleta. Elige «Usar cupón» en el artículo que quieras: pagas el 80%.`;
+  const cup = !esProfe && usuario ? misCupones().length : 0, sup = !esProfe && usuario && cuenta ? misSuper().length : 0;
+  $('tCupon').hidden = !cup && !sup;
+  $('tCupon').innerHTML = (sup ? `🌟 <b>¡Tienes ${sup === 1 ? 'un súper cupón' : sup + ' súper cupones'}!</b> Elige <b>cualquier</b> artículo o beneficio de la Tienda y llévatelo gratis con el botón «🌟 Gratis».` + (cup ? '<br>' : '') : '')
+    + (cup ? `🛍️ <b>Tienes ${cup === 1 ? 'un cupón' : cup + ' cupones'} de −20%</b> ganado${cup === 1 ? '' : 's'} en la ruleta. Elige «Usar cupón» en el artículo que quieras: pagas el 80%.` : '');
   $('gTienda').innerHTML = l.map(a => {
     const agot = !artVigente(a);
     let acc = esProfe ? '' : agot ? '<span class="mio-tag">Agotado</span>' : botonPedir('a:' + a.id, a.precio, `data-pedir-a="${esc(a.id)}"`);
@@ -944,6 +1049,7 @@ function pintarTienda() {
       const pc = precioCupon(a.precio), ok = (cuenta.saldo || 0) >= pc;
       acc += `<button class="btn ${ok ? 'p' : ''} cupon" data-pedir-ac="${esc(a.id)}"${ok ? '' : ' disabled title="No te alcanza todavía"'}>🛍️ Usar cupón: ${fmt(pc)}</button>`;
     }
+    if (sup && !agot && !/disabled>Comprado/.test(acc)) acc += `<button class="btn p cupon" data-pedir-as="${esc(a.id)}">🌟 Gratis con súper cupón</button>`;
     const quedan = a.stock === -1 ? '' : `<span class="chip ${a.stock <= 2 ? 'hot' : 'lim'}">${a.stock > 0 ? 'Quedan ' + a.stock : 'Agotado'}</span>`;
     const fs = fotosDe(a);
     return `<article class="item${agot ? ' agotado' : ''}"><div class="foto"${fs.length ? ` data-ver-art="${esc(a.id)}" title="Ver fotos"` : ''}>${fs.length ? `<img src="${esc(fs[0])}" alt="Foto de ${esc(a.nombre)}" loading="lazy">${fs.length > 1 ? `<span class="n-fotos">1/${fs.length} · ver</span>` : ''}` : `<span class="emo">${esc(a.ico || '🎁')}</span>`}</div>
@@ -1063,7 +1169,7 @@ function pintarBeneficios() {
     return `<article class="item${rebaja ? ' destacada' : ''}"><div class="ico">${esc(b.ico)}</div><h3>${esc(b.nombre)}</h3>
     ${rebaja ? `<div class="chips"><span class="chip ok">🎓 −${Math.round(d * 100)}% por tu gatito héroe</span></div>` : b.academico ? '<div class="chips"><span class="chip">🎓 Académica</span></div>' : ''}
     <p>${esc(b.desc ? b.desc + ' ' : '')}Queda «por usar» hasta que el profe lo aplique.</p>
-    <div class="pie"><span class="precios">${rebaja ? `<s>${fmt(b.precio)}</s>` : ''}<span class="precio">${fmt(p)}</span></span>${botonPedir('b:' + b.nombre, p, `data-pedir-b="${i}"`)}</div></article>`; }).join('')
+    <div class="pie"><span class="precios">${rebaja ? `<s>${fmt(b.precio)}</s>` : ''}<span class="precio">${fmt(p)}</span></span>${botonPedir('b:' + b.nombre, p, `data-pedir-b="${i}"`)}${usuario && cuenta && !esProfe && misSuper().length ? `<button class="btn p cupon" data-pedir-bs="${i}">🌟 Gratis con súper cupón</button>` : ''}</div></article>`; }).join('')
     || '<p class="intro">No hay beneficios en el catálogo.</p>';
 }
 function pintarEstudiantes() {
@@ -1130,8 +1236,9 @@ function movPropio(F, db, tx, cu, monto, motivo, tipo, extra) {
 async function pedir(datos) {
   if (misPedidos.filter(p => p.estado === 'pendiente').length >= 5) return aviso('Tienes 5 pedidos esperando al profe: espera a que los revise.', 'err');
   if (datos.precio > (cuenta.saldo || 0)) return aviso('No te alcanza.', 'err');
-  const lista = datos.lista || datos.precio; delete datos.lista;
-  if (!confirm(`¿Comprar «${datos.item}» por ${fmt(datos.precio)}${datos.cupon ? ' (con tu cupón −20%; precio normal ' + fmt(lista) + ')' : ''}?\nEl pago sale ahora y queda retenido hasta que el profe autorice. Si la rechaza o la cancelas, te vuelve.`)) return;
+  const lista = datos.lista || datos.precio, gratis = !!datos.gratis; delete datos.lista; delete datos.gratis;
+  if (!confirm(gratis ? `🌟 ¿Usar tu súper cupón en «${datos.item}»? Es gratis.\nEl profe autoriza y te lo entrega. Si lo rechaza o lo cancelas, el súper cupón vuelve.`
+    : `¿Comprar «${datos.item}» por ${fmt(datos.precio)}${datos.cupon ? ' (con tu cupón −20%; precio normal ' + fmt(lista) + ')' : ''}?\nEl pago sale ahora y queda retenido hasta que el profe autorice. Si la rechaza o la cancelas, te vuelve.`)) return;
   const { F, db } = await DF.listo();
   try {
     const rp = F.doc(F.collection(db, 'mercado_pedidos')), pid = rp.id || rp.path.split('/').pop();
@@ -1144,19 +1251,19 @@ async function pedir(datos) {
       const [sc, sx, scup] = await Promise.all(lect), spub = datos.tipo === 'reventa' ? sx : null, sart = datos.tipo === 'articulo' ? sx : null;
       if (rcup) {
         const c = scup && scup.exists() ? scup.data() : null;
-        if (!c || c.item !== CUPON || c.canje !== 'pendiente') throw new Error('ese cupón ya no está disponible');
+        if (!c || ![CUPON, SUPER].includes(c.item) || c.canje !== 'pendiente') throw new Error('ese cupón ya no está disponible');
         tx.update(rcup, { canje: 'en-compra', pedido: pid });
       }
       if (sart) {
         const a = sart.exists() ? sart.data() : null;
         if (!a || !artVigente(a)) throw new Error('se agotó o ya no está a la venta');
-        if (a.precio !== lista || (datos.cupon && precioCupon(a.precio) !== datos.precio)) throw new Error('el profe cambió el precio; revisa y vuelve a comprar');
+        if (a.precio !== lista || (datos.cupon && !gratis && precioCupon(a.precio) !== datos.precio)) throw new Error('el profe cambió el precio; revisa y vuelve a comprar');
         tx.update(sart.ref || F.doc(db, 'tienda_articulos', datos.articulo), { stock: a.stock === -1 ? -1 : a.stock - 1, vendidos: (a.vendidos || 0) + 1, ultimoPedido: pid });
       }
       if (spub && (!spub.exists() || spub.data().estado !== 'venta')) throw new Error('alguien lo pidió antes que tú');
       if (spub && spub.data().precio !== datos.precio) throw new Error('el vendedor cambió el precio; revisa y vuelve a pedirlo');
       const extra = { item: datos.item, canje: 'retenida', pedido: pid }; if (datos.gatito) extra.gatito = datos.gatito;
-      const movId = movPropio(F, db, tx, sc.data(), -datos.precio, `Mercado: ${datos.item}${datos.cupon ? ' (con cupón −20%)' : ''} (pagado, esperando autorización)`, 'compra', extra);
+      const movId = movPropio(F, db, tx, sc.data(), datos.precio ? -datos.precio : 0, `Mercado: ${datos.item}${gratis ? ' (🌟 gratis con súper cupón)' : datos.cupon ? ' (con cupón −20%)' : ''} (${gratis ? 'esperando autorización' : 'pagado, esperando autorización'})`, 'compra', extra);
       tx.set(rp, Object.assign({ comprador: cuentaId, compradorNombre: nombreCuenta().slice(0, 160), compradorNumero: String(cuenta.numero || '').slice(0, 20),
         uid: usuario.uid, estado: 'pendiente', creada: F.serverTimestamp(), mov: movId }, datos));
       if (spub) tx.update(F.doc(db, 'mercado_items', datos.publicacion), { estado: 'reservado', reservadoPor: pid, actualizado: F.serverTimestamp() });
@@ -1401,6 +1508,7 @@ async function publicarMio(fila) {
       await F.updateDoc(ref, { precio, actualizado: F.serverTimestamp() });
     } else {
       if (esC && !cof) return aviso('Ese cofre ya no está en tu cuenta.', 'err');
+      if (esG && miMasc && miMasc.gatito === gid && MZ.sembrada(miMasc)) return aviso(`${esc((gato(gid) || {}).nombre || gid)} es tu mascota sembrada: está enraizada y no se puede vender.`, 'err');
       if (!confirm(`¿Poner a la venta «${prev ? prev.item : esG ? (gato(gid) || {}).nombre : esC ? (cof.tipo === 'raro' ? 'Cofre especial' : 'Cofre') : (misBenef.find(x => 'b-' + x.id === clave) || {}).item}» a ${fmt(precio)}?\nMientras esté publicado sale de tu cuenta (queda congelado). Puedes retirarlo y recuperarlo cuando quieras, salvo que alguien ya lo haya pedido.`)) return;
       await F.runTransaction(db, async b => {
       const rgc = F.doc(db, 'gatitos', usuario.uid), sgc = esG ? await b.get(rgc) : null;
@@ -1460,7 +1568,11 @@ document.addEventListener('click', ev => {
     else if (rg.dataset.regVolver) recuperarRegalo(rg.dataset.regVolver);
     return;
   }
-  const b = ev.target.closest('[data-pedir-b],[data-pedir-a],[data-pedir-ac],[data-art],[data-pedir-r],[data-publicar],[data-retirar],[data-cancelar-p]'); if (!b || b.disabled) return;
+  const b = ev.target.closest('[data-pedir-b],[data-pedir-a],[data-pedir-ac],[data-pedir-as],[data-pedir-bs],[data-art],[data-pedir-r],[data-publicar],[data-retirar],[data-cancelar-p]'); if (!b || b.disabled) return;
+  if (b.dataset.pedirAs) { const x = articulos.find(a => a.id === b.dataset.pedirAs), c = misSuper()[0];
+    if (x && c) pedir({ tipo: 'articulo', articulo: x.id, item: x.nombre, ico: x.ico || '📦', precio: 0, lista: x.precio, cupon: c.id, gratis: true }); return; }
+  if (b.dataset.pedirBs) { const x = BENEF[+b.dataset.pedirBs], c = misSuper()[0];
+    if (x && c) pedir({ tipo: 'beneficio', item: x.nombre, ico: x.ico, precio: 0, cupon: c.id, gratis: true }); return; }
   if (b.dataset.pedirAc) { const x = articulos.find(a => a.id === b.dataset.pedirAc), c = misCupones()[0];
     if (x && c) pedir({ tipo: 'articulo', articulo: x.id, item: x.nombre, ico: x.ico || '📦', precio: precioCupon(x.precio), lista: x.precio, cupon: c.id }); return; }
   if (b.dataset.pedirA) { const x = articulos.find(a => a.id === b.dataset.pedirA); if (x) pedir({ tipo: 'articulo', articulo: x.id, item: x.nombre, ico: x.ico || '📦', precio: x.precio }); return; }
@@ -1477,8 +1589,9 @@ document.addEventListener('click', ev => {
 
 /* ═════════ eventos ═════════ */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-a],[data-f],[data-comprar],[data-fav],[data-v],[data-ir],[data-p]'); if (!t) { if (e.target === $('velo')) $('velo').hidden = true; return; }
+  const t = e.target.closest('[data-a],[data-f],[data-comprar],[data-fav],[data-v],[data-ir],[data-p],[data-boutique]'); if (!t) { if (e.target === $('velo')) $('velo').hidden = true; return; }
   if (t.dataset.v) { vista = t.dataset.v; pintar(); return; }
+  if (t.dataset.boutique) { comprarBoutique(t.dataset.boutique); return; }
   if (t.dataset.f) { filtro = t.dataset.f; pintarFiltros(); pintarMercado(); return; }
   if (t.dataset.ir) { vista = 'mercado'; filtro = 'todos'; pintarFiltros(); pintar(); return; }
   if (t.dataset.comprar) { const o = ofertas.find(x => x.id === t.dataset.comprar); if (o && cuenta) abrirCompra(o); return; }
@@ -1518,6 +1631,6 @@ DF.listo().then(() => DF.alCambiarUsuario(() => cargar()))
   .catch(() => aviso('No se pudo conectar con el servicio de cuentas. Revisa tu conexión a internet.', 'err'));
 })();
 </script>
-<script src="adornos/adornos.js?v=20261110" defer></script>
+<script src="adornos/adornos.js?v=20261126" defer></script>
 </body>
 </html>

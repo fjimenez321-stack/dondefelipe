@@ -91,6 +91,13 @@ DF.leerProgreso('mi-clave').then(datos => { … });
 - Al comprar se crea un pedido `articulo` en `mercado_pedidos` con el pago retenido y el artículo descuenta una unidad en la misma escritura (`tienda_articulos`).
 - El profe lo entrega en persona y presiona «📦 Entregado» en Panel del profe → Solicitudes. Si rechaza, o el estudiante cancela antes, el pago vuelve y la unidad se repone.
 
+## Ajedrez Agustino (`juegos/ajedrez/ajedrez.html`)
+- Ajedrez para 2 en pixel art: en el mismo dispositivo (sin cuenta), contra la máquina (práctica) o en línea con un código de sala.
+- En línea se puede apostar Hipopesos o un gatito; lo apostado queda retenido en la sala y cada jugador cobra solo lo suyo al terminar.
+- Ranking de victorias en línea (`rankings/ajedrez`), visible en el podio de la portada.
+- Reloj opcional; en línea se descuenta con la hora del servidor y las reglas impiden regalarse tiempo.
+- Requiere publicar el `firestore.rules` actualizado (colección `ajedrez_salas`). Detalle en `juegos/ajedrez/LEEME.md`.
+
 ## Muro de mensajes (portada)
 - Desde nov. 2026 usa Firestore (`muro`) en vez de Apps Script: se actualiza en vivo (antes cada visitante consultaba el script cada 8 s).
 - Leer es público; para escribir hay que entrar con la cuenta. Un mensaje cada 10 s por persona (`muro_ritmo`), máx. 140 caracteres, sin enlaces, correos ni números largos, y la firma debe empezar con el nombre de pila de la cuenta. El profe ve una ✕ para borrar mensajes.
@@ -106,3 +113,17 @@ Para activarlo (una sola vez), en la consola de Firebase:
 
 Mientras no se active, quien elija el correo verá: «La entrada por correo todavía no está activada en Firebase».
 Las reglas no cambian: el enlace deja el correo verificado (`email_verified`), igual que Google.
+
+## Atención de apoderados (`agenda.html`)
+- Solo la ven el profe (administrador) y el **grupo moderador de la agenda**. Se entra desde el **Panel del profe** (tarjeta «Atención de apoderados»); los moderadores entran directo a `agenda.html`. `df.js` trae `esAgenda()` y oculta lo marcado con `data-solo-agenda` al resto.
+- El grupo se maneja en la misma página: **Profesores y equipo → Grupo moderador** (solo el profe agrega o quita). Es un grupo aparte del de moderación de Cine/Tutores (`moderadores`).
+- Pestañas: **Agenda** (línea de tiempo del día, estados con un clic, notas, WhatsApp), **Llegó un apoderado** (atender ahora o darle una hora libre), **Horarios de atención** (abrir bloques por días y rango horario; bloquear, liberar, eliminar) y **Profesores y equipo**.
+- Colecciones: `agenda_profesores`, `agenda_bloques`, `agenda_citas` y `agenda_moderadores`. Reservar un horario y cancelar una cita se hacen en una transacción, así dos personas no toman la misma hora.
+- Requiere publicar el `firestore.rules` actualizado.
+
+## Análisis de fichas (`herramientas/fichas.html`)
+- Herramienta genérica para trabajar fichas o casos en grupo, en tres fases: **Diagnóstico** (cada estudiante responde las preguntas de su ficha), **Intercambio** (revisa el diagnóstico de alguien de otro grupo con una lista de cotejo) y **Devolución** (lee su revisión y guarda una versión mejorada).
+- Enlace para estudiantes: `herramientas/fichas.html?a=consultorio&sala=7a` (una sala por curso). Con la cuenta del profe, la misma página abre el **panel**: fase de la clase, mostrar la orientación, cerrar envíos, proyectar, ver las respuestas con la pauta y descargar el CSV. `&alumno` muestra la vista de estudiante.
+- La primera actividad es `consultorio` (7° Básico, Unidad 3, Sesión 10). Para crear otra, copia el bloque de `ACTIVIDADES` al inicio del script y cambia fichas, preguntas, claves, pauta y lista de cotejo.
+- **Rúbrica y notas:** en el panel, la pestaña «📋 Rúbrica y notas» evalúa a cada estudiante con 1 a 4 puntos en 6 criterios (trabajo en clases, blanco y tipo de error, uso de evidencia, profundización, coevaluación y mejora). Muestra pistas de lo que hizo en la plataforma, calcula la nota con 60 % de exigencia, exporta CSV e imprime la rúbrica con los resultados. Los estudiantes ven la rúbrica desde el inicio (pestaña Ficha) y su propia evaluación solo cuando el profe presiona «Publicar notas».
+- Usa la Realtime Database: `fichas/salas/{actividad}/{sala}` (diagnósticos, revisiones y estado) y `fichas/notas/{actividad}/{sala}` (solo el profe; cada estudiante lee la suya cuando están publicadas). Requiere publicar el `database.rules.json` actualizado.

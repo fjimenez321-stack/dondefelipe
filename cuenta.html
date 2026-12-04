@@ -327,9 +327,9 @@ footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);color:v
   <footer>El Mundo de Felipe · Colegio San Agustín, Villa Alemana</footer>
 </div>
 
-<script src="gatitos/catalogo.js?v=20261111"></script>
+<script src="gatitos/catalogo.js?v=20261201"></script>
 <script src="gatitos/anim.js?v=20261111"></script>
-<script src="gatitos/mascota.js?v=20261030"></script>
+<script src="gatitos/mascota.js?v=20261201"></script>
 <script src="firebase/perfil-publico.js"></script>
 <script src="firebase/df.js?v=20261104e" data-sin-visita data-sin-aviso></script>
 <script src="firebase/premios.js?v=20261114"></script>
@@ -435,19 +435,20 @@ async function cargarMascota(u) {
     const { F, db } = await DF.listo();
     const [sm, sg, sc] = await Promise.all([F.getDoc(F.doc(db, 'mascotas', u.uid)), F.getDoc(F.doc(db, 'gatitos', u.uid)), F.getDoc(F.doc(db, 'config', 'mascotas')).catch(() => null)]);
     const ids = sg.exists() ? sg.data().ids || [] : [];
-    if (!sm.exists()) {
+    if (!sm.exists() || !sm.data().gatito) {
       box.innerHTML = `<h2><i class="fa-solid fa-paw"></i> Mi mascota</h2>
         <p class="muted" style="margin:0 0 12px">${ids.length ? 'Adopta uno de tus gatitos y cuídalo: comida, baños, juegos y veterinario. Si está bien cuidado, el poder mensual de Nietzsche, César, Gruñona, Miauricio, Ava o Calha vale ×2.' : 'Consigue un gatito en el Mercado y adóptalo como mascota.'}</p>
         <a class="btn p" href="${ids.length ? 'mascota.html' : 'gatitos.html'}">${ids.length ? '🐾 Adoptar mascota' : '🛒 Ir al Mercado'}</a>`;
       return;
     }
-    const m = sm.data(), M = window.MASCOTA, e = M.estado(m, DF.ahora ? DF.ahora() : Date.now(), sc && sc.exists() ? sc.data() : {}), an = M.animo(e);
+    const m = sm.data(), M = window.MASCOTA, cf = sc && sc.exists() ? sc.data() : {}, ah = DF.ahora ? DF.ahora() : Date.now(), e = M.estado(m, ah, cf), an = M.animo(e), vd = M.vidaDe(m, ah, cf);
     const g = (window.GATITOS || []).find(x => x.id === m.gatito) || { id: m.gatito, nombre: m.gatito };
     const col = v => v >= 70 ? 'var(--pos)' : v >= 35 ? 'var(--brass)' : 'var(--neg)';
     box.innerHTML = `<h2><i class="fa-solid fa-paw"></i> ${esc(g.nombre)}</h2>
       <div class="mz"><div class="esc ${an.clase}"><span class="cara">${an.cara}</span><img src="gatitos/img/${esc(g.id)}.webp" alt="${esc(g.nombre)}"></div>
         <div class="bs">${M.estados.map(([k, emo]) => `<div><span>${emo}</span><i><b style="width:${e[k]}%;background:${col(e[k])}"></b></i><span>${Math.floor(e[k])}</span></div>`).join('')}</div></div>
-      <p class="muted" style="margin:10px 0">${esc(an.txt)}${M.feliz(e) && g.mensual ? ' <b style="color:var(--acid)">×2 en sus décimas del mes.</b>' : ''}</p>
+      <p class="muted" style="margin:10px 0">${vd.fase === 'partio' ? '🌈 Terminó su vida: entra a cuidarla para despedirla.' : esc(an.txt)}${vd.fase !== 'partio' && M.feliz(e) && g.mensual ? ` <b style="color:var(--acid)">×${vd.fase === 'flor' ? 3 : 2} en sus décimas del mes.</b>` : ''}
+        <br><small>${vd.fase === 'flor' ? '🌸 Floración' : vd.fase === 'germina' ? '🌱 Germinando' : '🐱'} · ${Math.floor(vd.edad)} de ${Math.round(vd.vida)} días de vida</small></p>
       <a class="btn p" href="mascota.html">🍗 Cuidar a ${esc(g.nombre)}</a>`;
   } catch (e) { box.innerHTML = `<h2><i class="fa-solid fa-paw"></i> Mi mascota</h2><div class="vacio">No se pudo cargar: ${esc(e.message)}</div>`; }
 }
@@ -783,6 +784,6 @@ $('btnBorrar').onclick = () => {
     .finally(() => { $('btnBorrar').disabled = false; });
 };
 </script>
-<script src="adornos/adornos.js?v=20261110" defer></script>
+<script src="adornos/adornos.js?v=20261126" defer></script>
 </body>
 </html>

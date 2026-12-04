@@ -110,6 +110,29 @@ h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;
   .cuerpo{padding:1.1rem 1rem}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+/* clásicas de ciencia (recomienda el profe) */
+.clasicas{margin:18px 0 6px}
+.clasicas h3{font:900 1.25rem/1 var(--ff-display);text-transform:uppercase;letter-spacing:.3px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.clasicas h3 small{font:600 .78rem var(--ff-body);text-transform:none;letter-spacing:0;color:var(--mute)}
+.cl-fila{display:grid;grid-auto-flow:column;grid-auto-columns:min(300px,82%);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 2px 14px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.cl{scroll-snap-align:start;background:linear-gradient(160deg,color-mix(in srgb,var(--nc) 16%,var(--slab)),var(--slab) 65%);border:1px solid var(--line-2);border-top:3px solid var(--nc);border-radius:var(--r-md);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.cl h4{font:800 1.2rem/1.1 var(--ff-display);text-transform:uppercase;letter-spacing:.3px}
+.cl .meta{font-size:.74rem;color:var(--mute)}
+.cl .tema{align-self:flex-start;font-size:.72rem;font-weight:800;color:var(--nc);background:color-mix(in srgb,var(--nc) 14%,transparent);border-radius:999px;padding:2px 10px}
+.cl p{font-size:.88rem;line-height:1.5;flex:1}
+.cl .clase{font-size:.74rem;color:var(--mute);border-top:1px dashed var(--line-2);padding-top:7px}
+.cl .clase b{color:var(--bone)}
+.cl .etis{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cl .edad{font-size:.68rem;font-weight:800;color:var(--mute);border:1px solid var(--line-2);border-radius:999px;padding:1px 8px}
+.cl .edad.m16{font-size:.78rem;color:#fff;background:#c81e2e;border-color:#ff5a68;padding:2px 10px;letter-spacing:.5px}
+.cl.m16{border-color:rgba(255,43,61,.55)}
+.cl .aviso16{font-size:.78rem;line-height:1.35;color:#ffd0d4;background:rgba(200,30,46,.18);border:1px solid rgba(255,90,104,.5);border-radius:8px;padding:7px 9px}
+.cl .aviso16 b{color:#fff}
+.nota16{font-size:.8rem;color:#ffd0d4;background:rgba(200,30,46,.14);border:1px solid rgba(255,90,104,.45);border-radius:8px;padding:8px 11px;margin:6px 0 10px}
+.cl-flechas{margin-left:auto;display:none;gap:6px}
+.cl-flechas button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line-2);background:var(--slab);color:var(--bone);font-weight:900;cursor:pointer}
+.cl-flechas button:hover{border-color:var(--acid);color:var(--acid)}
+@media (hover:hover){.cl-flechas{display:flex}}
 /* recomendaciones */
 .recos{margin-top:46px;padding-top:26px;border-top:1px solid var(--line);scroll-margin-top:80px}
 .recos-t{font:900 clamp(1.8rem,5vw,2.6rem)/1 var(--ff-display);text-transform:uppercase;letter-spacing:-.3px}
@@ -188,7 +211,7 @@ h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;
   <header class="cab">
     <h1>Cine</h1>
     <div class="sub">Foro de películas · películas del curso</div>
-    <p class="intro">Aquí se recomiendan y se conversan películas. Se escribe con respeto: se ve tu nombre y la inicial de tu apellido.</p>
+    <p class="intro">Aquí se recomiendan y se conversan películas (y series de anime con ciencia). Se escribe con respeto: se ve tu nombre y la inicial de tu apellido.</p>
   </header>
   <section class="mod" id="modpanel" hidden aria-label="Moderación"></section>
   <div class="vistas" id="vistas" role="tablist" aria-label="Secciones del cine">
@@ -200,6 +223,8 @@ h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;
     <div id="foroInicio">
       <h2 class="recos-t" id="recos-t">🍿 Foro de películas</h2>
       <p class="intro" style="margin-top:6px">Abre un tema con una película que valga la pena: título, una foto (el afiche o una escena) y <b>por qué hay que verla</b>, sin contar el final. Los demás comentan y la evalúan de 0 a 10 en <b>fotografía, guion, sonido y actores</b>. Cada persona puede abrir hasta 3 temas.</p>
+      <div class="clasicas" id="clasicas" aria-labelledby="cl-t"></div>
+      <div class="clasicas" id="animes" aria-labelledby="an-t"></div>
       <div id="recoForm"></div>
       <div class="recos-orden" id="recoOrden"></div>
       <div class="recos-grid" id="recoLista"></div>
@@ -230,6 +255,112 @@ var PELIS=[
    sin:'En un pueblo tranquilo, un asesino llama por teléfono a sus víctimas y las obliga a responder preguntas de películas de terror. Un grupo de adolescentes descubre que conocer las "reglas" del género no basta para sobrevivir.',
    preg:'¿Por qué da miedo una película cuando ya conocemos las reglas del género? ¿Qué da más susto: lo que se ve o lo que se imagina? Cuéntanos una escena y por qué funcionó (o no).'}
 ];
+
+/* ═════════ Clásicas de ciencia (las recomienda el profe; reseñas sin spoilers) ═════════ */
+var CLASICAS=[
+  {t:'Gattaca',a:1997,d:'Andrew Niccol',c:'#1fdd6c',tema:'Genética',
+   r:'En un futuro donde el ADN decide tu trabajo y tu destino, un joven concebido «al natural» se hace pasar por alguien genéticamente perfecto para cumplir su sueño de viajar al espacio. Elegante, inquietante y más vigente que nunca.',
+   cl:'Herencia y ADN · bioética'},
+  {t:'Interestelar',a:2014,d:'Christopher Nolan',c:'#a78bfa',tema:'Relatividad',
+   r:'Con la Tierra agonizando, un grupo de astronautas cruza un agujero de gusano buscando un nuevo hogar. El físico Kip Thorne asesoró la película: el tiempo que se estira cerca de un agujero negro está bien pensado.',
+   cl:'Gravedad, tiempo y espacio'},
+  {t:'Contacto',a:1997,d:'Robert Zemeckis',c:'#34d399',tema:'Método científico',
+   r:'Una radioastrónoma capta una señal que parece venir de otra civilización. Basada en la novela de Carl Sagan, es una gran película sobre evidencia, duda y qué significa «probar» algo.',
+   cl:'Ondas de radio · naturaleza de la ciencia'},
+  {t:'Apolo 13',a:1995,d:'Ron Howard',c:'#ffd60a',tema:'Ingeniería',
+   r:'Una explosión deja a tres astronautas lejos de casa con poco oxígeno y energía. Basada en hechos reales: la tensión viene de resolver problemas con lo que hay a mano, y de los números.',
+   cl:'Energía, presión y gases'},
+  {t:'Misión rescate',a:2015,d:'Ridley Scott',c:'#ff7a45',tema:'Química y botánica',
+   r:'Un astronauta queda solo en Marte y tiene que fabricar agua, cultivar papas y calcular cada caloría para sobrevivir. Divertida y llena de ciencia aplicada con humor.',
+   cl:'Fotosíntesis, reacciones químicas'},
+  {t:'Talentos ocultos',a:2016,d:'Theodore Melfi',c:'#e9b949',tema:'Matemática',
+   r:'La historia real de Katherine Johnson, Dorothy Vaughan y Mary Jackson, matemáticas afroamericanas clave en la carrera espacial de la NASA, que además tuvieron que enfrentar el racismo y el machismo.',
+   cl:'Movimiento y trayectorias · ciencia y sociedad'},
+  {t:'Cielo de octubre',a:1999,d:'Joe Johnston',c:'#ff2b3d',tema:'Cohetería',
+   r:'En un pueblo minero, un adolescente ve pasar el Sputnik y decide construir cohetes con sus amigos. Prueba, falla, corrige y vuelve a probar: el método científico con corazón.',
+   cl:'Fuerzas y movimiento'},
+  {t:'Parque Jurásico',a:1993,d:'Steven Spielberg',c:'#1fdd6c',tema:'ADN y clonación',
+   r:'Un millonario revive dinosaurios a partir de ADN fosilizado. Un clásico de aventura que plantea la gran pregunta: que la ciencia pueda hacer algo, ¿significa que deba hacerlo?',
+   cl:'Biotecnología · evolución'},
+  {t:'Contagio',a:2011,d:'Steven Soderbergh',c:'#34d399',tema:'Epidemiología',
+   r:'Un virus nuevo se expande por el mundo en días y los científicos corren contra el reloj. Vista después de 2020, sorprende lo realista que es: cómo se rastrea un brote y cómo se hace una vacuna.',
+   cl:'Microorganismos · salud pública'},
+  {t:'2001: Odisea del espacio',a:1968,d:'Stanley Kubrick',c:'#a78bfa',tema:'Evolución e IA',
+   r:'De los primeros homínidos a una nave con una computadora que piensa. Lenta, hipnótica y distinta a todo: pide paciencia, y a cambio deja preguntas sobre evolución, tecnología e inteligencia artificial.',
+   cl:'Evolución humana · el universo'},
+  {t:'El código Enigma',a:2014,d:'Morten Tyldum',c:'#ffd60a',tema:'Computación',
+   r:'Alan Turing y su equipo intentan descifrar la máquina Enigma durante la Segunda Guerra Mundial. El origen de los computadores, contado como un thriller.',
+   cl:'Pensamiento lógico · ciencia y sociedad'},
+  {t:'El niño que domó el viento',a:2019,d:'Chiwetel Ejiofor',c:'#ff7a45',tema:'Energía',
+   r:'Historia real de William Kamkwamba, un adolescente de Malawi que, con libros de biblioteca y chatarra, construye un aerogenerador para salvar las cosechas de su pueblo durante una sequía.',
+   cl:'Energía eólica y electricidad'},
+  {t:'Radioactive',a:2019,d:'Marjane Satrapi',c:'#ff2b3d',tema:'Radiactividad',
+   r:'La vida de Marie Curie, la primera persona en ganar dos premios Nobel, y cómo su descubrimiento cambió la medicina y también trajo consecuencias que ella no imaginó.',
+   cl:'El átomo · ciencias de la salud'}
+];
+/* ═════════ Series de anime con ciencia (recomienda el profe; sin spoilers) ═════════
+   d = estudio · ed = edad recomendada (según la clasificación de las plataformas) */
+var ANIMES=[
+  {t:'Fool Night',a:2026,d:'Sunrise y SHAFT · Netflix',c:'#7be39a',tema:'Botánica y ecología',ed:'+16',av:'Es terror ecológico, con violencia, muerte y una investigación de asesinatos.',
+   r:'Hace cien años que la luz del sol no llega a la Tierra y el oxígeno se acaba. Para sobrevivir, la sociedad paga a personas pobres para que se sometan a la «transfloración»: se convierten lentamente en plantas. Oscura, inquietante y muy bella. (De aquí salió la floración de los gatitos del Mercado.)',
+   cl:'Fotosíntesis y oxígeno · bioética'},
+  {t:'Dr. Stone',a:2019,d:'TMS Entertainment',c:'#1fdd6c',tema:'Química e ingeniería',ed:'+13',
+   r:'Un rayo misterioso petrifica a toda la humanidad. Miles de años después despierta Senku, un genio de la ciencia, decidido a reconstruir la civilización desde cero: jabón, vidrio, electricidad, antibióticos… Cada invento está explicado paso a paso.',
+   cl:'Reacciones químicas · historia de la tecnología'},
+  {t:'Cells at Work! (Hataraku Saibō)',a:2018,d:'David Production',c:'#ff2b3d',tema:'Cuerpo humano',ed:'Todo público',
+   r:'Dentro del cuerpo, los glóbulos rojos reparten oxígeno, los glóbulos blancos persiguen bacterias y las plaquetas tapan heridas. Una comedia que enseña de verdad cómo funcionan el sistema inmune, la sangre y las alergias.',
+   cl:'Células y sistema inmune · salud'},
+  {t:'Orb: Sobre los movimientos de la Tierra',a:2024,d:'Madhouse',c:'#a78bfa',tema:'Astronomía',ed:'+16',av:'Muestra torturas y ejecuciones de la Inquisición.',
+   r:'Europa, siglo XV: defender que la Tierra gira alrededor del Sol se castiga con la muerte. Varias generaciones de personas arriesgan la vida por observar, calcular y pasar la idea a otros. Una serie intensa sobre qué significa buscar la verdad.',
+   cl:'Modelos del sistema solar · naturaleza de la ciencia'},
+  {t:'Planetes',a:2003,d:'Sunrise',c:'#22a7ff',tema:'Física espacial',ed:'+13',
+   r:'En 2075, Hachimaki trabaja recogiendo basura espacial en órbita: un tornillo suelto puede destruir una nave. Ciencia muy realista (órbitas, gravedad cero, radiación) y una historia sobre los sueños y el trabajo.',
+   cl:'Órbitas y gravitación'},
+  {t:'Space Brothers (Uchū Kyōdai)',a:2012,d:'A-1 Pictures',c:'#ffd60a',tema:'Astronáutica',ed:'Todo público',
+   r:'De niños, dos hermanos prometieron ir al espacio. El menor ya es astronauta; el mayor, a los 32 años, decide intentarlo. Muestra con detalle cómo se selecciona y entrena a un astronauta. Inspiradora y divertida.',
+   cl:'Exploración espacial · trabajo en equipo'},
+  {t:'Moyashimon',a:2007,d:'Shirogumi',c:'#34d399',tema:'Microbiología',ed:'+13',
+   r:'Sawaki puede ver y escuchar a los microorganismos a simple vista. En una universidad de agronomía descubre el mundo de las bacterias, los hongos y la fermentación del queso, el yogur y el pan.',
+   cl:'Microorganismos y fermentación'},
+  {t:'Silver Spoon (Gin no Saji)',a:2013,d:'A-1 Pictures',c:'#e9b949',tema:'Agricultura',ed:'Todo público',
+   r:'Un estudiante de ciudad entra a un liceo agrícola en Hokkaido y tiene que criar animales, cultivar y entender de dónde viene lo que comemos. Honesta, graciosa y con preguntas difíciles sobre los alimentos.',
+   cl:'Ecosistemas y producción de alimentos'},
+  {t:'Science Fell in Love, So I Tried to Prove It',a:2020,d:'Zero-G',c:'#ff7a45',tema:'Método científico',ed:'+13',
+   r:'Dos investigadores universitarios creen que se gustan, pero no lo aceptan sin pruebas: diseñan experimentos, toman datos y hacen estadística para demostrarlo. Una comedia romántica que enseña a formular hipótesis.',
+   cl:'Hipótesis, variables y estadística'},
+  {t:'Mushishi',a:2005,d:'Artland',c:'#8bd6a0',tema:'Ecología',ed:'+13',
+   r:'Ginko viaja por un Japón antiguo estudiando a los «mushi», formas de vida primitivas que conviven con los humanos. Serena y contemplativa: cada capítulo es como el cuaderno de campo de un naturalista.',
+   cl:'Relaciones entre seres vivos · observación'},
+  {t:'Steins;Gate',a:2011,d:'White Fox',c:'#b26bff',tema:'Física y tiempo',ed:'+13',
+   r:'Un autoproclamado científico loco y sus amigos inventan por accidente un microondas que envía mensajes al pasado. Empieza como comedia y se vuelve un thriller sobre causas, consecuencias y la teoría del caos.',
+   cl:'Causalidad · ciencia y ética'},
+  {t:'Pluto',a:2023,d:'Studio M2 · Netflix',c:'#9aa3b2',tema:'Robótica e IA',ed:'+16',av:'Es un policial con asesinatos, violencia y temas de guerra.',
+   r:'En un mundo donde robots y humanos conviven, alguien está asesinando a los robots más avanzados. Un detective robot investiga y se pregunta qué hace humana a una mente. Basada en el manga de Naoki Urasawa.',
+   cl:'Inteligencia artificial · ética'}
+];
+// Una fila deslizable de recomendaciones (clásicas de ciencia o series de anime).
+function pintarFila(id,idT,titulo,lista,nota){
+  var el=document.getElementById(id); if(!el) return;
+  el.innerHTML='<h3 id="'+idT+'">'+titulo+' <small>recomienda el profe · desliza para ver más</small>'+
+    '<span class="cl-flechas"><button type="button" data-d="-1" aria-label="Anteriores">‹</button><button type="button" data-d="1" aria-label="Siguientes">›</button></span></h3>'+
+    (nota||'')+
+    '<div class="cl-fila" role="list">'+lista.map(function(x){
+      var m16=x.ed==='+16';
+      return '<article class="cl'+(m16?' m16':'')+'" role="listitem" style="--nc:'+x.c+'"><h4>'+esc(x.t)+'</h4>'+
+        '<div class="meta">'+x.a+' · '+esc(x.d)+'</div><div class="etis">'+(m16?'<span class="edad m16">🔞 SOLO +16</span>':'')+'<span class="tema">'+esc(x.tema)+'</span>'+(x.ed&&!m16?'<span class="edad">'+esc(x.ed)+'</span>':'')+'</div>'+
+        (m16?'<div class="aviso16">⚠️ <b>Solo para mayores de 16 años.</b> '+esc(x.av||'Tiene escenas fuertes.')+' Si tienes menos de 16, no la veas sin permiso de tu familia.</div>':'')+
+        '<p>'+esc(x.r)+'</p><div class="clase">Para la clase: <b>'+esc(x.cl)+'</b></div></article>';
+    }).join('')+'</div>';
+  var fila=el.querySelector('.cl-fila');
+  el.querySelectorAll('.cl-flechas button').forEach(function(b){
+    b.addEventListener('click',function(){fila.scrollBy({left:+b.dataset.d*fila.clientWidth*.9,behavior:'smooth'})});
+  });
+}
+function pintarClasicas(){
+  pintarFila('clasicas','cl-t','🔬 Clásicas de ciencia',CLASICAS);
+  pintarFila('animes','an-t','🎌 Series de anime con ciencia',ANIMES,
+    '<p class="nota16">🔞 <b>Ojo con la edad:</b> Fool Night, Orb y Pluto son <b>solo para mayores de 16 años</b> (3° y 4° Medio). Las demás están marcadas como «Todo público» o «+13».</p>');
+}
 
 /* ═════════ utilidades ═════════ */
 function $(id){return document.getElementById(id)}
@@ -483,7 +614,7 @@ function cargarRecos(){
 }
 function msF(t){return t&&t.toMillis?t.toMillis():Date.now()}
 function claveTitulo(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim()}
-function fotoOk(f){return typeof f==='string'&&/^data:image\/(webp|jpeg|png);base64,/.test(f)}
+function fotoOk(f){return typeof f==='string'&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/]+=*$/.test(f)}
 // Achica la foto en el navegador (máx. 900 px, WebP/JPEG) para guardarla junto al tema.
 function comprimir(file){
   return new Promise(function(ok,no){
@@ -615,7 +746,7 @@ document.addEventListener('input',function(ev){
   if(p){cursoAct=p.curso;abiertos[p.id]=true;vista='curso'}
   else if(h==='curso')vista='curso';
   else if(h.indexOf('r-')===0){vista='foro';temaAct=h.slice(2)}})();
-pintaTabs();pintaLista();pintaYo();pintaRecos();pintaDetalle();
+pintarClasicas();pintaTabs();pintaLista();pintaYo();pintaRecos();pintaDetalle();
 if(window.DF){
   dfListo().then(function(){
     DFok=true;
@@ -635,6 +766,6 @@ if(window.DF){
 }
 })();
 </script>
-<script src="adornos/adornos.js?v=20261110" defer></script>
+<script src="adornos/adornos.js?v=20261126" defer></script>
 </body>
 </html>
