@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torneo Mario Kart 64 · Colegio San Agustín 2026</title>
+<meta name="theme-color" content="#0B0D12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,700;1,800;1,900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ═══ MARIO KART 64 · asfalto, semáforo y bandera a cuadros ═══ */
+  :root{
+    --void:#0B0D12; --slab:#151922; --slab-2:#1E2330; --asfalto:#2A2F3B;
+    --rojo:#FF3B30; --amarillo:#FFD60A; --verde:#30D158; --azul:#3D8BFF;
+    --dama:#FF6FB1; --varon:#4FB7FF;
+    --bone:#F4F5F8; --mute:#A3A9B8; --line:rgba(255,255,255,.12); --line-2:rgba(255,214,10,.35);
+    --ff-display:'Barlow Condensed','Impact',sans-serif;
+    --ff-body:'Space Grotesk',-apple-system,'Segoe UI',sans-serif;
+    --r-sm:8px; --r-md:14px; --ease:cubic-bezier(.16,1,.3,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{min-height:100vh;font-family:var(--ff-body);color:var(--bone);background:var(--void);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+  .fondo{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(ellipse 55% 40% at 90% 0%,rgba(255,59,48,.28),transparent 65%),
+      radial-gradient(ellipse 50% 35% at 0% 40%,rgba(61,139,255,.22),transparent 60%),
+      radial-gradient(ellipse 70% 40% at 50% 110%,rgba(255,214,10,.10),transparent 65%)}
+  .pista{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.07;
+    background:repeating-linear-gradient(90deg,transparent 0 46%,#fff 46% 54%,transparent 54% 100%) 50% 0/100% 90px;
+    animation:avanza 1.2s linear infinite}
+  @keyframes avanza{to{background-position:50% 90px}}
+  .cuadros{position:relative;z-index:5;height:14px;
+    background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/14px 14px}
+
+  .wrap{position:relative;z-index:5;max-width:1180px;margin:0 auto;padding:2.4rem 1.4rem 4rem}
+
+  /* ── Cabecera ── */
+  header{position:relative;padding-bottom:1.6rem;margin-bottom:2rem;border-bottom:2px solid var(--line)}
+  .volver{display:inline-flex;gap:6px;align-items:center;color:var(--mute);text-decoration:none;font-size:.82rem;margin-bottom:1rem}
+  .volver:hover{color:var(--amarillo)}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.74rem;color:var(--void);background:var(--amarillo);
+    letter-spacing:2.4px;text-transform:uppercase;font-weight:700;padding:.35rem .8rem;border-radius:4px;transform:skewX(-12deg)}
+  h1{font-family:var(--ff-display);font-style:italic;font-size:clamp(3.2rem,11vw,6.2rem);line-height:.86;letter-spacing:-1px;
+    text-transform:uppercase;font-weight:900;margin-top:.7rem;
+    text-shadow:-6px 0 0 rgba(255,59,48,.55),-12px 0 0 rgba(61,139,255,.3)}
+  .fase{display:block;font-size:.4em;color:var(--amarillo);text-shadow:none;letter-spacing:1px;margin-top:.3rem}
+  .subt{font-size:1rem;color:var(--mute);margin-top:.9rem;max-width:580px;line-height:1.5}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:1rem}
+  .chip{font-size:.78rem;padding:.35rem .7rem;border-radius:999px;border:1px solid var(--line);background:var(--slab);color:var(--bone)}
+  .chip b{color:var(--amarillo);font-weight:700}
+
+  /* semáforo + kart propio (sin personajes) */
+  .salida{position:absolute;right:0;top:2.4rem;width:min(34%,340px);pointer-events:none}
+  .semaforo{display:flex;gap:10px;justify-content:center;background:#05060a;border:3px solid #333a48;border-radius:14px;padding:10px 14px;width:fit-content;margin:0 auto}
+  .semaforo i{width:26px;height:26px;border-radius:50%;background:#2a2e38;animation:luz 3.6s infinite}
+  .semaforo i:nth-child(1){--c:var(--rojo);animation-delay:0s}
+  .semaforo i:nth-child(2){--c:var(--rojo);animation-delay:.6s}
+  .semaforo i:nth-child(3){--c:var(--rojo);animation-delay:1.2s}
+  .semaforo i:nth-child(4){animation-name:verde}
+  @keyframes luz{0%,5%{background:#2a2e38;box-shadow:none}8%,50%{background:var(--c);box-shadow:0 0 16px var(--c)}55%,100%{background:#2a2e38;box-shadow:none}}
+  @keyframes verde{0%,50%{background:#2a2e38;box-shadow:none}52%,85%{background:var(--verde);box-shadow:0 0 20px var(--verde)}90%,100%{background:#2a2e38}}
+  .carril{position:relative;height:70px;margin-top:16px;border-radius:10px;background:var(--asfalto);overflow:hidden;
+    border-top:3px dashed rgba(255,255,255,.35);border-bottom:3px dashed rgba(255,255,255,.35)}
+  .kart{position:absolute;bottom:12px;left:-70px;width:58px;height:22px;animation:corre 3.6s cubic-bezier(.5,0,.2,1) infinite}
+  .kart.k2{bottom:34px;animation-delay:.15s;filter:hue-rotate(200deg)}
+  .kart::before{content:'';position:absolute;inset:4px 4px 6px 6px;background:var(--rojo);border-radius:8px 14px 4px 4px;box-shadow:inset -10px 0 0 rgba(0,0,0,.18)}
+  .kart::after{content:'';position:absolute;left:4px;right:6px;bottom:0;height:10px;
+    background:radial-gradient(circle at 8px 5px,#111 4.5px,transparent 5px),radial-gradient(circle at calc(100% - 8px) 5px,#111 4.5px,transparent 5px)}
+  @keyframes corre{0%,52%{left:-70px}100%{left:110%}}
+
+  .estado{display:flex;align-items:center;gap:12px;margin-top:1.4rem;max-width:720px;
+    background:linear-gradient(90deg,rgba(255,59,48,.22),var(--slab) 45%);border:1px solid var(--line);border-radius:var(--r-sm);padding:.9rem 1.2rem}
+  .estado .dot{width:10px;height:10px;border-radius:50%;background:var(--verde);flex-shrink:0;box-shadow:0 0 12px var(--verde);animation:pulso 1.4s infinite}
+  @keyframes pulso{50%{opacity:.35}}
+  .estado .txt{font-size:.9rem;line-height:1.5}
+  .estado .txt b{color:var(--amarillo)}
+
+  /* ── Secciones ── */
+  section{margin-top:2.6rem}
+  h2{font-family:var(--ff-display);font-style:italic;font-weight:900;text-transform:uppercase;font-size:clamp(1.7rem,5vw,2.4rem);letter-spacing:.5px;
+    display:flex;align-items:center;gap:12px}
+  h2::before{content:'';width:22px;height:22px;flex-shrink:0;border-radius:4px;
+    background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/11px 11px}
+  .nota{color:var(--mute);font-size:.88rem;margin-top:.35rem;line-height:1.5}
+
+  /* Pilotos por curso */
+  .cursos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:1rem}
+  .curso-card{background:var(--slab);border:1px solid var(--line);border-radius:var(--r-md);padding:.85rem 1rem}
+  .curso-card h3{font-family:var(--ff-display);font-style:italic;font-weight:800;font-size:1.25rem;text-transform:uppercase;color:var(--amarillo)}
+  .piloto{display:flex;align-items:center;gap:8px;margin-top:.45rem;font-size:.92rem}
+  .g{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:.75rem;font-weight:700;flex-shrink:0;color:#0B0D12}
+  .g.V{background:var(--varon)} .g.D{background:var(--dama)}
+  .vacio{color:var(--mute);font-style:italic;font-size:.85rem}
+
+  /* Tablas de ronda */
+  .rondas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:1rem}
+  .ronda{background:var(--slab);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+  .ronda.final{border:2px solid var(--amarillo);box-shadow:0 0 40px rgba(255,214,10,.18)}
+  .ronda-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:.75rem 1rem;background:var(--slab-2);border-bottom:1px solid var(--line)}
+  .ronda-head b{font-family:var(--ff-display);font-style:italic;font-weight:900;font-size:1.35rem;text-transform:uppercase}
+  .ronda-head span{font-size:.74rem;color:var(--mute);text-align:right}
+  .ronda.final .ronda-head{background:linear-gradient(90deg,rgba(255,214,10,.25),var(--slab-2))}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th{font-size:.66rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);font-weight:600;padding:.5rem .35rem;text-align:center}
+  th:nth-child(2){text-align:left}
+  td{padding:.55rem .35rem;border-top:1px solid var(--line);text-align:center;vertical-align:middle}
+  td.p{text-align:left}
+  td.pos{font-family:var(--ff-display);font-weight:900;font-style:italic;font-size:1.15rem;width:30px;color:var(--mute)}
+  td.pts{font-family:var(--ff-display);font-weight:900;font-size:1.2rem;color:var(--amarillo);width:42px}
+  td.c{width:32px;color:var(--mute)}
+  td.c.l1{color:var(--amarillo);font-weight:700}
+  .pn{display:flex;align-items:center;gap:7px;min-width:0}
+  .pn .t{display:flex;flex-direction:column;min-width:0}
+  .pn .t b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pn .t small{font-size:.72rem;color:var(--mute)}
+  tr.clasifica td.pos{color:var(--verde)}
+  tr.clasifica{background:rgba(48,209,88,.06)}
+  tr.campeon{background:rgba(255,214,10,.10)}
+  tr.campeon td.pos{color:var(--amarillo)}
+  .pistas{padding:.6rem 1rem .8rem;font-size:.75rem;color:var(--mute);border-top:1px solid var(--line);line-height:1.6}
+  .pistas b{color:var(--bone);font-weight:600}
+
+  /* Copa por curso */
+  .copa{margin-top:1rem;display:flex;flex-direction:column;gap:6px;max-width:760px}
+  .barra{display:grid;grid-template-columns:28px 110px 1fr 48px;align-items:center;gap:10px;background:var(--slab);border:1px solid var(--line);border-radius:var(--r-sm);padding:.5rem .8rem}
+  .barra .n{font-family:var(--ff-display);font-style:italic;font-weight:900;font-size:1.15rem;color:var(--mute)}
+  .barra:first-child .n{color:var(--amarillo)}
+  .barra .nom{font-weight:600;font-size:.9rem}
+  .barra .bg{height:10px;border-radius:6px;background:var(--asfalto);overflow:hidden}
+  .barra .bg i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--rojo),var(--amarillo));transition:width .8s var(--ease)}
+  .barra .v{font-family:var(--ff-display);font-weight:900;font-size:1.15rem;text-align:right;color:var(--amarillo)}
+
+  /* Bases */
+  .bases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:1rem}
+  .base{background:var(--slab);border:1px solid var(--line);border-radius:var(--r-md);padding:1rem 1.1rem}
+  .base h3{font-family:var(--ff-display);font-style:italic;font-weight:800;text-transform:uppercase;font-size:1.15rem;color:var(--amarillo);margin-bottom:.4rem}
+  .base ul{list-style:none;display:flex;flex-direction:column;gap:.4rem}
+  .base li{font-size:.88rem;line-height:1.45;color:var(--bone);padding-left:16px;position:relative}
+  .base li::before{content:'';position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:2px;background:var(--rojo)}
+  .base li span{color:var(--mute)}
+
+  footer{margin-top:2.8rem;text-align:center;font-family:var(--ff-display);font-style:italic;font-weight:700;font-size:.95rem;color:var(--mute);letter-spacing:1.4px;text-transform:uppercase}
+
+  @media (max-width:760px){
+    header{display:flex;flex-direction:column;align-items:flex-start}
+    .salida{position:relative;top:0;order:-1;width:100%;max-width:320px;margin:0 auto 1.2rem}
+    .barra{grid-template-columns:24px 86px 1fr 40px}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+  <div class="fondo"></div>
+  <div class="pista" aria-hidden="true"></div>
+  <div class="cuadros"></div>
+
+  <div class="wrap">
+    <header>
+      <div class="salida" aria-hidden="true">
+        <div class="semaforo"><i></i><i></i><i></i><i></i></div>
+        <div class="carril"><div class="kart"></div><div class="kart k2"></div></div>
+      </div>
+      <a class="volver" href="index.html">← El Mundo de Felipe</a><br>
+      <div class="eyebrow">Colegio San Agustín 2026</div>
+      <h1>Mario Kart 64<span class="fase">Torneo mixto por curso</span></h1>
+      <p class="subt">Dos pilotos por curso, un varón y una dama. 8 cursos, 16 pilotos, 4 grupos y una sola copa en la Nintendo 64.</p>
+      <div class="chips" id="chips"></div>
+      <div class="estado"><span class="dot"></span><span class="txt" id="estado"></span></div>
+    </header>
+
+    <section>
+      <h2>Pilotos por curso</h2>
+      <p class="nota">Cada curso inscribe a su dupla con su profesor/a jefe.</p>
+      <div class="cursos" id="cursos"></div>
+    </section>
+
+    <section>
+      <h2>Fase de grupos</h2>
+      <p class="nota">4 carreras por grupo en modo VS de 4 jugadores. Clasifican los <b style="color:var(--verde)">dos primeros</b> de cada grupo.</p>
+      <div class="rondas" id="grupos"></div>
+    </section>
+
+    <section>
+      <h2>Semifinales</h2>
+      <p class="nota">Se cruzan los grupos. Los dos primeros de cada semifinal pasan a la final.</p>
+      <div class="rondas" id="semis"></div>
+    </section>
+
+    <section>
+      <h2>Gran final</h2>
+      <p class="nota">Cuatro pilotos, cuatro carreras. El que suma más puntos se lleva la copa.</p>
+      <div class="rondas" id="final"></div>
+    </section>
+
+    <section>
+      <h2>Copa por curso</h2>
+      <p class="nota">Suma de los puntos de los dos pilotos de cada curso en la fase de grupos. Si hay empate, desempatan los puntos de semifinal y final.</p>
+      <div class="copa" id="copa"></div>
+    </section>
+
+    <section>
+      <h2>Bases del torneo</h2>
+      <div class="bases" id="bases"></div>
+    </section>
+
+    <footer>El Mundo de Felipe · Torneo Mario Kart 64 · 2026</footer>
+  </div>
+
+<script src="mariokart-datos.js"></script>
+<script>
+(function () {
+  const M = window.MARIOKART;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const G = { V: '♂', D: '♀' };
+
+  function piloto(id, placeholder) {
+    if (!id) return `<div class="pn"><span class="g" style="background:var(--asfalto);color:var(--mute)">?</span><span class="t"><b class="vacio">${esc(placeholder || 'Por definir')}</b></span></div>`;
+    const g = M.genero(id), n = M.nombre(id);
+    return `<div class="pn"><span class="g ${g}" title="${g === 'D' ? 'Dama' : 'Varón'}">${G[g]}</span>
+      <span class="t"><b${n ? '' : ' class="vacio"'}>${esc(n || 'Por inscribir')}</b><small>${esc(M.CURSOS[M.curso(id)])}</small></span></div>`;
+  }
+
+  // Tabla de una ronda. etiquetas[i] = texto para cupos aún vacíos.
+  function ronda({ titulo, sub, pilotos, carreras, pistas, cuantosClasifican, esFinal, etiquetas }) {
+    const listos = pilotos.every(Boolean);
+    const filas = listos ? M.tabla(pilotos, carreras) : pilotos.map((id, i) => ({ id, pts: 0, porCarrera: [], vacio: !id, etq: etiquetas && etiquetas[i] }));
+    const terminado = listos && M.completa(carreras);
+    const algo = M.corridas(carreras) > 0;
+    const trs = filas.map((r, i) => {
+      let cls = '';
+      if (listos && algo) {
+        if (esFinal && terminado && i === 0) cls = 'campeon';
+        else if (!esFinal && i < cuantosClasifican) cls = 'clasifica';
+      }
+      const cs = [0, 1, 2, 3].map(k => {
+        const l = r.porCarrera[k];
+        return `<td class="c${l === 1 ? ' l1' : ''}">${l ? l + '°' : '·'}</td>`;
+      }).join('');
+      return `<tr class="${cls}"><td class="pos">${listos && algo ? i + 1 : ''}</td><td class="p">${piloto(r.id, r.etq)}</td>${cs}<td class="pts">${listos ? r.pts : ''}</td></tr>`;
+    }).join('');
+    const estadoTxt = terminado ? 'Terminado' : `${M.corridas(carreras)}/4 carreras`;
+    return `<div class="ronda${esFinal ? ' final' : ''}">
+      <div class="ronda-head"><b>${esc(titulo)}</b><span>${esc(sub)}<br>${estadoTxt}</span></div>
+      <table><thead><tr><th>#</th><th>Piloto</th><th>C1</th><th>C2</th><th>C3</th><th>C4</th><th>Pts</th></tr></thead><tbody>${trs}</tbody></table>
+      <div class="pistas">${pistas.map((p, i) => `<b>C${i + 1}</b> ${esc(p)}`).join(' · ')}</div>
+    </div>`;
+  }
+
+  // Cabecera
+  const inscritos = Object.values(M.PILOTOS).filter(p => p.nombre).length;
+  $('chips').innerHTML = [
+    `<span class="chip">📅 <b>${esc(M.INFO.fecha)}</b></span>`,
+    `<span class="chip">📍 <b>${esc(M.INFO.lugar)}</b></span>`,
+    `<span class="chip">🏁 <b>${inscritos}/16</b> pilotos</span>`,
+    `<span class="chip">🏫 <b>8</b> cursos</span>`,
+  ].join('');
+  $('estado').innerHTML = M.estado();
+
+  // Cursos
+  $('cursos').innerHTML = Object.keys(M.CURSOS).map(c => `
+    <div class="curso-card"><h3>${esc(M.CURSOS[c])}</h3>
+      <div class="piloto">${piloto(c + '-V')}</div>
+      <div class="piloto">${piloto(c + '-D')}</div>
+    </div>`).join('');
+
+  // Grupos
+  $('grupos').innerHTML = M.GRUPOS.map(g => ronda({
+    titulo: 'Grupo ' + g.id, sub: g.copa, pilotos: g.pilotos, carreras: g.carreras,
+    pistas: M.PISTAS_GRUPOS, cuantosClasifican: 2,
+  })).join('');
+
+  // Semis
+  $('semis').innerHTML = M.semis().map((s, i) => ronda({
+    titulo: 'Semifinal ' + (i + 1), sub: 'Copa Flor', pilotos: s.pilotos, carreras: s.carreras,
+    pistas: M.PISTAS_SEMIS, cuantosClasifican: 2,
+    etiquetas: s.cupos.map(([g, l]) => `${l}° del Grupo ${g}`),
+  })).join('');
+
+  // Final
+  const F = M.final();
+  $('final').innerHTML = ronda({
+    titulo: 'Final', sub: 'Copa Final', pilotos: F.pilotos, carreras: F.carreras,
+    pistas: M.PISTAS_FINAL, esFinal: true,
+    etiquetas: ['1° Semifinal 1', '2° Semifinal 1', '1° Semifinal 2', '2° Semifinal 2'],
+  });
+
+  // Copa por curso
+  const copa = M.copaCursos();
+  const max = Math.max(1, ...copa.map(c => c.pts));
+  $('copa').innerHTML = copa.map((c, i) => `
+    <div class="barra"><span class="n">${i + 1}</span><span class="nom">${esc(c.nombre)}</span>
+      <span class="bg"><i style="width:${(c.pts / max) * 100}%"></i></span><span class="v">${c.pts}</span></div>`).join('');
+
+  // Bases
+  const P = M.PUNTOS;
+  const bases = [
+    ['Inscripción', [
+      'Cada curso, de 5° Básico a 4° Medio, inscribe <b>2 pilotos: un varón y una dama</b>.',
+      'La dupla la elige el curso junto a su profesor/a jefe.',
+      'Si un piloto falta, lo puede reemplazar alguien <b>del mismo curso y del mismo género</b>. Si no hay reemplazo, ese cupo corre vacío y suma 0 puntos.',
+    ]],
+    ['Formato', [
+      '4 grupos de 4 pilotos (2 varones y 2 damas de cursos distintos). Los dos pilotos de un curso nunca comparten grupo.',
+      'Cada ronda son <b>4 carreras</b> en modo VS de 4 jugadores, 3 vueltas, pistas en el orden indicado.',
+      'Clasifican los 2 primeros de cada grupo a semifinales, y los 2 primeros de cada semifinal a la final.',
+    ]],
+    ['Puntaje', [
+      `Por carrera: <b>1° = ${P[0]}</b> · 2° = ${P[1]} · 3° = ${P[2]} · 4° = ${P[3]} punto.`,
+      'Desempate: más primeros lugares; luego más segundos; luego mejor lugar en la última carrera.',
+      'La <b>Copa por curso</b> suma los puntos de la dupla en la fase de grupos: premia a los cursos parejos.',
+    ]],
+    ['En la consola', [
+      'Modo <b>VS</b>, <b>150cc</b>, ítems normales. <span>(Necesitamos 4 controles.)</span>',
+      'Personaje libre. En grupos elige primero quien sale sorteado; en semis y final, el que llega con más puntos.',
+      'Si la consola se cuelga o se desconecta un control, la carrera se repite completa.',
+    ]],
+    ['Juego limpio', [
+      'Se vale todo lo que el juego permite (atajos y ítems), pero no tocar el control de otro piloto.',
+      'Quien no llega a su turno no corre esa carrera y no suma puntos en ella.',
+      'El profesor a cargo anota los resultados y su decisión es final.',
+    ]],
+    ['Tiempos', [
+      'Cada ronda dura unos 15 minutos: se puede jugar <b>un grupo por recreo</b>.',
+      'Grupos: 4 recreos · Semifinales: 2 recreos · Final: 1 recreo.',
+    ]],
+  ];
+  $('bases').innerHTML = bases.map(([t, items]) =>
+    `<div class="base"><h3>${t}</h3><ul>${items.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+})();
+</script>
+</body>
+</html>
