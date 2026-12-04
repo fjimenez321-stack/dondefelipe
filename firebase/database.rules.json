@@ -180,9 +180,30 @@
               "abierta": {
                 ".validate": "newData.isBoolean()"
               },
+              "notas": {
+                ".validate": "newData.isBoolean()"
+              },
               "$otro": {
                 ".validate": false
               }
+            }
+          }
+        }
+      },
+      "notas": {
+        "$act": {
+          "$sala": {
+            ".read": "auth != null && auth.token.email == 'fjimenez321@gmail.com' && $act.matches(/^[a-z0-9-]{1,40}$/) && $sala.matches(/^[a-z0-9-]{1,20}$/)",
+            ".write": "auth != null && auth.token.email == 'fjimenez321@gmail.com'",
+            "$uid": {
+              ".read": "auth != null && auth.token.email_verified == true && auth.uid == $uid && root.child('fichas').child('salas').child($act).child($sala).child('estado').child('notas').val() == true",
+              ".validate": "newData.hasChildren(['n', 'g', 'c', 't'])",
+              "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+              "g": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,2}$/)" },
+              "c": { ".validate": "newData.isString() && newData.val().matches(/^[0-4]{1,12}$/)" },
+              "o": { ".validate": "newData.isString() && newData.val().length <= 300" },
+              "t": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+              "$otro": { ".validate": false }
             }
           }
         }
