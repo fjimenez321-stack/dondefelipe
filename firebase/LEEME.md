@@ -120,3 +120,9 @@ Las reglas no cambian: el enlace deja el correo verificado (`email_verified`), i
 - Pestañas: **Agenda** (línea de tiempo del día, estados con un clic, notas, WhatsApp), **Llegó un apoderado** (atender ahora o darle una hora libre), **Horarios de atención** (abrir bloques por días y rango horario; bloquear, liberar, eliminar) y **Profesores y equipo**.
 - Colecciones: `agenda_profesores`, `agenda_bloques`, `agenda_citas` y `agenda_moderadores`. Reservar un horario y cancelar una cita se hacen en una transacción, así dos personas no toman la misma hora.
 - Requiere publicar el `firestore.rules` actualizado.
+
+## Análisis de fichas (`herramientas/fichas.html`)
+- Herramienta genérica para trabajar fichas o casos en grupo, en tres fases: **Diagnóstico** (cada estudiante responde las preguntas de su ficha), **Intercambio** (revisa el diagnóstico de alguien de otro grupo con una lista de cotejo) y **Devolución** (lee su revisión y guarda una versión mejorada).
+- Enlace para estudiantes: `herramientas/fichas.html?a=consultorio&sala=7a` (una sala por curso). Con la cuenta del profe, la misma página abre el **panel**: fase de la clase, mostrar la orientación, cerrar envíos, proyectar, ver las respuestas con la pauta y descargar el CSV. `&alumno` muestra la vista de estudiante.
+- La primera actividad es `consultorio` (7° Básico, Unidad 3, Sesión 10). Para crear otra, copia el bloque de `ACTIVIDADES` al inicio del script y cambia fichas, preguntas, claves, pauta y lista de cotejo.
+- Usa la Realtime Database (`fichas/salas/{actividad}/{sala}`): requiere publicar el `database.rules.json` actualizado.

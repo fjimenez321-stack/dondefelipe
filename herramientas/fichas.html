@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#12306E">
+<title>Análisis de fichas · El Mundo de Felipe</title>
+<style>
+:root{
+  /* Paleta: blanco · azul · dorado (igual que la herramienta de debates) */
+  --navy:#12306E; --blue:#1F4FB3; --blue-l:#E8EFFC;
+  --gold:#C9961F; --gold-b:#E0B84A; --gold-l:#FBF3DD; --gold-d:#8A6410;
+  --ok:#2F6B2A; --ok-l:#E6F2E4; --danger:#B3261E; --danger-l:#FBE9E7;
+  --ink:#16223F; --muted:#4F5D75; --line:#DCE3F0; --bg:#F5F8FD;
+  --team:var(--blue); --team-l:var(--blue-l);
+  --r:14px; --shadow:0 2px 12px rgba(18,48,110,.08); --top:58px; --tabs:66px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:"Segoe UI",Calibri,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:Cambria,Georgia,"Times New Roman",serif;color:var(--navy);line-height:1.15}
+h1{font-size:clamp(1.8rem,6vw,2.6rem)}
+h2{font-size:1.38rem;margin-bottom:.4em}
+h3{font-size:1.05rem;margin-bottom:.3em}
+p{margin-bottom:.55em}
+a{color:var(--blue)}
+.small{font-size:.86rem;color:var(--muted)}
+.wrap{max-width:780px;margin:0 auto;padding:18px 16px 96px}
+.wide .wrap{max-width:1100px}
+.top{position:sticky;top:0;z-index:30;min-height:var(--top);display:flex;align-items:center;gap:10px;padding:6px 14px;background:var(--team);color:#fff}
+.top .id{flex:1;min-width:0}
+.top .t1{font-weight:800;font-size:.98rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .t2{font-size:.76rem;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top button{background:rgba(255,255,255,.16);border:none;color:#fff;border-radius:10px;padding:9px 12px;font-size:.82rem;font-weight:700;min-height:40px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--tabs) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;background:#fff;border-top:1px solid var(--line)}
+.tabs[hidden]{display:none}
+.tabs button{flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.72rem;font-weight:700;color:var(--muted);min-width:0;position:relative}
+.tabs button .ic{font-size:1.25rem;line-height:1}
+.tabs button.on{color:var(--navy)}
+.tabs button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+.tabs button:disabled{opacity:.35;cursor:default}
+.tabs button .lock{position:absolute;top:6px;right:calc(50% - 22px);font-size:.7rem}
+.has-tabs .wrap{padding-bottom:calc(var(--tabs) + 90px)}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card.tint{background:var(--team-l);border-color:transparent}
+.card.sand{background:var(--gold-l);border-color:transparent}
+.card.ok{background:var(--ok-l);border-color:transparent}
+.card.warn{background:var(--danger-l);border-color:transparent}
+.card.dark{background:var(--navy);color:#fff;border-color:transparent}
+.card.dark h2,.card.dark h3{color:var(--gold-b)}
+.tag{display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:var(--team);color:#fff;margin-bottom:6px}
+.tag.gold{background:var(--gold);color:var(--navy)}
+.tag.gray{background:var(--line);color:var(--muted)}
+ol.steps{list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:6px 0 6px 38px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:5px;width:26px;height:26px;border-radius:50%;background:var(--team);color:#fff;font-weight:800;font-size:.85rem;display:grid;place-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:11px;padding:11px 16px;font-weight:800;font-size:.95rem;background:var(--team);color:#fff;min-height:44px;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--team);border:1.5px solid var(--team)}
+.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.sm{padding:8px 12px;font-size:.84rem;border-radius:9px;min-height:38px}
+.btn.full{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label.lb{display:block;font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--navy);margin:12px 0 4px}
+textarea,input[type=text],select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:#fff;resize:vertical}
+textarea{min-height:76px}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--team);box-shadow:0 0 0 3px var(--team-l)}
+textarea:disabled{background:#F2F4F8;color:var(--muted)}
+.hint{font-size:.8rem;color:var(--muted);margin-top:3px}
+.hero{background:#fff;padding:24px 18px 60px;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero .in{max-width:780px;margin:0 auto;position:relative;z-index:1}
+.hero h1{margin:.15em 0 .3em}
+.hero .k{font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-d)}
+.hero p.lead{color:var(--muted);font-size:1.02rem}
+.hero a.back{color:var(--blue);font-size:.86rem;font-weight:800;text-decoration:none;display:inline-flex;min-height:36px;align-items:center}
+.hero svg{position:absolute;left:0;right:0;bottom:-2px;width:100%;height:64px}
+.acc{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.acc .av{width:42px;height:42px;border-radius:50%;background:var(--team);color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.1rem;flex:0 0 auto}
+.acc .tx{flex:1;min-width:180px}
+/* fichas */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.fgrid{grid-template-columns:1fr}}
+.fbtn{border:2px solid var(--line);background:#fff;border-radius:16px;padding:14px;text-align:left;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow);min-height:96px}
+.fbtn .ic{font-size:2rem;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto}
+.fbtn b{display:block;font-size:1.02rem;color:var(--navy)}
+.fbtn span{font-size:.86rem;color:var(--muted)}
+.fbtn em{font-style:normal;font-weight:800;color:var(--gold-d);font-size:.78rem;letter-spacing:.06em}
+.fbtn.on{border-color:var(--gold);background:var(--gold-l)}
+.fbtn:disabled{opacity:.45;cursor:default}
+.caso{font-size:1.04rem;line-height:1.6}
+.dato{border-left:none;background:var(--gold-l);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:.95rem}
+.gsel{display:flex;flex-wrap:wrap;gap:8px}
+.gsel button{width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:1.05rem;color:var(--navy)}
+.gsel button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.q{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.q .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--team);color:#fff;font-weight:800;font-size:.9rem;margin-right:8px;vertical-align:middle}
+.q h3{display:inline;vertical-align:middle;font-size:1.02rem}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.opts button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;min-height:42px}
+.opts button.on{background:var(--team);border-color:var(--team);color:#fff}
+.opts button:disabled{cursor:default}
+.cot{list-style:none}
+.cot li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.cot li:first-child{border-top:none}
+.cot .tx{flex:1}
+.sn{display:flex;gap:6px}
+.sn button{width:54px;min-height:42px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:800}
+.sn button.s.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.sn button.n.on{background:var(--danger);border-color:var(--danger);color:#fff}
+.mk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;font-weight:800;font-size:.85rem;color:#fff;flex:0 0 auto}
+.mk.s{background:var(--ok)} .mk.n{background:var(--danger)}
+.resp{background:#F7F9FD;border-radius:10px;padding:8px 10px;margin:4px 0 8px;white-space:pre-wrap;font-size:.95rem}
+.resp b{color:var(--navy)}
+.pill{display:inline-block;font-size:.75rem;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--muted)}
+.pill.ok{background:var(--ok-l);color:var(--ok)} .pill.bad{background:var(--danger-l);color:var(--danger)} .pill.gold{background:var(--gold-l);color:var(--gold-d)}
+details.d{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;box-shadow:var(--shadow)}
+details.d>summary{padding:12px 16px;font-weight:800;color:var(--navy);cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center}
+details.d>summary::-webkit-details-marker{display:none}
+details.d>summary .sp{flex:1}
+details.d .bd{padding:0 16px 14px}
+.ent{border-top:1px solid var(--line);padding:12px 0}
+.ent:first-child{border-top:none}
+.seg{display:inline-flex;border:1.5px solid var(--navy);border-radius:12px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:none;background:#fff;color:var(--navy);padding:10px 14px;font-weight:800;min-height:44px}
+.seg button.on{background:var(--navy);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:1.8rem;color:var(--navy);font-family:Cambria,Georgia,serif}
+.stat span{font-size:.8rem;color:var(--muted)}
+.big .stat b{font-size:3.4rem}
+.big .stat span{font-size:1.05rem}
+.steps-bar{display:flex;gap:6px;margin:0 0 14px}
+.steps-bar div{flex:1;text-align:center;font-size:.72rem;font-weight:800;color:var(--muted);padding:6px 2px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+.steps-bar div.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.steps-bar div.done{background:var(--ok-l);color:var(--ok);border-color:transparent}
+#toast{position:fixed;left:50%;bottom:calc(var(--tabs) + 18px);transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:.9rem;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.ag-chip{display:none !important}
+</style>
+</head>
+<body>
+<script src="../firebase/df.js?v=20261116" data-sin-aviso></script>
+<div id="app"></div>
+<nav class="tabs" id="tabs" hidden aria-label="Pasos de la actividad"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+/* =====================================================================
+   ANÁLISIS DE FICHAS · herramienta genérica (como la de debates)
+   Cada estudiante entra con su cuenta, elige su curso (sala), su grupo y
+   la ficha que le tocó; responde el diagnóstico, revisa el de otro grupo
+   con una lista de cotejo y recibe la revisión de su propio trabajo.
+
+   Realtime Database (DF.tiempoReal):
+     fichas/salas/{actividad}/{sala}/diag/{uid}   diagnóstico de cada estudiante
+                                    /rev/{uid}    revisión que hizo cada estudiante (una)
+                                    /estado       fase, pauta visible y abierta (solo el profe)
+   Para agregar otra actividad: copia un bloque de ACTIVIDADES y cambia los textos.
+   Enlace: herramientas/fichas.html?a=<id>&sala=<curso>
+   ===================================================================== */
+const ACTIVIDADES = {
+  consultorio: {
+    titulo: 'Consultorio inmunológico',
+    subtitulo: '7° Básico · Biología · Unidad 3 · Sesión 10',
+    gancho: 'Cuatro pacientes. En los cuatro, la tercera barrera atacó al blanco equivocado. Tu grupo tiene que descubrir qué falló.',
+    volver: { href: '../index.html', texto: 'El Mundo de Felipe' },
+    fichas: [
+      { id: 'A', icono: '🎂', color: '#FBF1DA', titulo: 'Martina, 12 años', sub: 'El cumpleaños',
+        texto: 'En el cumpleaños de su prima, Martina comió un trozo de queque. A los diez minutos tenía los labios hinchados, ronchas en el cuello y le costaba respirar. El queque tenía maní. Su mamá le puso el autoinyector de adrenalina en el muslo y llamaron al 131. Hace dos años Martina había comido maní y no le pasó nada.',
+        dato: 'El maní no tiene microbios ni toxinas. En su sangre hay anticuerpos contra una proteína del maní.',
+        clave: { p2: 'No', p3: 'Alergia', p4: 'Evita lo que la gatilla' },
+        pauta: 'Es una alergia. La tercera barrera reacciona contra una proteína del maní, que es inofensiva. Hace dos años no pasó nada porque ese fue el primer encuentro (sensibilización): ahí se fabricaron los anticuerpos. El tratamiento evita el gatillo (no comer maní) y la adrenalina frena los efectos de la reacción en una emergencia.' },
+      { id: 'B', icono: '🩸', color: '#FBE9E8', titulo: 'Joaquín, 13 años', sub: 'Sed todo el día',
+        texto: 'Hace un mes que Joaquín tiene sed todo el día, va mucho al baño y bajó 4 kilos sin hacer dieta. Un examen de sangre mostró el azúcar muy alto. La doctora le explicó que sus propios linfocitos T destruyeron las células del páncreas que fabrican insulina, la hormona que permite usar el azúcar. Desde ahora necesitará inyectarse insulina todos los días.',
+        dato: 'En su páncreas no se encontró ningún virus ni bacteria.',
+        clave: { p2: 'No', p3: 'Autoinmunidad', p4: 'Reemplaza lo dañado' },
+        pauta: 'Es autoinmunidad (diabetes tipo 1). El blanco son células de su propio páncreas, que no son peligrosas: las necesita. No hay microbio. La insulina no frena la respuesta inmune: reemplaza lo que el páncreas ya no puede fabricar.' },
+      { id: 'C', icono: '🫘', color: '#EEEBF8', titulo: 'Don Raúl, 54 años', sub: 'Un riñón nuevo',
+        texto: 'Don Raúl recibió un riñón donado. Las primeras semanas se sentía muy bien, así que dejó de tomar unos remedios porque pensó que ya no los necesitaba. Al mes, el riñón nuevo empezó a fallar: un examen mostró linfocitos atacándolo. El médico le explicó que esos remedios, llamados inmunosupresores, son para toda la vida, y que mientras los tome debe cuidarse más de los resfríos.',
+        dato: 'El riñón funcionaba perfecto en el cuerpo del donante.',
+        clave: { p2: 'No', p3: 'Rechazo', p4: 'La frena' },
+        pauta: 'Es un rechazo. El riñón donado sí es extraño (tiene moléculas distintas), pero no es peligroso: lo necesita. Los inmunosupresores frenan a la tercera barrera; por eso, al dejarlos, el riñón fue atacado, y por eso mientras los toma tiene más riesgo de infecciones.' },
+      { id: 'D', icono: '🍞', color: '#E2F1F2', titulo: 'Sofía, 11 años', sub: '¿Alérgica al pan?',
+        texto: 'Sofía tiene dolor de guata y diarrea seguido, se cansa mucho y no sube de peso. Su familia dice que es "alérgica al pan", pero nunca le han dado ronchas ni le ha faltado el aire. La gastroenteróloga encontró que las vellosidades de su intestino, que absorben los nutrientes, están dañadas por su propio sistema inmune, y que el daño aparece cuando come gluten (trigo, cebada y centeno). Ahora sigue una dieta sin gluten.',
+        dato: 'El gluten es una proteína de algunos cereales; no es un microbio.',
+        clave: { p2: 'No', p3: 'Autoinmunidad', p4: 'Evita lo que la gatilla' },
+        pauta: 'Es autoinmunidad (enfermedad celíaca), aunque la familia diga "alergia". El gluten la gatilla, pero el tejido dañado es su propio intestino; no hay ronchas, hinchazón ni falta de aire. La dieta sin gluten evita el gatillo.' }
+    ],
+    preguntas: [
+      { k: 'p1', txt: '¿Contra qué reacciona la tercera barrera en este paciente?', hint: 'Nombra el blanco: una proteína, un tejido, un órgano…' },
+      { k: 'p2', txt: '¿Ese blanco es peligroso de verdad?', opciones: ['Sí', 'No'], extra: '¿Por qué?' },
+      { k: 'p3', txt: '¿Qué error es?', opciones: ['Alergia', 'Autoinmunidad', 'Rechazo'], extra: 'Copia la frase del caso que lo demuestra' },
+      { k: 'p4', txt: '¿Qué hace el tratamiento con la respuesta inmune?', opciones: ['La frena', 'Evita lo que la gatilla', 'Reemplaza lo dañado'], extra: 'Explícalo con el tratamiento del caso' }
+    ],
+    cotejo: [
+      'Nombra el blanco correcto de la respuesta inmune.',
+      'Explica si el blanco es peligroso, con una razón.',
+      'Clasifica el error y lo justifica con una frase del caso.',
+      'Explica qué hace el tratamiento con la respuesta inmune.'
+    ],
+    grupos: 10
+  }
+};
+
+/* ---------- utilidades ---------- */
+const $app = document.getElementById('app'), tabsEl = document.getElementById('tabs');
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cut = (v, n) => String(v == null ? '' : v).slice(0, n);
+const limpiaSala = x => String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0, 20) || 'general';
+const hhmm = t => { const d = new Date(+t||Date.now()); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+const ahoraSrv = () => (window.DF && DF.ahora) ? DF.ahora() : Date.now();
+function hash(str){ let h = 5381; for(let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h; }
+function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('on'), 2400); }
+
+const Q = new URLSearchParams(location.search);
+const ACT_ID = limpiaSala(Q.get('a') || 'consultorio');
+const CONFIG = ACTIVIDADES[ACT_ID] || null;
+const FICHA = id => CONFIG && CONFIG.fichas.find(f=>f.id === id);
+const FASES = [['diag','🩺','Diagnóstico'],['inter','🔍','Intercambio'],['devol','💬','Devolución']];
+const faseN = f => Math.max(0, FASES.findIndex(x=>x[0] === f));
+
+/* ---------- estado local ---------- */
+const KEY = 'fichas_' + ACT_ID;
+const DEF = () => ({ sala: '', grupo: '', ficha: '', tab: 'inicio', r: {}, rev: { c: {}, s: '' }, asign: '', mejora: false });
+let S = (()=>{ try{ const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? Object.assign(DEF(), v) : DEF(); }catch(e){ return DEF(); } })();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+if(Q.get('sala')){ const s = limpiaSala(Q.get('sala')); if(s !== S.sala){ S.sala = s; save(); } }
+const SALA_FIJA = !!Q.get('sala');
+
+/* ---------- cuenta ---------- */
+let CUENTA = { lista: false, usuario: null };
+const yo = () => CUENTA.usuario;
+const esProfe = () => !!(yo() && window.DF && DF.esProfe(yo()));
+let MODO_ALUMNO = Q.has('alumno');   // el profe puede ver la vista de estudiante
+const docente = () => esProfe() && !MODO_ALUMNO;
+function miNombre(){ const u = yo(); if(!u) return ''; return cut((window.DF && DF.nombreCorto) ? DF.nombreCorto(u.displayName, u.email) : (u.displayName || 'Estudiante'), 40); }
+function conectarCuenta(){
+  if(!window.DF){ CUENTA = { lista: true, usuario: null, sinFirebase: true }; render(); return; }
+  DF.listo().then(()=>{
+    DF.alCambiarUsuario(u=>{
+      const antes = CUENTA.usuario && CUENTA.usuario.uid;
+      CUENTA = { lista: true, usuario: u || null };
+      /* computador compartido: si entra otra cuenta, se parte de cero (se mantiene el curso) */
+      if(u && S.uid && S.uid !== u.uid){ const sala = S.sala; S = DEF(); S.sala = sala; }
+      if(u && S.uid !== u.uid){ S.uid = u.uid; save(); }
+      if((u && u.uid) !== antes){ desconectar(); conectar(); }
+      render(true);
+    });
+  }, ()=>{ CUENTA = { lista: true, usuario: null, sinFirebase: true }; render(); });
+}
+function cuentaHTML(){
+  if(CUENTA.sinFirebase) return `<div class="card warn"><p style="margin:0"><b>Sin conexión con la cuenta del sitio.</b> Esta actividad necesita internet y tu cuenta para enviar tu diagnóstico.</p></div>`;
+  if(!CUENTA.lista) return `<div class="card"><p class="small" style="margin:0">Conectando con tu cuenta…</p></div>`;
+  const u = yo();
+  if(u) return `<div class="card tint"><div class="acc"><span class="av">${esc(miNombre().charAt(0).toUpperCase())}</span><div class="tx"><b>${esc(miNombre())}</b><div class="small">☁️ Tu trabajo se guarda en tu cuenta y el profe lo ve en vivo.</div></div><button class="btn ghost sm" data-act="salir">No soy yo</button></div></div>`;
+  return `<div class="card sand"><div class="acc"><span class="av">?</span><div class="tx"><b>Primero, entra con tu cuenta del sitio</b><div class="small">Sin cuenta no puedes enviar tu diagnóstico ni revisar el de otro grupo.</div></div><button class="btn sm" data-act="entrar">Entrar</button></div></div>`;
+}
+
+/* ---------- tiempo real ---------- */
+const LV = { on: false, cargando: false, err: '', rt: null, base: '', sala: '', unsub: [], diag: {}, rev: {}, est: {} };
+const salaActual = () => limpiaSala(S.sala);
+function desconectar(){ LV.unsub.forEach(f=>{ try{ f(); }catch(e){} }); LV.unsub = []; LV.on = false; LV.cargando = false; LV.diag = {}; LV.rev = {}; LV.est = {}; }
+function conectar(){
+  if(!CONFIG || !window.DF || !yo()) return;
+  if(!docente() && !(S.sala||'').trim()) return;
+  const sala = salaActual();
+  if((LV.on || LV.cargando) && LV.sala === sala && LV.uid === yo().uid) return;
+  desconectar(); LV.cargando = true; LV.err = ''; LV.sala = sala; LV.uid = yo().uid;
+  DF.tiempoReal().then(rt=>{
+    const R = rt.R, db = rt.rtdb;
+    LV.rt = rt; LV.base = 'fichas/salas/' + ACT_ID + '/' + sala;
+    const oir = (k, dest) => LV.unsub.push(R.onValue(R.ref(db, LV.base + '/' + k), s => { LV[dest || k] = s.val() || {}; render(true); },
+      e => { LV.err = 'Sin permiso para leer la sala (' + (e.code||e.message||e) + '). Revisa que tu cuenta esté verificada o avisa al profe.'; render(true); }));
+    oir('diag'); oir('rev'); oir('estado', 'est');
+    LV.on = true; LV.cargando = false; render(true);
+  }).catch(e=>{ LV.cargando = false; LV.err = 'No se pudo conectar: ' + (e.message || e); render(true); });
+}
+const ref = p => LV.rt.R.ref(LV.rt.rtdb, LV.base + '/' + p);
+const fase = () => (LV.est && LV.est.fase) || 'diag';
+const abierta = () => !(LV.est && LV.est.abierta === false);
+const miDiag = () => yo() ? LV.diag[yo().uid] : null;
+const miRev = () => yo() ? LV.rev[yo().uid] : null;
+const revsDe = uid => Object.entries(LV.rev||{}).filter(([k,r])=>r && r.a === uid).map(([k,r])=>Object.assign({ uid: k }, r));
+
+/* ---------- asignación para el intercambio ----------
+   Cada estudiante revisa a alguien de OTRO grupo. Se prefiere otra ficha (así conoce otro caso)
+   y a quien tenga menos revisiones. El orden se mezcla con el uid para que no todos elijan al mismo. */
+function asignar(){
+  const me = yo().uid, g = S.grupo;
+  if(S.asign && LV.diag[S.asign] && S.asign !== me) return S.asign;
+  const cuenta = {}; Object.values(LV.rev||{}).forEach(r=>{ if(r && r.a) cuenta[r.a] = (cuenta[r.a]||0) + 1; });
+  const cand = Object.entries(LV.diag||{}).filter(([u,d])=>u !== me && d && String(d.g) !== String(g));
+  if(!cand.length) return '';
+  cand.sort((a,b)=>{
+    const ca = cuenta[a[0]]||0, cb = cuenta[b[0]]||0; if(ca !== cb) return ca - cb;
+    const fa = a[1].f === S.ficha ? 1 : 0, fb = b[1].f === S.ficha ? 1 : 0; if(fa !== fb) return fa - fb;
+    return hash(a[0] + me) - hash(b[0] + me);
+  });
+  S.asign = cand[0][0]; save(); return S.asign;
+}
+
+/* =====================================================================
+   VISTA ESTUDIANTE
+   ===================================================================== */
+const TABS = [['ficha','📄','Ficha'],['diag','🩺','Diagnóstico'],['rev','🔍','Revisar'],['devol','💬','Devolución']];
+function tabHabilitada(t){
+  if(t === 'ficha' || t === 'diag') return true;
+  if(t === 'rev') return faseN(fase()) >= 1;
+  if(t === 'devol') return faseN(fase()) >= 2;
+  return true;
+}
+function render(mantener){
+  const y = window.scrollY;
+  if(!CONFIG) renderSinActividad();
+  else if(docente()) renderDocente();
+  else if(!yo() || !S.ficha || !S.grupo || S.tab === 'inicio') renderInicio();
+  else renderTrabajo();
+  if(mantener) window.scrollTo(0, y);
+}
+function renderSinActividad(){
+  sinTabs();
+  $app.innerHTML = `<main class="wrap"><div class="card warn"><h2>No encontré esa actividad</h2><p>Revisa el enlace que te dio el profe.</p><p class="small">Actividades disponibles: ${Object.keys(ACTIVIDADES).map(k=>`<a href="?a=${k}">${esc(ACTIVIDADES[k].titulo)}</a>`).join(' · ')}</p></div></main>`;
+}
+function sinTabs(){ document.body.classList.remove('has-tabs'); tabsEl.hidden = true; tabsEl.innerHTML = ''; }
+
+function renderInicio(){
+  sinTabs(); document.body.classList.remove('wide');
+  const u = yo(), listoSala = (S.sala||'').trim().length > 0;
+  const gOk = !!S.grupo, puedeFicha = u && listoSala && gOk;
+  const ocupadas = {}; Object.values(LV.diag||{}).forEach(d=>{ if(d && String(d.g) === String(S.grupo)) ocupadas[d.f] = true; });
+  $app.innerHTML = `
+  <section class="hero"><div class="in">
+    <a class="back" href="${esc(CONFIG.volver.href)}">‹ ${esc(CONFIG.volver.texto)}</a>
+    <div class="k" style="margin-top:10px">${esc(CONFIG.subtitulo)}</div>
+    <h1>${esc(CONFIG.titulo)}</h1>
+    <p class="lead">${esc(CONFIG.gancho)}</p>
+  </div>
+  <svg viewBox="0 0 1000 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 36 C 180 5, 360 28, 520 20 S 840 8, 1000 28 L1000 64 L0 64Z" fill="#1F4FB3" opacity=".18"/><path d="M0 48 C 200 26, 420 46, 640 36 S 900 30, 1000 42 L1000 64 L0 64Z" fill="#C9961F" opacity=".55"/><path d="M0 57 C 260 46, 520 60, 760 51 S 940 50, 1000 55 L1000 64 L0 64Z" fill="#F5F8FD"/></svg>
+  </section>
+  <main class="wrap">
+    <div class="card sand">
+      <h2>Cómo funciona</h2>
+      <ol class="steps">
+        <li>Entra con tu cuenta, elige tu <b>grupo</b> y la <b>ficha</b> que le tocó a tu grupo.</li>
+        <li><b>Diagnóstico:</b> lee el caso con tu grupo y responde las 4 preguntas. Cada integrante envía el suyo.</li>
+        <li><b>Intercambio:</b> cuando el profe lo abra, revisas el diagnóstico de alguien de otro grupo con la lista de cotejo.</li>
+        <li><b>Devolución:</b> lees la revisión que te hicieron y mejoras tu diagnóstico.</li>
+      </ol>
+    </div>
+    ${cuentaHTML()}
+    <div class="card">
+      ${SALA_FIJA ? `<p style="margin:0"><span class="tag gold">Curso</span> <b>${esc(S.sala)}</b></p>` : `
+      <label class="lb" for="sala" style="margin-top:0">Tu curso</label>
+      <input type="text" id="sala" data-in="sala" value="${esc(S.sala)}" placeholder="Ejemplo: 7a" maxlength="20" autocomplete="off">
+      <p class="hint">Escríbelo tal como lo dijo el profe (por ejemplo, 7a). Así quedas en la misma sala que tu curso.</p>`}
+      <label class="lb">Tu grupo</label>
+      <div class="gsel">${Array.from({ length: CONFIG.grupos }, (_, i)=>String(i+1)).map(g=>`<button data-act="grupo" data-v="${g}" class="${S.grupo===g?'on':''}" aria-pressed="${S.grupo===g}">${g}</button>`).join('')}</div>
+    </div>
+    <h2 style="margin-top:6px">Elige la ficha que le tocó a tu grupo</h2>
+    ${!u ? '<p class="small">Primero entra con tu cuenta.</p>' : !listoSala ? '<p class="small">Escribe tu curso para seguir.</p>' : !gOk ? '<p class="small">Elige tu grupo para seguir.</p>' : '<p class="small">Si tu grupo ya eligió, la ficha aparece marcada.</p>'}
+    <div class="fgrid">
+      ${CONFIG.fichas.map(f=>`<button class="fbtn ${S.ficha===f.id?'on':''}" data-act="ficha" data-v="${f.id}" ${puedeFicha?'':'disabled'}><span class="ic" style="background:${f.color}" aria-hidden="true">${f.icono}</span><span><em>FICHA ${f.id}${ocupadas[f.id]?' · TU GRUPO':''}</em><b>${esc(f.titulo)}</b><span>${esc(f.sub)}</span></span></button>`).join('')}
+    </div>
+    ${esProfe() ? `<p class="small" style="margin-top:20px;text-align:center">Estás viendo la vista de estudiante. <a href="?a=${ACT_ID}${SALA_FIJA?'&sala='+encodeURIComponent(S.sala):''}">Volver al panel del profe</a></p>` : ''}
+  </main>`;
+}
+
+function renderTrabajo(){
+  document.body.classList.add('has-tabs'); document.body.classList.remove('wide');
+  if(!TABS.some(t=>t[0]===S.tab) || !tabHabilitada(S.tab)) S.tab = 'ficha';
+  const f = FICHA(S.ficha);
+  tabsEl.hidden = false;
+  tabsEl.innerHTML = TABS.map(t=>{ const ok = tabHabilitada(t[0]); return `<button data-act="tab" data-v="${t[0]}" class="${S.tab===t[0]?'on':''}" ${ok?'':'disabled aria-disabled="true"'} ${S.tab===t[0]?'aria-current="page"':''}><span class="ic" aria-hidden="true">${t[1]}</span>${t[2]}${ok?'':'<span class="lock" aria-hidden="true">🔒</span>'}</button>`; }).join('');
+  const top = `<header class="top"><div class="id"><div class="t1">${f.icono} Ficha ${f.id} · ${esc(f.titulo)}</div><div class="t2">${esc(miNombre())} · Grupo ${esc(S.grupo)} · ${esc(S.sala)}</div></div><button data-act="inicio">Cambiar</button></header>`;
+  const fn = { ficha: vFicha, diag: vDiag, rev: vRev, devol: vDevol }[S.tab] || vFicha;
+  $app.innerHTML = top + `<main class="wrap">${pasosHTML()}${LV.err?`<div class="card warn"><p style="margin:0">${esc(LV.err)}</p></div>`:''}${!abierta()?'<div class="card warn"><p style="margin:0"><b>El profe cerró la actividad.</b> Puedes leer, pero ya no enviar.</p></div>':''}${fn(f)}</main>`;
+}
+function pasosHTML(){
+  const n = faseN(fase()), d = !!miDiag(), r = !!miRev();
+  const est = [d, r, n >= 2 && revsDe(yo().uid).length > 0];
+  return `<div class="steps-bar" aria-label="Fase actual: ${FASES[n][2]}">${FASES.map((x,i)=>`<div class="${i===n?'on':(est[i]?'done':'')}">${x[1]} ${x[2]}${est[i]?' ✓':''}</div>`).join('')}</div>`;
+}
+function vFicha(f){
+  return `<div class="card"><span class="tag">Ficha ${f.id}</span><h2>${esc(f.titulo)} · ${esc(f.sub)}</h2><p class="caso">${esc(f.texto)}</p><div class="dato"><b>Dato del laboratorio:</b> ${esc(f.dato)}</div></div>
+  <div class="card tint"><p style="margin:0"><b>Regla del consultorio:</b> toda respuesta se justifica con una frase del caso.</p></div>
+  <button class="btn full" data-act="tab" data-v="diag">🩺 Ir al diagnóstico</button>`;
+}
+function respActual(){ const d = miDiag(); return Object.assign({}, d && d.r ? d.r : {}, S.r || {}); }
+function vDiag(f){
+  const d = miDiag(), n = faseN(fase());
+  const editable = abierta() && (n === 0 || (n === 2 && S.mejora) || (!d && n < 2));
+  const r = respActual();
+  const preg = CONFIG.preguntas.map((q,i)=>`<div class="q"><span class="n">${i+1}</span><h3>${esc(q.txt)}</h3>
+    ${q.opciones ? `<div class="opts" role="group" aria-label="${esc(q.txt)}">${q.opciones.map(o=>`<button data-act="opt" data-k="${q.k}" data-v="${esc(o)}" class="${r[q.k]===o?'on':''}" aria-pressed="${r[q.k]===o}" ${editable?'':'disabled'}>${esc(o)}</button>`).join('')}</div>` : ''}
+    <label class="lb" for="t_${q.k}">${esc(q.opciones ? q.extra : 'Tu respuesta')}</label>
+    <textarea id="t_${q.k}" data-r="${q.opciones ? q.k + 't' : q.k}" maxlength="600" ${editable?'':'disabled'} placeholder="${esc(q.hint || '')}">${esc(r[q.opciones ? q.k + 't' : q.k] || '')}</textarea></div>`).join('');
+  let estado = '';
+  if(d) estado = `<div class="card ok"><p style="margin:0"><b>✓ Diagnóstico enviado</b> a las ${hhmm(d.t)}${d.v > 1 ? ' · versión mejorada' : ''}. ${n===0?'Puedes corregirlo y volver a enviarlo mientras dure esta fase.':''}</p></div>`;
+  if(n === 2 && d && !S.mejora) estado += `<div class="card sand"><p>¿Ya leíste tu devolución? Puedes mejorar tu diagnóstico con lo que te sugirieron.</p><button class="btn gold" data-act="mejorar">✏️ Mejorar mi diagnóstico</button></div>`;
+  if(n === 1 && !d) estado += `<div class="card warn"><p style="margin:0">El intercambio ya empezó y aún no envías tu diagnóstico. Envíalo ahora.</p></div>`;
+  const boton = editable ? `<button class="btn full" data-act="enviarDiag">${S.mejora ? '💾 Guardar versión mejorada' : d ? '💾 Volver a enviar' : '📨 Enviar diagnóstico'}</button><p class="hint" style="text-align:center">Se envía a tu profe. Mientras escribes, se guarda en este dispositivo.</p>` : '';
+  return estado + `<div class="card tint"><p style="margin:0"><b>Ficha ${f.id}:</b> ${esc(f.titulo)} · <a href="#" data-act="tab" data-v="ficha">releer el caso</a></p></div>` + preg + boton;
+}
+function respuestasHTML(d){
+  const r = d.r || {};
+  return CONFIG.preguntas.map((q,i)=>`<p style="margin:8px 0 2px"><b>${i+1}. ${esc(q.txt)}</b></p><div class="resp">${q.opciones?`<b>${esc(r[q.k]||'—')}</b>\n`:''}${esc(r[q.opciones?q.k+'t':q.k]||'(sin respuesta)')}</div>`).join('');
+}
+function vRev(){
+  const hecha = miRev();
+  if(hecha && !S.editRev){
+    const d = LV.diag[hecha.a], f = d && FICHA(d.f);
+    return `<div class="card ok"><h3>✓ Revisión enviada</h3><p style="margin:0">Revisaste el diagnóstico de la ficha ${f?f.id+' ('+esc(f.titulo)+')':''}, grupo ${esc(hecha.g_a||(d&&d.g)||'')}. Tu sugerencia ya le llegó.</p></div>
+    ${abierta() && faseN(fase()) === 1 ? '<button class="btn ghost full" data-act="editRev">Corregir mi revisión</button>' : ''}`;
+  }
+  if(!miDiag()) return `<div class="card warn"><p style="margin:0">Primero envía tu propio diagnóstico.</p></div>`;
+  const a = hecha ? hecha.a : asignar();
+  if(!a) return `<div class="card sand"><p style="margin:0">Todavía no hay diagnósticos de otros grupos. Espera un momento: aparecerá solo.</p></div>`;
+  const d = LV.diag[a], f = FICHA(d.f);
+  const c = Object.assign({}, hecha ? Object.fromEntries(String(hecha.c||'').split('').map((x,i)=>[i,x])) : {}, S.rev.c || {});
+  const s = S.rev.s || (hecha && hecha.s) || '';
+  return `<div class="card tint"><span class="tag">Revisas a: Grupo ${esc(d.g)}</span><h2>Ficha ${f.id} · ${esc(f.titulo)}</h2>
+    <details><summary class="small" style="cursor:pointer;font-weight:800">Leer el caso de esta ficha</summary><p class="caso" style="margin-top:8px">${esc(f.texto)}</p><div class="dato"><b>Dato del laboratorio:</b> ${esc(f.dato)}</div></details></div>
+  <div class="card"><h3>Su diagnóstico</h3>${respuestasHTML(d)}</div>
+  <div class="card"><h3>Lista de cotejo</h3><p class="small">Marca Sí o No en cada criterio.</p>
+    <ul class="cot">${CONFIG.cotejo.map((t,i)=>`<li><span class="tx">${esc(t)}</span><span class="sn"><button class="s ${c[i]==='S'?'on':''}" data-act="cot" data-i="${i}" data-v="S" aria-pressed="${c[i]==='S'}">Sí</button><button class="n ${c[i]==='N'?'on':''}" data-act="cot" data-i="${i}" data-v="N" aria-pressed="${c[i]==='N'}">No</button></span></li>`).join('')}</ul>
+    <label class="lb" for="sug">Una sugerencia para mejorar la explicación</label>
+    <textarea id="sug" data-in="sug" maxlength="300" placeholder="Concreta y respetuosa. Ej.: «En la 3 copien la frase donde dice que…»">${esc(s)}</textarea>
+    <p class="hint">Coevaluar no es poner nota: es ayudar a que la explicación quede mejor.</p></div>
+  <button class="btn full" data-act="enviarRev" ${abierta()?'':'disabled'}>📨 Enviar revisión</button>`;
+}
+function marcasHTML(c){ return CONFIG.cotejo.map((t,i)=>{ const v = String(c||'').charAt(i); return `<li><span class="mk ${v==='S'?'s':'n'}" aria-label="${v==='S'?'Sí':'No'}">${v==='S'?'✓':'✕'}</span><span class="tx">${esc(t)}</span></li>`; }).join(''); }
+function vDevol(f){
+  const recibidas = revsDe(yo().uid);
+  const pauta = LV.est && LV.est.pauta;
+  let h = recibidas.length ? recibidas.map((r,k)=>`<div class="card"><span class="tag">Revisión ${k+1} · Grupo ${esc(r.g)}</span><ul class="cot">${marcasHTML(r.c)}</ul>${r.s?`<div class="dato"><b>Sugerencia:</b> ${esc(r.s)}</div>`:''}</div>`).join('')
+    : `<div class="card sand"><p style="margin:0">Aún nadie revisó tu diagnóstico. Si no llega, pídele al profe que te asigne a alguien.</p></div>`;
+  h += `<div class="card"><h3>Mejora tu diagnóstico</h3><p>Lee las sugerencias y corrige lo que haga falta. El profe ve tu primera versión y la mejorada.</p><button class="btn gold" data-act="mejorar" ${abierta()?'':'disabled'}>✏️ Mejorar mi diagnóstico</button></div>`;
+  if(pauta) h += `<div class="card dark"><h3>Orientación del profe · Ficha ${f.id}</h3><p style="margin:0">${esc(f.pauta)}</p></div>`;
+  return h;
+}
+
+/* =====================================================================
+   VISTA DOCENTE
+   ===================================================================== */
+let DOC = { proy: false, filtro: '' };
+function enlaceEst(){ return location.href.split('?')[0] + '?a=' + ACT_ID + '&sala=' + encodeURIComponent(salaActual()); }
+function renderDocente(){
+  sinTabs(); document.body.classList.add('wide');
+  const sala = (S.sala||'').trim();
+  const diags = Object.entries(LV.diag||{}).map(([u,d])=>Object.assign({ uid: u }, d)).filter(d=>d && d.f);
+  const revs = Object.values(LV.rev||{}).filter(Boolean);
+  const sinRev = diags.filter(d=>!revsDe(d.uid).length).length;
+  const n = faseN(fase());
+  const top = `<header class="top"><div class="id"><div class="t1">🩺 ${esc(CONFIG.titulo)} · Panel del profe</div><div class="t2">Sala: ${esc(sala ? salaActual() : 'sin elegir')}${LV.on?' · en vivo':''}</div></div><button data-act="proy">${DOC.proy?'Panel':'Proyectar'}</button></header>`;
+  const porFicha = CONFIG.fichas.map(f=>({ f, ds: diags.filter(d=>d.f === f.id).sort((a,b)=>(+a.g||0)-(+b.g||0) || String(a.n).localeCompare(String(b.n))) }));
+  if(DOC.proy){
+    $app.innerHTML = top + `<main class="wrap"><div class="card dark" style="text-align:center"><div class="k" style="color:var(--gold-b);font-weight:800;letter-spacing:.1em">FASE ACTUAL</div><h1 style="color:#fff">${FASES[n][1]} ${FASES[n][2]}</h1><p style="margin:0;font-size:1.1rem">${['Lean su caso y respondan las 4 preguntas. Cada integrante envía su diagnóstico.','Abran «Revisar»: cada uno revisa el diagnóstico de otro grupo con la lista de cotejo.','Abran «Devolución»: lean su revisión y mejoren su diagnóstico.'][n]}</p></div>
+      <div class="stats big">${porFicha.map(x=>`<div class="stat"><b>${x.ds.length}</b><span>${x.f.icono} Ficha ${x.f.id} · ${esc(x.f.titulo)}</span></div>`).join('')}</div>
+      <div class="stats big" style="margin-top:10px"><div class="stat"><b>${diags.length}</b><span>diagnósticos</span></div><div class="stat"><b>${revs.length}</b><span>revisiones</span></div></div>
+      <p class="small" style="text-align:center;margin-top:16px">Entren en: <b>${esc(enlaceEst().replace(/^https?:\/\//,''))}</b></p></main>`;
+    return;
+  }
+  const lista = porFicha.map(({ f, ds })=>`<details class="d" ${ds.length?'open':''}><summary><span style="font-size:1.4rem">${f.icono}</span> Ficha ${f.id} · ${esc(f.titulo)}<span class="sp"></span><span class="pill">${ds.length} envío${ds.length===1?'':'s'}</span></summary><div class="bd">
+    <div class="dato" style="margin:0 0 8px"><b>Pauta:</b> ${esc(f.pauta)}</div>
+    ${ds.length ? ds.map(d=>entradaDoc(d, f)).join('') : '<p class="small">Nadie ha enviado esta ficha todavía.</p>'}</div></details>`).join('');
+  $app.innerHTML = top + `<main class="wrap">
+    ${LV.err?`<div class="card warn"><p style="margin:0">${esc(LV.err)}</p></div>`:''}
+    <div class="card">
+      <label class="lb" for="sala" style="margin-top:0">Sala (curso)</label>
+      <div class="row"><input type="text" id="sala" data-in="salaDoc" value="${esc(S.sala)}" placeholder="Ejemplo: 7a" maxlength="20" style="flex:1;min-width:160px"><button class="btn sm" data-act="conectarSala">Abrir sala</button></div>
+      ${sala ? `<p class="hint">Enlace para tus estudiantes: <b>${esc(enlaceEst())}</b> <button class="btn ghost sm" data-act="copiar">Copiar</button></p>` : '<p class="hint">Usa un código por curso (por ejemplo 7a y 7b) para que cada curso trabaje en su propia sala.</p>'}
+    </div>
+    ${sala ? `<div class="card">
+      <h3>Fase de la clase</h3>
+      <div class="seg" role="group" aria-label="Fase">${FASES.map((x,i)=>`<button data-act="fase" data-v="${x[0]}" class="${i===n?'on':''}" aria-pressed="${i===n}">${x[1]} ${x[2]}</button>`).join('')}</div>
+      <p class="hint">Los estudiantes ven abrirse «Revisar» en el intercambio y «Devolución» en la última fase.</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ${LV.est&&LV.est.pauta?'gold':'ghost'} sm" data-act="pauta">${LV.est&&LV.est.pauta?'✓ Orientación visible':'Mostrar orientación a estudiantes'}</button>
+        <button class="btn ${abierta()?'ghost':'gold'} sm" data-act="abrir">${abierta()?'🔒 Cerrar envíos':'🔓 Abrir envíos'}</button>
+        <button class="btn ghost sm" data-act="csv" ${diags.length?'':'disabled'}>⬇️ Descargar CSV</button>
+        <a class="btn ghost sm" href="?a=${ACT_ID}&sala=${encodeURIComponent(salaActual())}&alumno">👀 Vista de estudiante</a>
+      </div>
+    </div>
+    <div class="stats" style="margin-bottom:14px"><div class="stat"><b>${diags.length}</b><span>diagnósticos</span></div><div class="stat"><b>${revs.length}</b><span>revisiones hechas</span></div><div class="stat"><b>${sinRev}</b><span>sin revisión recibida</span></div><div class="stat"><b>${diags.filter(d=>d.v>1).length}</b><span>versiones mejoradas</span></div></div>
+    ${lista}` : ''}
+  </main>`;
+}
+function entradaDoc(d, f){
+  const r = d.r || {}, rec = revsDe(d.uid);
+  const chk = CONFIG.preguntas.filter(q=>q.opciones && f.clave && f.clave[q.k]).map(q=>{ const ok = r[q.k] === f.clave[q.k]; return `<span class="pill ${r[q.k]?(ok?'ok':'bad'):''}">${q.k.toUpperCase()}: ${esc(r[q.k]||'—')} ${r[q.k]?(ok?'✓':'✕'):''}</span>`; }).join(' ');
+  const r0 = d.r0 ? `<details style="margin-top:6px"><summary class="small" style="cursor:pointer;font-weight:800">Ver primera versión</summary>${respuestasHTML({ r: d.r0 })}</details>` : '';
+  return `<div class="ent"><div class="row" style="gap:6px"><b>Grupo ${esc(d.g)} · ${esc(d.n)}</b>${d.v>1?'<span class="pill gold">mejorado</span>':''}<span class="small">${hhmm(d.t)}</span><span style="flex:1"></span>${chk}</div>
+    <details><summary class="small" style="cursor:pointer;font-weight:800;margin-top:4px">Respuestas</summary>${respuestasHTML(d)}${r0}</details>
+    ${rec.length ? rec.map(x=>`<div class="small" style="margin-top:4px">🔍 Revisión de ${esc(x.n)} (G${esc(x.g)}): ${String(x.c||'').split('').map(v=>v==='S'?'✓':'✕').join(' ')}${x.s?' · «'+esc(x.s)+'»':''}</div>`).join('') : '<div class="small" style="margin-top:4px;color:var(--danger)">Sin revisión recibida</div>'}</div>`;
+}
+function csv(){
+  const q = s => '"' + String(s==null?'':s).replace(/"/g,'""') + '"';
+  const cab = ['Grupo','Estudiante','Ficha','Versión','Hora'].concat(CONFIG.preguntas.flatMap(p=>p.opciones?[p.k+' opción',p.k+' explicación']:[p.k])).concat(['Revisiones recibidas','Cotejo','Sugerencias']);
+  const filas = Object.entries(LV.diag||{}).map(([u,d])=>{ const r = d.r||{}, rec = revsDe(u);
+    return [d.g, d.n, d.f, d.v, hhmm(d.t)].concat(CONFIG.preguntas.flatMap(p=>p.opciones?[r[p.k],r[p.k+'t']]:[r[p.k]])).concat([rec.length, rec.map(x=>x.c).join(' | '), rec.map(x=>x.s).join(' | ')]); });
+  const txt = '﻿' + [cab].concat(filas).map(f=>f.map(q).join(';')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = ACT_ID + '-' + salaActual() + '.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
+/* =====================================================================
+   ACCIONES
+   ===================================================================== */
+function enviarDiag(){
+  if(!LV.on) return toast('Sin conexión con la sala.');
+  const r = respActual(), falta = CONFIG.preguntas.filter(q=>q.opciones ? !r[q.k] || !(r[q.k+'t']||'').trim() : !(r[q.k]||'').trim());
+  if(falta.length) return toast('Te falta responder: ' + falta.map(q=>CONFIG.preguntas.indexOf(q)+1).join(', '));
+  const limpio = {}; Object.keys(r).forEach(k=>{ if(/^[a-z0-9]{1,8}$/.test(k) && String(r[k]).trim()) limpio[k] = cut(r[k], 600); });
+  const d = miDiag(), mejora = S.mejora && d;
+  const obj = { n: miNombre() || 'Estudiante', g: String(S.grupo), f: S.ficha, r: limpio, v: mejora ? Math.min(20, (+d.v||1) + 1) : (d ? (+d.v||1) : 1), t: ahoraSrv() };
+  if(d && d.r0) obj.r0 = d.r0; else if(mejora) obj.r0 = d.r;
+  LV.rt.R.set(ref('diag/' + yo().uid), obj).then(()=>{ S.r = {}; S.mejora = false; save(); toast(mejora ? 'Versión mejorada guardada ✓' : 'Diagnóstico enviado ✓'); render(true); })
+    .catch(e=>toast('No se pudo enviar: ' + (e.code === 'PERMISSION_DENIED' ? 'el profe cerró los envíos o tu cuenta no está verificada.' : (e.message||e))));
+}
+function enviarRev(){
+  if(!LV.on) return toast('Sin conexión con la sala.');
+  const hecha = miRev(), a = hecha ? hecha.a : S.asign;
+  if(!a || !LV.diag[a]) return toast('No hay diagnóstico asignado.');
+  const base = hecha ? String(hecha.c||'') : '';
+  const c = CONFIG.cotejo.map((_,i)=>(S.rev.c||{})[i] || base.charAt(i) || '').join('');
+  if(c.length < CONFIG.cotejo.length) return toast('Marca Sí o No en todos los criterios.');
+  const s = cut((S.rev.s || (hecha && hecha.s) || '').trim(), 300);
+  if(s.length < 10) return toast('Escribe una sugerencia (al menos una frase).');
+  LV.rt.R.set(ref('rev/' + yo().uid), { n: miNombre() || 'Estudiante', g: String(S.grupo), a, c, s, t: ahoraSrv() })
+    .then(()=>{ S.rev = { c: {}, s: '' }; S.editRev = false; save(); toast('Revisión enviada ✓'); render(true); })
+    .catch(e=>toast('No se pudo enviar: ' + (e.message||e)));
+}
+function estado(cambios){ if(!LV.on) return toast('Abre una sala primero.'); LV.rt.R.update(ref('estado'), cambios).catch(e=>toast('No se pudo cambiar: ' + (e.message||e))); }
+
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const act = b.dataset.act, v = b.dataset.v;
+  if(b.tagName === 'A' && b.getAttribute('href') === '#') e.preventDefault();
+  switch(act){
+    case 'entrar': if(window.DF) DF.entrar().catch(err=>{ if(!err||!err.cancelado) toast('No se pudo entrar: '+((err&&err.message)||err)); }); break;
+    case 'salir': if(window.DF) DF.salir().then(()=>location.reload()); break;
+    case 'grupo': S.grupo = v; if(S.asign && LV.diag[S.asign] && String(LV.diag[S.asign].g) === v) S.asign = ''; save(); render(true); break;
+    case 'ficha': S.ficha = v; S.tab = 'ficha'; save(); conectar(); render(); window.scrollTo(0,0); break;
+    case 'inicio': S.tab = 'inicio'; save(); render(); window.scrollTo(0,0); break;
+    case 'tab': if(!tabHabilitada(v)) return; S.tab = v; save(); render(); window.scrollTo(0,0); break;
+    case 'opt': S.r = S.r || {}; S.r[b.dataset.k] = v; save(); b.parentNode.querySelectorAll('button').forEach(x=>{ const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); break;
+    case 'enviarDiag': enviarDiag(); break;
+    case 'mejorar': S.mejora = true; S.r = Object.assign({}, (miDiag()||{}).r || {}); S.tab = 'diag'; save(); render(); window.scrollTo(0,0); break;
+    case 'cot': S.rev.c = S.rev.c || {}; S.rev.c[b.dataset.i] = v; save(); b.parentNode.querySelectorAll('button').forEach(x=>{ const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); break;
+    case 'enviarRev': enviarRev(); break;
+    case 'editRev': S.editRev = true; save(); render(true); break;
+    case 'conectarSala': desconectar(); save(); conectar(); render(true); break;
+    case 'fase': estado({ fase: v }); break;
+    case 'pauta': estado({ pauta: !(LV.est && LV.est.pauta) }); break;
+    case 'abrir': estado({ abierta: !abierta() }); break;
+    case 'proy': DOC.proy = !DOC.proy; render(); break;
+    case 'csv': csv(); break;
+    case 'copiar': (navigator.clipboard ? navigator.clipboard.writeText(enlaceEst()) : Promise.reject()).then(()=>toast('Enlace copiado'), ()=>toast('Selecciona el enlace y cópialo')); break;
+  }
+});
+let salaT = null;
+document.addEventListener('input', e=>{
+  const el = e.target;
+  if(el.dataset.r){ S.r = S.r || {}; S.r[el.dataset.r] = el.value; save(); return; }
+  if(el.dataset.in === 'sug'){ S.rev.s = el.value; save(); return; }
+  if(el.dataset.in === 'sala'){ S.sala = limpiaSala(el.value) === 'general' && !el.value.trim() ? '' : el.value.trim(); save(); clearTimeout(salaT); salaT = setTimeout(()=>{ desconectar(); conectar(); render(true); const i = document.getElementById('sala'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 700); return; }
+  if(el.dataset.in === 'salaDoc'){ S.sala = el.value.trim(); save(); return; }
+});
+document.addEventListener('keydown', e=>{ if(e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'salaDoc'){ desconectar(); conectar(); render(true); } });
+
+if(CONFIG) document.title = CONFIG.titulo + ' · Análisis de fichas';
+conectarCuenta();
+render();
+})();
+</script>
+</body>
+</html>
