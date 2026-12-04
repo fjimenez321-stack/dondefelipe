@@ -24,7 +24,7 @@ export class Controles {
       if (!this.activo) return;
       const c = e.code;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
-      if (!this.k.has(c)) { if (c === 'KeyC' || c === 'F5') this.pulsos.add('camara'); if (c === 'KeyE' || c === 'KeyF') this.pulsos.add('usar'); }
+      if (!this.k.has(c)) { if (c === 'KeyC' || c === 'F5') this.pulsos.add('camara'); if (c === 'KeyE' || c === 'KeyF') this.pulsos.add('usar'); if (c === 'KeyN') this.pulsos.add('noche'); }
       if (c === 'F5') e.preventDefault();
       this.k.add(c);
     });

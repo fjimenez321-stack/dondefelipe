@@ -92,11 +92,13 @@ window.mensualesDe = function (ids) {
 };
 // Documento que marca el reclamo del mes (el de Nietzsche conserva el formato antiguo).
 window.idPoderMes = function (cuenta, mes, gid) { return gid === 'nietzsche' ? cuenta + '__' + mes : cuenta + '__' + mes + '__' + gid; };
-// doble = ese gatito es tu mascota y está bien cuidada (ver gatitos/mascota.js): ×2.
-window.textoMensual = function (g, doble) {
-  var p = doble ? { formativas: g.mensual.formativas * 2, sumativas: g.mensual.sumativas * 2 } : g.mensual;
+// x = multiplicador (ver MASCOTA.multiplicador en gatitos/mascota.js): 1 normal · 2 si ese gatito es tu mascota
+// bien cuidada · 3 si además floreció (×2 × 1,5). (true se lee como 2, por compatibilidad.)
+window.textoMensual = function (g, x) {
+  x = x === true ? 2 : (x || 1);
+  var p = { formativas: g.mensual.formativas * x, sumativas: g.mensual.sumativas * x };
   // «ramo»: en qué asignatura se aplican (Miauricio y Gruñona). Debe coincidir con itemMensual() en las reglas.
-  return g.nombre + ': ' + window.textoPoderDia(p) + ' del mes' + (doble ? ' (×2 mascota feliz)' : '') + (g.mensual.ramo ? ' · ' + g.mensual.ramo : '');
+  return g.nombre + ': ' + window.textoPoderDia(p) + ' del mes' + (x === 2 ? ' (×2 mascota feliz)' : x === 3 ? ' (×3 floración feliz)' : '') + (g.mensual.ramo ? ' · ' + g.mensual.ramo : '');
 };
 window.poderDelMes = function (ids) {
   var f = 0, s = 0;
