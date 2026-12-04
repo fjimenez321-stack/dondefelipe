@@ -2,6 +2,7 @@
    Premios y castigos de la ruleta y los cofres (para los historiales).
    Lo usan ruleta.html (historial completo), cuenta.html (Mi cuenta) y
    panel-profe.html. Solo lee movimientos ya guardados: no escribe nada.
+   Incluye los movimientos de tipo ruleta, cofre y cofre-super.
    window.PREMIOS.clasificar(mov) → { clase: 'premio'|'castigo'|'neutro', ico, txt, origen } o null
    ═══════════════════════════════════════════════════════════════ */
 (function () {
@@ -19,8 +20,10 @@
   }
 
   function clasificar(m) {
-    if (!m || (m.tipo !== 'ruleta' && m.tipo !== 'cofre')) return null;
+    if (!m || (m.tipo !== 'ruleta' && m.tipo !== 'cofre' && m.tipo !== 'cofre-super')) return null;
     var mot = String(m.motivo || ''), t = texto(m), clase, ico;
+    // Súper cofre (desde el 1 dic. 2026): siempre es premio, el «Súper cupón» para la Tienda.
+    if (m.tipo === 'cofre-super') return { clase: 'premio', ico: '🌟', txt: t.replace(/^🌟 Súper cofre: /, 'Súper cofre: ') || 'Súper cofre', origen: 'cofre especial' };
     var origen = m.tipo === 'ruleta' ? 'ruleta' : (/^Cofre especial/.test(mot) ? 'cofre especial' : 'cofre');
     if (m.llaveRota || /se rompió la/.test(t)) { clase = 'neutro'; ico = '💥'; }
     else if (m.item === DISERTACION || /disertación/i.test(t)) {
