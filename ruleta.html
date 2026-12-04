@@ -664,7 +664,7 @@ async function resolver() {
     }
     // Resumen para la página (las reglas comprueban que el balance sume exactamente este tiro).
     const entrada = entradaHist(n, res.monto - ret, res.motivo, res.beneficio || res.tipo === 'cofre' ? 'b' : gatoNuevo || res.tipo === 'acciones' ? 'g' : '');
-    const base = Array.isArray(r.ult) ? r.ult : (hist && !hist.error ? hist.ult || [] : []);
+    const base = Array.isArray(r.ult) ? r.ult : [];   // sin resumen guardado, las reglas solo aceptan crearlo con este tiro
     const cierre = { pendiente: false, actualizado: F.serverTimestamp(), ult: [entrada].concat(base.filter(x => x.t !== n)).slice(0, 8) };
     const netoAntes = typeof r.neto === 'number' ? r.neto : (hist && typeof hist.neto === 'number' ? hist.neto : null);
     const nresAntes = typeof r.nres === 'number' ? r.nres : (hist && typeof hist.nres === 'number' ? hist.nres : null);
