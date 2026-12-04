@@ -283,8 +283,19 @@ const cut = (v, n) => String(v == null ? '' : v).slice(0, n);
 const limpiaSala = x => String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0, 20) || 'general';
 const hhmm = t => { const d = new Date(+t||Date.now()); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
 const ahoraSrv = () => (window.DF && DF.ahora) ? DF.ahora() : Date.now();
+/* Hora de los envíos: la pone el servidor de Firebase. Con la hora del equipo, un reloj adelantado
+   entre 1 y 2 minutos hacía que las reglas rechazaran el envío (DF.ahora solo corrige desfases > 2 min). */
+const horaSrv = () => (LV.rt && LV.rt.R && LV.rt.R.serverTimestamp) ? LV.rt.R.serverTimestamp() : ahoraSrv();
+/* Explica por qué Firebase rechazó un envío (antes todo se mostraba como «el profe cerró los envíos»). */
+function motivoRechazo(e){
+  const u = yo();
+  if(!abierta()) return 'el profe cerró los envíos.';
+  if(u && u.emailVerified === false) return 'tu cuenta no tiene el correo verificado. Entra con Google o con el enlace que llega a tu correo.';
+  if(e && /PERMISSION_DENIED|permission/i.test(e.code || e.message || '')) return 'Firebase rechazó el envío (permiso denegado). Avísale al profe' + (esProfe() ? ': revisa que estén publicadas las reglas de la Realtime Database.' : '.');
+  return (e && (e.message || e.code)) || String(e);
+}
 function hash(str){ let h = 5381; for(let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h; }
-function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('on'), 2400); }
+function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('on'), Math.max(2400, t.length * 60)); }
 
 const Q = new URLSearchParams(location.search);
 const ACT_ID = limpiaSala(Q.get('a') || 'consultorio');
@@ -640,7 +651,7 @@ function vRubricaDocente(diags){
 function guardarNota(uid, cambios){
   if(!LV.on) return toast('Abre una sala primero.');
   const d = LV.diag[uid] || {}, act = LV.notas[uid] || {};
-  const obj = { n: cut(d.n || act.n || 'Estudiante', 40), g: String(d.g || act.g || '0'), c: act.c || '0'.repeat(RUB().length), o: act.o || '', t: ahoraSrv() };
+  const obj = { n: cut(d.n || act.n || 'Estudiante', 40), g: String(d.g || act.g || '0'), c: act.c || '0'.repeat(RUB().length), o: act.o || '', t: horaSrv() };
   Object.assign(obj, cambios); if(!obj.o) delete obj.o;
   LV.notas[uid] = obj;   // respuesta inmediata en pantalla
   return LV.rt.R.set(LV.rt.R.ref(LV.rt.rtdb, LV.notasBase + '/' + uid), obj).catch(e=>toast('No se pudo guardar la nota: ' + (e.message||e)));
@@ -690,10 +701,10 @@ function enviarDiag(){
   if(falta.length) return toast('Te falta responder: ' + falta.map(q=>CONFIG.preguntas.indexOf(q)+1).join(', '));
   const limpio = {}; Object.keys(r).forEach(k=>{ if(/^[a-z0-9]{1,8}$/.test(k) && String(r[k]).trim()) limpio[k] = cut(r[k], 600); });
   const d = miDiag(), mejora = S.mejora && d;
-  const obj = { n: miNombre() || 'Estudiante', g: String(S.grupo), f: S.ficha, r: limpio, v: mejora ? Math.min(20, (+d.v||1) + 1) : (d ? (+d.v||1) : 1), t: ahoraSrv() };
+  const obj = { n: miNombre() || 'Estudiante', g: String(S.grupo), f: S.ficha, r: limpio, v: mejora ? Math.min(20, (+d.v||1) + 1) : (d ? (+d.v||1) : 1), t: horaSrv() };
   if(d && d.r0) obj.r0 = d.r0; else if(mejora) obj.r0 = d.r;
   LV.rt.R.set(ref('diag/' + yo().uid), obj).then(()=>{ S.r = {}; S.mejora = false; save(); toast(mejora ? 'Versión mejorada guardada ✓' : 'Diagnóstico enviado ✓'); render(true); })
-    .catch(e=>toast('No se pudo enviar: ' + (e.code === 'PERMISSION_DENIED' ? 'el profe cerró los envíos o tu cuenta no está verificada.' : (e.message||e))));
+    .catch(e=>{ console.warn('[fichas] envío rechazado', e); toast('No se pudo enviar: ' + motivoRechazo(e)); });
 }
 function enviarRev(){
   if(!LV.on) return toast('Sin conexión con la sala.');
@@ -704,9 +715,9 @@ function enviarRev(){
   if(c.length < CONFIG.cotejo.length) return toast('Marca Sí o No en todos los criterios.');
   const s = cut((S.rev.s || (hecha && hecha.s) || '').trim(), 300);
   if(s.length < 10) return toast('Escribe una sugerencia (al menos una frase).');
-  LV.rt.R.set(ref('rev/' + yo().uid), { n: miNombre() || 'Estudiante', g: String(S.grupo), a, c, s, t: ahoraSrv() })
+  LV.rt.R.set(ref('rev/' + yo().uid), { n: miNombre() || 'Estudiante', g: String(S.grupo), a, c, s, t: horaSrv() })
     .then(()=>{ S.rev = { c: {}, s: '' }; S.editRev = false; save(); toast('Revisión enviada ✓'); render(true); })
-    .catch(e=>toast('No se pudo enviar: ' + (e.message||e)));
+    .catch(e=>{ console.warn('[fichas] revisión rechazada', e); toast('No se pudo enviar: ' + motivoRechazo(e)); });
 }
 function estado(cambios){ if(!LV.on) return toast('Abre una sala primero.'); LV.rt.R.update(ref('estado'), cambios).catch(e=>toast('No se pudo cambiar: ' + (e.message||e))); }
 
