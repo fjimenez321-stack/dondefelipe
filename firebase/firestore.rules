@@ -1290,21 +1290,17 @@ service cloud.firestore {
     // Seguridad (14 nov. 2026): cada entrada de «ult» tiene forma fija y texto corto; la entrada nueva debe
     // ser ESTE tiro con su resultado real y las demás, las anteriores corridas un lugar (nadie puede escribir
     // tiros inventados ni textos largos que vea el profe). Una vez creado, el resumen no se puede borrar.
-    function entradaUlt(l, i) {
-      return l.size() <= i || (l[i] is map && l[i].keys().hasOnly(['t', 'e', 'x', 'k'])
-        && l[i].get('t', 0) is number && l[i].get('e', 0) is number
-        && texto(l[i].get('x', ''), 60) && texto(l[i].get('k', ''), 1));
-    }
-    function listaUlt(l) {
-      return l is list && l.size() <= 8 && entradaUlt(l, 0) && entradaUlt(l, 1) && entradaUlt(l, 2) && entradaUlt(l, 3)
-        && entradaUlt(l, 4) && entradaUlt(l, 5) && entradaUlt(l, 6) && entradaUlt(l, 7);
-    }
+    // Versión liviana (4 dic. 2026): la consola rechazaba con «error desconocido» la versión que revisaba las 8 entradas
+    // una por una (se multiplicaba al compilar). Ahora solo se revisa la entrada nueva: las demás deben ser idénticas a las
+    // ya guardadas, corridas un lugar; y si aún no hay resumen, se crea solo con este tiro.
     function ultNueva(a, b, m) {
-      return b.ult is list && b.ult.size() >= 1 && entradaUlt(b.ult, 0)
-        && b.ult[0].t == a.n && b.ult[0].e == m.monto - a.get('retenido', 0)
-        && (a.get('ult', null) is list
-          ? (b.ult.size() == (a.ult.size() < 8 ? a.ult.size() + 1 : 8) && b.ult[1:b.ult.size()] == a.ult[0:b.ult.size() - 1])
-          : listaUlt(b.ult));
+      let n = a.get('ult', null) is list ? a.ult.size() : 0;
+      let e = b.ult[0];
+      return b.ult is list && b.ult.size() == (n < 8 ? n + 1 : 8)
+        && e is map && e.keys().hasOnly(['t', 'e', 'x', 'k']) && e.get('t', -1) == a.n
+        && e.get('e', null) == m.monto - a.get('retenido', 0)
+        && texto(e.get('x', ''), 60) && texto(e.get('k', ''), 1)
+        && (n == 0 || b.ult[1:b.ult.size()] == a.ult[0:b.ult.size() - 1]);
     }
     function resumenRuleta(a, b, m) {
       return (!b.keys().hasAny(['ult']) || ultNueva(a, b, m))
