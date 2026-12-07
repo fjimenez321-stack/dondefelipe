@@ -674,7 +674,7 @@ async function resolver() {
     if (gatoNuevo || res.escapa) {
       const nuevos = gatoNuevo ? ids.concat([res.gatito]) : ids.filter(g => g !== res.escapa);
       tx.set(rg, { uid: usuario.uid, nombre: DF.nombreCorto(usuario.displayName, usuario.email).slice(0, 80), ids: nuevos,
-        favorito: prev.favorito && nuevos.includes(prev.favorito) ? prev.favorito : (gatoNuevo ? res.gatito : (nuevos[0] || null)), actualizado: F.serverTimestamp() });
+        favorito: prev.favorito && nuevos.includes(prev.favorito) ? prev.favorito : (gatoNuevo ? res.gatito : (nuevos[0] || null)), actualizado: F.serverTimestamp() }, { merge: true });
     }
     if (res.accion) tx.set(rp, { cuenta: cuentaId, ticker: res.accion.ticker, acciones: (p.acciones || 0) + res.accion.acciones,
       invertido: p.invertido || 0, retirado: p.retirado || 0, nombre: nom, curso: c.curso || '', actualizado: F.serverTimestamp() });
@@ -1046,6 +1046,9 @@ const COFRES = {
   }
 };
 let misCofres = [], misLlaves = [], cofreAbriendo = false;
+// Cofres a medio abrir que ya se intentaron terminar solos en esta visita: si fallan, no se reintenta en bucle
+// (antes un error permanente dejaba la pantalla «Abriendo el cofre…» reintentando para siempre).
+const cofresAutoIntentados = new Set();
 const esLlave = m => !!COFRES.llaves[m.item];
 // Llave que se usará para un cofre: la más barata que lo abra.
 const llavePara = tipo => misLlaves.filter(m => m.canje === 'pendiente' && COFRES.llaves[m.item].abre.includes(tipo))
@@ -1086,7 +1089,7 @@ async function cofresCargar() {
   cofresPintar();
   // Si quedó uno a medio abrir (se cortó internet), se termina solo: lo retenido vuelve con su premio.
   const pend = misCofres.find(c => c.estado === 'abriendo');
-  if (pend && !cofreAbriendo) abrirCofre(pend.id);
+  if (pend && !cofreAbriendo && !cofresAutoIntentados.has(pend.id)) { cofresAutoIntentados.add(pend.id); abrirCofre(pend.id); }
 }
 function cofresPintar() {
   const box = $('cofres');
@@ -1212,6 +1215,12 @@ async function abrirCofre(id) {
   img.src = 'cofres/' + (c0.tipo === 'raro' ? 'especial' : 'abrir-1') + '.webp'; img.className = 'agita';
   if (sonido) { iniciarAudio(); beep(220, .1, 'square', .06); beep(260, .1, 'square', .06, .15); }
   const t0 = Date.now();
+  // Si la conexión se cuelga, que nunca quede atrapado en «Abriendo…»: a los 20 s aparece el botón para cerrar.
+  const vigia = setTimeout(() => {
+    if (!cofreAbriendo) return;
+    $('cfTxt').textContent = 'Está tardando más de lo normal (conexión lenta). Puedes cerrar: si alcanzó a abrirse, el resultado queda guardado; si no, toca «Terminar de abrir».';
+    $('cfOk').hidden = false;
+  }, 20000);
   try {
     const { F, db } = await DF.listo(); await (DF.reloj ? DF.reloj() : null);
     const rc = F.doc(db, 'banco_cuentas', cuentaId), rf = F.doc(db, 'cofres', id), rg = F.doc(db, 'gatitos', usuario.uid);
@@ -1276,7 +1285,7 @@ async function abrirCofre(id) {
       if (gatoNuevo) {
         const nuevos = ids.concat([r.gatito]);
         tx.set(rg, { uid: usuario.uid, nombre: DF.nombreCorto(usuario.displayName, usuario.email).slice(0, 80), ids: nuevos,
-          favorito: prev.favorito && nuevos.includes(prev.favorito) ? prev.favorito : r.gatito, actualizado: F.serverTimestamp() });
+          favorito: prev.favorito && nuevos.includes(prev.favorito) ? prev.favorito : r.gatito, actualizado: F.serverTimestamp() }, { merge: true });
       }
       return Object.assign(r, { saldo, tipo: f.tipo, idMov: 'op-' + cuentaId + '-' + ops, superNuevo: superNuevo ? Object.assign({ id: 's-' + id }, superNuevo, { creado: { toMillis: () => Date.now() } }) : null });
     });
@@ -1292,7 +1301,7 @@ async function abrirCofre(id) {
       const f = misCofres.find(x => x.id === id); if (f) f.estado = 'cerrado';
       if (cuenta) cuenta.saldo = res.saldo;
       cofresPintar(); pintar();
-      $('cfOk').hidden = false; $('cfOk').focus(); cofreAbriendo = false;
+      clearTimeout(vigia); $('cfOk').hidden = false; $('cfOk').focus(); cofreAbriendo = false;
       return;
     }
     if (res.malo || res.nada) { img.src = 'cofres/' + (res.malo ? 'danado' : 'vacio') + '.webp'; rayos.className = 'cf-rayos' + (res.malo ? ' on mal' : ''); if (sonido) sonCastigo(); }
@@ -1317,11 +1326,13 @@ async function abrirCofre(id) {
     if (histTodo) { histTodo = null; pintarHistorial(); }   // el historial completo se vuelve a leer al pedirlo
     cofresPintar(); pintar();
   } catch (e) {
+    console.warn('abrir cofre', id, e);
     img.className = ''; $('cfTit').textContent = 'No se pudo abrir';
     $('cfTxt').textContent = (/permission|insufficient/i.test(e.message || '') ? 'El banco rechazó la operación (si recién hubo cambios, el profe debe publicar las reglas nuevas)' : (e.message || String(e)))
-      + '. Si algo quedó retenido, vuelve a entrar: el cofre se termina de abrir solo; si sigue trabado, el profe puede destrabarlo.';
-    cofresUlt = ''; cofreAbriendo = false; cofresCargar();
+      + '. Si algo quedó retenido, toca «Terminar de abrir» para reintentar; si sigue fallando, el profe puede destrabarlo (Panel del profe → Cofres).';
+    cofresUlt = ''; cofreAbriendo = false; cofresCargar();   // solo refresca la lista: ya no reintenta solo
   }
+  clearTimeout(vigia);
   $('cfOk').hidden = false; $('cfOk').focus();
   cofreAbriendo = false;
 }

@@ -884,7 +884,7 @@ async function accionPublicacion(accion, id) {
         else if (pub.tipo === 'cofre') tx.update(F.doc(db, 'cofres', pub.cofre), { estado: 'cerrado' });
         else if (pub.tipo === 'gatito') {
           const prev = sg.exists() ? sg.data() : { nombre: pub.vendedorNombre, ids: [], favorito: null }, ids = (prev.ids || []).includes(pub.gatito) ? prev.ids : (prev.ids || []).concat([pub.gatito]);
-          tx.set(rg, { uid: pub.uid, nombre: String(prev.nombre || pub.vendedorNombre || '').slice(0, 80), ids, favorito: prev.favorito && ids.includes(prev.favorito) ? prev.favorito : pub.gatito, actualizado: F.serverTimestamp() });
+          tx.set(rg, { uid: pub.uid, nombre: String(prev.nombre || pub.vendedorNombre || '').slice(0, 80), ids, favorito: prev.favorito && ids.includes(prev.favorito) ? prev.favorito : pub.gatito, actualizado: F.serverTimestamp() }, { merge: true });
         }
         tx.update(rpub, { estado: 'retirado', actualizado: F.serverTimestamp() });
       }
@@ -1337,7 +1337,7 @@ async function autorizarPedido(p) {
         tx.update(rmc, { canje: 'pendiente', canjeNota: 'Comprado a ' + p.vendedorNombre, canjeFecha: F.serverTimestamp(), canjeProfe: profe });
       } else {
         const prev = sgc.exists() ? sgc.data() : { nombre: p.compradorNombre, ids: [], favorito: null }, ids = (prev.ids || []).concat([pub.gatito]);
-        tx.set(rgc, { uid: p.uid, nombre: String(prev.nombre || p.compradorNombre).slice(0, 80), ids, favorito: prev.favorito && ids.includes(prev.favorito) ? prev.favorito : pub.gatito, actualizado: F.serverTimestamp() });
+        tx.set(rgc, { uid: p.uid, nombre: String(prev.nombre || p.compradorNombre).slice(0, 80), ids, favorito: prev.favorito && ids.includes(prev.favorito) ? prev.favorito : pub.gatito, actualizado: F.serverTimestamp() }, { merge: true });
         tx.update(rmc, { canje: 'entregada', canjeNota: 'Gatito de ' + p.vendedorNombre, canjeFecha: F.serverTimestamp(), canjeProfe: profe });
       }
       tx.update(rpub, { estado: 'vendido', actualizado: F.serverTimestamp() });

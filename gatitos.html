@@ -936,7 +936,7 @@ async function comprar(oid) {
     tx.update(ro, { stock: o.stock === -1 ? -1 : o.stock - 1, vendidos: (o.vendidos || 0) + 1 });
     const nuevos = ids.concat([g.id]);
     tx.set(rg, { uid: usuario.uid, nombre: DF.nombreCorto(usuario.displayName, usuario.email).slice(0, 80), ids: nuevos,
-      favorito: prev.favorito && nuevos.includes(prev.favorito) ? prev.favorito : g.id, actualizado: F.serverTimestamp() });
+      favorito: prev.favorito && nuevos.includes(prev.favorito) ? prev.favorito : g.id, actualizado: F.serverTimestamp() }, { merge: true });
     tx.set(F.doc(db, 'gatitos_ventas', opId), { gatito: g.id, oferta: oid, precio: o.precio, nombre: DF.nombreCorto(usuario.displayName, usuario.email).slice(0, 40), fecha: F.serverTimestamp() });
     return { g, saldo };
   });
@@ -1436,7 +1436,7 @@ async function enviarRegalo(clave) {
         if (!(col.ids || []).includes(gid)) throw new Error('ese gatito ya no está en tu colección');
         const ids = (col.ids || []).filter(x => x !== gid);
         tx.set(rr, Object.assign(base, { gatito: gid }));
-        tx.set(rgc, { uid: usuario.uid, nombre: String(col.nombre || nombreCorto()).slice(0, 80), ids, favorito: ids.includes(col.favorito) ? col.favorito : (ids[0] || null), actualizado: F.serverTimestamp() });
+        tx.set(rgc, { uid: usuario.uid, nombre: String(col.nombre || nombreCorto()).slice(0, 80), ids, favorito: ids.includes(col.favorito) ? col.favorito : (ids[0] || null), actualizado: F.serverTimestamp() }, { merge: true });
       } else {
         tx.set(rr, Object.assign(base, { mov: m.id }));
         tx.update(F.doc(db, 'banco_movs', m.id), { canje: 'en-regalo' });
@@ -1463,7 +1463,7 @@ async function responderRegalo(rid, acepta) {
         if ((col.ids || []).includes(r.gatito)) throw new Error('ya tienes ese gatito');
         const ids = (col.ids || []).concat([r.gatito]);
         tx.set(F.doc(db, 'regalos_recibe', usuario.uid), { rid, actualizado: F.serverTimestamp() });
-        tx.set(rgc, { uid: usuario.uid, nombre: String(col.nombre || nombreCorto()).slice(0, 80), ids, favorito: col.favorito && ids.includes(col.favorito) ? col.favorito : r.gatito, actualizado: F.serverTimestamp() });
+        tx.set(rgc, { uid: usuario.uid, nombre: String(col.nombre || nombreCorto()).slice(0, 80), ids, favorito: col.favorito && ids.includes(col.favorito) ? col.favorito : r.gatito, actualizado: F.serverTimestamp() }, { merge: true });
       } else {
         const c = sc.data();
         tx.set(F.doc(db, 'banco_movs', 'rg-' + r.mov), { cuenta: cuentaId, numero: String(c.numero || ''), nombre: ((c.nombre || '') + ' ' + (c.apellido || '')).trim(), curso: c.curso || '',
@@ -1491,7 +1491,7 @@ async function recuperarRegalo(rid) {
         const col = sgc && sgc.exists() ? sgc.data() : { ids: [], favorito: null };
         if ((col.ids || []).includes(r.gatito)) throw new Error('ya tienes ese gatito');
         const ids = (col.ids || []).concat([r.gatito]);
-        tx.set(rgc, { uid: usuario.uid, nombre: String(col.nombre || nombreCorto()).slice(0, 80), ids, favorito: col.favorito && ids.includes(col.favorito) ? col.favorito : r.gatito, actualizado: F.serverTimestamp() });
+        tx.set(rgc, { uid: usuario.uid, nombre: String(col.nombre || nombreCorto()).slice(0, 80), ids, favorito: col.favorito && ids.includes(col.favorito) ? col.favorito : r.gatito, actualizado: F.serverTimestamp() }, { merge: true });
       } else tx.update(F.doc(db, 'banco_movs', r.mov), { canje: 'pendiente' });
     });
     aviso('✓ Recuperado: volvió a tu cuenta.', 'ok');
@@ -1528,7 +1528,7 @@ async function publicarMio(fila) {
       if (esG) {
         const ids = (col.ids || []).filter(x => x !== gid);
         b.set(rgc, { uid: usuario.uid, nombre: String(col.nombre || nombreCorto()).slice(0, 80), ids,
-          favorito: ids.includes(col.favorito) ? col.favorito : (ids[0] || null), actualizado: F.serverTimestamp() });
+          favorito: ids.includes(col.favorito) ? col.favorito : (ids[0] || null), actualizado: F.serverTimestamp() }, { merge: true });
       } else if (esC) b.update(rcf, { estado: 'en-venta' });
       else b.update(F.doc(db, 'banco_movs', (prev && prev.mov) || clave.slice(2)), { canje: 'en-venta' });
       });
@@ -1551,7 +1551,7 @@ async function retirarMio(fila) {
         if ((col.ids || []).includes(pub.gatito)) throw new Error('ya tienes otro gatito igual en tu colección');
         const ids = (col.ids || []).concat([pub.gatito]);
         b.set(rgc, { uid: usuario.uid, nombre: String(col.nombre || nombreCorto()).slice(0, 80), ids,
-          favorito: ids.includes(col.favorito) ? col.favorito : pub.gatito, actualizado: F.serverTimestamp() });
+          favorito: ids.includes(col.favorito) ? col.favorito : pub.gatito, actualizado: F.serverTimestamp() }, { merge: true });
       } else if (pub.tipo === 'cofre') b.update(F.doc(db, 'cofres', pub.cofre), { estado: 'cerrado' });
       else b.update(F.doc(db, 'banco_movs', pub.mov), { canje: 'pendiente' });
     });
