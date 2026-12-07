@@ -1868,6 +1868,37 @@ service cloud.firestore {
       allow read, write: if esProfe();
     }
 
+    // ═════ Amigo secreto (amigo-secreto.html, Misceláneos) ═════
+    // Cualquier cuenta puede organizar uno; solo quien lo creó (admin) lo ve y lo edita.
+    // Cada participante tiene un código aleatorio (80 bits); su sobre se llama con el sha256 del código,
+    // así que se abre sin cuenta conociendo el código, y nadie puede listar ni adivinar sobres ajenos.
+    function esAdminAS(evId) {
+      return request.auth != null
+        && get(/databases/$(database)/documents/amigo_secreto/$(evId)).data.admin == request.auth.uid;
+    }
+    match /amigo_secreto/{ev} {
+      allow read, update, delete: if request.auth != null && resource.data.admin == request.auth.uid
+        && (request.method != 'update' || request.resource.data.admin == request.auth.uid);
+      allow create: if conCuenta() && request.resource.data.admin == request.auth.uid
+        && texto(request.resource.data.nombre, 80)
+        && request.resource.data.participantes is list && request.resource.data.participantes.size() <= 200;
+    }
+    match /amigo_secreto_sobres/{h} {
+      allow get: if true;
+      allow list: if request.auth != null && resource.data.admin == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.admin == request.auth.uid
+        && esAdminAS(request.resource.data.ev)
+        && request.resource.data.abierto == false;
+      allow delete: if request.auth != null && resource.data.admin == request.auth.uid;
+      // Abrir el sobre: solo cambia 'abierto' y prueba que se conoce el código.
+      allow update: if resource.data.abierto == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['abierto', 'abiertoEn', 'codigo'])
+        && request.resource.data.abierto == true
+        && request.resource.data.abiertoEn == request.time
+        && request.resource.data.codigo is string && request.resource.data.codigo.size() <= 32
+        && hashing.sha256(request.resource.data.codigo).toHexString().lower() == h;
+    }
+
     // ═════ Entradas a eventos (QR) ═════
     // El profe crea el evento (con su lista de porteros) y genera una entrada por asistente.
     // Cada entrada tiene 'cupos' (personas que pueden entrar con ella; ej. 4) y cuenta sus 'usos'.
