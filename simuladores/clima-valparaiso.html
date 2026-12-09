@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Clima costero de Valparaíso · Simulador</title>
+<meta name="description" content="Simulador del clima costero de Valparaíso: anticiclón del Pacífico, viento, esfuerzo del viento, transporte de Ekman, surgencia, Corriente de Humboldt, estratocúmulos y frentes. Con el desafío El Pronosticador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Concepto: sala de pronóstico. Mapa sinóptico a la izquierda, corte vertical de la costa a la derecha,
+   instrumentos y cadena causal debajo. Marca de los simuladores del sitio: azul marino + ámbar. */
+:root{
+  --bg:#EEF2F7; --surface:#FFFFFF; --surface2:#E6ECF4; --fg:#14222F; --muted:#566879; --line:#D0D9E4;
+  --navy:#1A3A5C; --on-navy:#FFFFFF; --amber:#D4891A; --on-amber:#1B1202;
+  --good:#2E7D4F; --bad:#C0392B; --cold:#1B7FB0; --warm:#D0542B;
+  --r:16px; --shadow:0 1px 2px rgba(20,34,47,.06),0 8px 22px rgba(20,34,47,.07);
+  --fd:'Bricolage Grotesque',system-ui,sans-serif; --fb:'DM Sans',system-ui,sans-serif; --fm:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0B1622; --surface:#112133; --surface2:#182C42; --fg:#E7EEF6; --muted:#97A9BC; --line:#25405B;
+  --navy:#7FB2E6; --on-navy:#0B1622; --amber:#E9A23B; --good:#58C48A; --bad:#FF7F6B; --cold:#52B6E6; --warm:#FF8A5B; color-scheme:dark;}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--fb);line-height:1.45;min-height:100vh;min-height:100dvh;padding:14px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.app{max-width:1280px;margin:0 auto;display:grid;gap:12px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:46px;height:46px;border-radius:12px;background:var(--navy);color:var(--on-navy);display:grid;place-items:center;flex:none}
+.logo svg{width:26px;height:26px}
+.marca h1{font-family:var(--fd);font-size:clamp(1.25rem,2.6vw,1.75rem);line-height:1.1}
+.marca .sub{color:var(--muted);font-size:.88rem}
+.volver{margin-left:auto;color:var(--muted);font-size:.85rem;text-decoration:none;border:1px solid var(--line);padding:7px 12px;border-radius:999px}
+.volver:hover{color:var(--fg)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:999px;font-weight:700;font-size:.9rem}
+.tabs button[aria-selected="true"]{background:var(--navy);color:var(--on-navy);border-color:var(--navy)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px}
+.panel h2,.panel h3{font-family:var(--fd);font-size:1.05rem;margin-bottom:8px}
+.muted{color:var(--muted)}
+.mesa{display:grid;grid-template-columns:300px 1fr;gap:12px;align-items:start}
+.vistas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.lienzo{position:relative;border-radius:12px;overflow:hidden;background:var(--surface2);border:1px solid var(--line)}
+.lienzo canvas{display:block;width:100%;height:auto}
+.lienzo .rot{position:absolute;left:10px;top:8px;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:color-mix(in srgb,var(--surface) 85%,transparent);padding:3px 8px;border-radius:999px}
+.ley{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.75rem;color:var(--muted);margin-top:8px}
+.ley i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.ctrl{display:grid;gap:12px}
+.ctrl label{display:grid;gap:3px;font-size:.86rem;font-weight:600}
+.ctrl label .v{font-family:var(--fm);font-weight:700;color:var(--amber);float:right}
+.ctrl .ayuda{font-weight:400;color:var(--muted);font-size:.76rem}
+input[type=range]{width:100%;accent-color:var(--amber);height:28px}
+select{border:1px solid var(--line);background:var(--surface2);border-radius:10px;padding:8px}
+.btn{border:1px solid var(--line);background:var(--surface2);border-radius:10px;padding:8px 12px;font-weight:700;font-size:.85rem}
+.btn:hover{border-color:var(--amber)}
+.btn.go{background:var(--amber);color:var(--on-amber);border-color:var(--amber)}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.presets .btn{font-size:.78rem;padding:8px 6px;text-align:left}
+.pron{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;background:var(--navy);color:var(--on-navy);border-radius:var(--r);padding:14px 16px}
+.pron .ico{font-size:2.6rem;line-height:1}
+.pron h2{font-family:var(--fd);font-size:1.3rem}
+.pron p{font-size:.9rem;opacity:.92}
+.inst{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.inst div{background:var(--surface2);border-radius:12px;padding:9px 11px}
+.inst b{display:block;font-family:var(--fm);font-size:1.05rem}
+.inst span{font-size:.74rem;color:var(--muted)}
+.cadena{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+.cadena .eslabon{flex:1 1 140px;background:var(--surface2);border-radius:12px;padding:9px 10px;font-size:.8rem;border-left:4px solid var(--amber)}
+.cadena .eslabon b{display:block;font-size:.86rem}
+.cadena .eslabon code{font-family:var(--fm);font-size:.78rem}
+.cadena .flecha{align-self:center;color:var(--muted);font-weight:800}
+.oculto{display:none!important}
+/* desafío */
+.desafio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.boletin{font-family:var(--fm);font-size:.82rem;background:var(--surface2);border-radius:12px;padding:12px;white-space:pre-line}
+.preg{margin-top:12px}
+.preg h4{font-size:.92rem;margin-bottom:6px}
+.opc{display:flex;flex-wrap:wrap;gap:6px}
+.opc button{border:1px solid var(--line);background:var(--surface2);padding:8px 11px;border-radius:999px;font-size:.84rem;font-weight:600}
+.opc button[aria-pressed="true"]{background:var(--amber);color:var(--on-amber);border-color:var(--amber)}
+.opc button.ok{background:var(--good);color:#fff;border-color:var(--good)}
+.opc button.mal{background:var(--bad);color:#fff;border-color:var(--bad)}
+.marcador{display:flex;gap:10px;flex-wrap:wrap}
+.marcador div{background:var(--surface2);border-radius:12px;padding:8px 12px;font-size:.8rem}
+.marcador b{font-family:var(--fm);font-size:1.15rem;display:block}
+.explica{background:var(--surface2);border-radius:12px;padding:12px;font-size:.88rem;margin-top:12px;border-left:4px solid var(--good)}
+.explica.mal{border-left-color:var(--bad)}
+.teoria{max-width:880px}
+.teoria h3{margin-top:18px}
+.teoria p,.teoria li{font-size:.92rem;margin:6px 0}
+.teoria ul{padding-left:20px}
+.teoria .f{font-family:var(--fm);background:var(--surface2);padding:8px 10px;border-radius:10px;display:block;margin:6px 0;font-size:.86rem;overflow-x:auto}
+.limite{border-left:4px solid var(--amber);background:var(--surface2);padding:10px 12px;border-radius:10px}
+footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px}
+@media (max-width:1000px){.mesa{grid-template-columns:1fr}.mesa>aside{order:2}.vistas{grid-template-columns:1fr}.desafio{grid-template-columns:1fr}}
+@media (max-width:520px){body{padding:8px}.presets{grid-template-columns:1fr}.pron .ico{font-size:2rem}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12.5 3.5 3.5 0 0 0 6 19z"/><path d="M8 22c1-1 2-1 3 0s2 1 3 0 2-1 3 0"/></svg></div>
+    <div class="marca"><h1>Clima costero de Valparaíso</h1><div class="sub">Anticiclón · viento · Ekman · surgencia · Humboldt · nubes · frentes</div></div>
+    <a class="volver" href="index.html">← Simuladores</a>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Modos">
+    <button role="tab" aria-selected="true" data-tab="lab">🧪 Laboratorio</button>
+    <button role="tab" aria-selected="false" data-tab="des">🎯 El Pronosticador</button>
+    <button role="tab" aria-selected="false" data-tab="teo">📐 La física detrás</button>
+  </nav>
+
+  <!-- ===================== LABORATORIO ===================== -->
+  <section id="tab-lab">
+    <div class="mesa">
+      <aside class="panel ctrl" aria-label="Controles">
+        <h2>Situación sinóptica</h2>
+        <label>Mes <span class="v" id="vMes"></span>
+          <input type="range" id="mes" min="1" max="12" step="1" value="2">
+        </label>
+        <label>Presión central del anticiclón <span class="v" id="vPH"></span>
+          <input type="range" id="PH" min="1010" max="1036" step="1" value="1023">
+          <span class="ayuda">Más presión → más gradiente hacia la costa y más subsidencia.</span>
+        </label>
+        <label>Latitud del centro del anticiclón <span class="v" id="vLat"></span>
+          <input type="range" id="latH" min="24" max="44" step="0.5" value="35">
+          <span class="ayuda">En verano migra al sur; en invierno, al norte.</span>
+        </label>
+        <label>Cercanía del frente polar <span class="v" id="vFr"></span>
+          <input type="range" id="frente" min="0" max="1" step="0.01" value="0">
+          <span class="ayuda">0 = muy al sur · 1 = sobre Chile central.</span>
+        </label>
+        <label>Intensidad de la baja frontal <span class="v" id="vInt"></span>
+          <input type="range" id="intensidad" min="0" max="1" step="0.01" value="0.5">
+        </label>
+        <button class="btn" id="bClima">↺ Valores típicos del mes</button>
+        <h3 style="margin-top:4px">Escenarios</h3>
+        <div class="presets" id="presets"></div>
+      </aside>
+
+      <div style="display:grid;gap:12px">
+        <div class="pron" id="pron" aria-live="polite"><div class="ico" id="pIco">⛅</div><div><h2 id="pCond">—</h2><p id="pTxt"></p></div></div>
+        <div class="vistas">
+          <div class="panel">
+            <div class="lienzo"><span class="rot">Mapa sinóptico</span><canvas id="mapa" width="640" height="600" aria-label="Mapa de presión a nivel del mar, viento y temperatura del mar frente a Chile"></canvas></div>
+            <div class="ley"><span><i style="background:#56708a"></i>Isobaras cada 2 hPa</span><span><i style="background:#D4891A"></i>Viento en Valparaíso</span><span><i style="background:#1B7FB0"></i>Transporte de Ekman</span><span>Color del mar = TSM (franja costera ensanchada para que se vea)</span></div>
+          </div>
+          <div class="panel">
+            <div class="lienzo"><span class="rot">Corte vertical de la costa</span><canvas id="corte" width="640" height="600" aria-label="Corte vertical: atmósfera, nubes, capa de inversión, océano y surgencia"></canvas></div>
+            <div class="ley"><span><i style="background:#D4891A"></i>Inversión térmica (tope de la capa límite)</span><span><i style="background:#1B7FB0"></i>Isotermas del mar (cada 1 °C)</span><span>Escalas verticales distintas en aire y mar</span></div>
+          </div>
+        </div>
+        <div class="panel"><h3>Instrumentos</h3><div class="inst" id="inst"></div></div>
+        <div class="panel"><h3>Cadena causal</h3><div class="cadena" id="cadena"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== DESAFÍO ===================== -->
+  <section id="tab-des" class="oculto">
+    <div class="desafio">
+      <div class="panel">
+        <h2>El Pronosticador</h2>
+        <p class="muted" style="font-size:.88rem">Te llega un boletín sinóptico y el mapa de presión. Con la física de la costa, pronostica el tiempo en Valparaíso.</p>
+        <div class="marcador" style="margin:10px 0"><div>Puntaje<b id="dPts">0</b></div><div>Racha<b id="dRacha">0</b></div><div>Boletines<b id="dN">0</b></div><div>Mejor racha<b id="dMejor">0</b></div></div>
+        <div class="boletin" id="boletin"></div>
+        <div class="preg"><h4>1 · ¿Qué tiempo habrá en Valparaíso?</h4><div class="opc" id="qCond"></div></div>
+        <div class="preg"><h4>2 · ¿Habrá surgencia frente a la costa?</h4><div class="opc" id="qSurg"></div></div>
+        <div class="preg"><h4>3 · ¿De dónde soplará el viento en la costa?</h4><div class="opc" id="qViento"></div></div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn go" id="dResponder">Enviar pronóstico</button><button class="btn" id="dOtro">Nuevo boletín →</button></div>
+        <div id="dExplica"></div>
+      </div>
+      <div class="panel">
+        <div class="lienzo"><span class="rot">Mapa del boletín</span><canvas id="mapaD" width="640" height="600" aria-label="Mapa de presión del boletín"></canvas></div>
+        <div class="ley"><span><i style="background:#56708a"></i>Isobaras cada 2 hPa</span><span>A = alta presión · B = baja presión</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TEORÍA ===================== -->
+  <section id="tab-teo" class="oculto">
+    <article class="panel teoria">
+      <h2>La física detrás del simulador</h2>
+      <p>El simulador resuelve, paso a paso, la cadena que conecta el anticiclón del Pacífico con el tiempo en la costa. Cada paso usa una ecuación de la física de la atmósfera y del océano. Los números que ves en «Instrumentos» salen de estas fórmulas.</p>
+
+      <h3>1 · Campo de presión</h3>
+      <p>La presión a nivel del mar se arma sumando tres sistemas sobre un ambiente de 1013 hPa: el Anticiclón Subtropical del Pacífico Sur (alta), la baja térmica del continente (más profunda en verano) y, si lo activas, una baja frontal que se acerca desde el sur.</p>
+      <span class="f">p(x,y) = 1013 + Σ Δpᵢ · exp(−rᵢ² / 2σᵢ²)</span>
+
+      <h3>2 · Viento geostrófico y viento de superficie</h3>
+      <p>Lejos del suelo, la fuerza de gradiente de presión se equilibra con la fuerza de Coriolis. En el hemisferio sur f es negativo, por eso el viento gira en sentido antihorario alrededor de las altas y horario alrededor de las bajas.</p>
+      <span class="f">f = 2Ω sen φ ≈ −7,9·10⁻⁵ s⁻¹ en Valparaíso<br>u_g = −(1/ρf)·∂p/∂y     v_g = (1/ρf)·∂p/∂x</span>
+      <p>Cerca de la superficie, el roce frena el viento (≈ 70 % del geostrófico) y lo desvía unos 25° hacia la presión baja. Además, la Cordillera de la Costa y los Andes bloquean el flujo que va hacia tierra y lo canalizan a lo largo de la costa: es el <em>chorro costero</em> del sur.</p>
+      <p>La densidad del aire se calcula con la ley de los gases ideales: <code>ρ = p / (R_d T)</code>.</p>
+
+      <h3>3 · Esfuerzo del viento sobre el mar</h3>
+      <span class="f">τ = ρ_aire · C_D · |U| · U</span>
+      <p>C_D es el coeficiente de arrastre de Large y Pond (1981): 1,14·10⁻³ bajo 10 m/s y (0,49 + 0,065 U)·10⁻³ sobre eso. Como τ crece con U², un viento del doble arrastra cuatro veces más.</p>
+
+      <h3>4 · Transporte de Ekman</h3>
+      <p>El agua empujada por el viento también siente Coriolis. Integrada en la capa de Ekman, la corriente neta sale perpendicular al viento: a la <strong>izquierda</strong> en el hemisferio sur.</p>
+      <span class="f">M = (τ × k̂) / (ρ_agua · f)      [m²/s, por metro de costa]</span>
+      <p>Con viento del sur, M apunta mar adentro. El <em>índice de surgencia</em> se informa en m³/s por cada 100 m de costa (como el índice de Bakun). La profundidad de la capa de Ekman se estima con <code>D_E ≈ 7,6 U / √sen|φ|</code>.</p>
+
+      <h3>5 · Surgencia (bombeo costero)</h3>
+      <p>El agua que se va mar adentro tiene que reponerse desde abajo. Esa subida ocurre en una franja tan ancha como el radio de deformación baroclínico:</p>
+      <span class="f">L_R = √(g′H) / |f|      g′ = g·Δρ/ρ      w = M_mar adentro / L_R</span>
+      <p>Con H ≈ 70–100 m de termoclina y Δρ ≈ 1–2 kg/m³, L_R ≈ 10–20 km y w ≈ 1–10 m por día: valores de los que se miden frente a Chile central.</p>
+
+      <h3>6 · Temperatura superficial del mar</h3>
+      <p>Una caja que representa la capa de mezcla costera (espesor h) recibe agua fría de abajo (Agua Ecuatorial Subsuperficial, ≈ 11 °C) y se relaja hacia la temperatura de mar adentro (Corriente de Humboldt, que cambia con la estación) en un tiempo τ_r ≈ 3 días:</p>
+      <span class="f">dT/dt = (T_mar adentro − T)/τ_r − (w/h)·(T − T_sub)   →   en equilibrio: T = (T_off/τ_r + (w/h)·T_sub) / (1/τ_r + w/h)</span>
+
+      <h3>7 · Estabilidad y estratocúmulos</h3>
+      <p>El aire que baja en el anticiclón (subsidencia) se comprime y se calienta, mientras el mar frío enfría el aire de abajo. Esa diferencia es la estabilidad de la troposfera baja (LTS). Klein y Hartmann (1993) encontraron que la cobertura de nubes bajas sobre los océanos subtropicales crece casi en línea recta con ella:</p>
+      <span class="f">θ = T·(1000/p)^(R_d/c_p)      LTS = θ₇₀₀ − θ_sup      Nubes bajas (%) ≈ 5,7·LTS − 55,7</span>
+
+      <h3>8 · Capa límite marina, base de la nube y camanchaca</h3>
+      <p>La altura de la inversión z_i sale del equilibrio entre el aire que se incorpora por arriba (arrastre, w_e ≈ 3,5 mm/s) y la subsidencia del anticiclón (divergencia D): <code>z_i = w_e / D</code>. La base de la nube es el nivel de condensación por ascenso, <code>LCL ≈ 125 m · (T − T_d)</code>. Si la base queda bajo los cerros de la costa, la nube los toca: eso es la camanchaca. De día, el sol puede disipar una nube delgada (nubosidad matinal); si es gruesa (más de unos 450 m), dura todo el día y puede lloviznar.</p>
+
+      <h3>9 · Frentes</h3>
+      <p>Cuando una baja frontal se acerca, el gradiente de presión cambia de sentido: el viento rota al norte (viento prefrontal), el transporte de Ekman apunta hacia la costa (hundimiento, el mar se entibia), la subsidencia se reemplaza por ascenso y la capa límite se rompe. Con el frente encima, llueve.</p>
+
+      <h3>Límites del modelo</h3>
+      <div class="limite">
+        <ul>
+          <li>Es un modelo de un punto (Valparaíso) y en régimen estacionario: muestra hacia dónde tiende el sistema, no la evolución hora a hora.</li>
+          <li>Los sistemas de presión son gaussianos idealizados; los reales tienen formas irregulares.</li>
+          <li>El factor de chorro costero (×1,35 a lo largo de la costa, ×0,35 hacia tierra), el giro de 25° por roce, la relajación de 3 días y la disipación diurna de la nube son parametrizaciones calibradas, no leyes exactas.</li>
+          <li>La lluvia frontal es una estimación de orden de magnitud. El simulador no modela bajas segregadas, la baja costera ni El Niño.</li>
+          <li>La franja fría del mapa está ensanchada para que se vea: la surgencia real ocupa unos 10–30 km.</li>
+        </ul>
+      </div>
+      <h3>Referencias</h3>
+      <ul>
+        <li>Large, W. G. y Pond, S. (1981). Open ocean momentum flux measurements in moderate to strong winds. <em>J. Phys. Oceanogr.</em></li>
+        <li>Klein, S. A. y Hartmann, D. L. (1993). The seasonal cycle of low stratiform clouds. <em>J. Climate.</em></li>
+        <li>Bakun, A. (1973). Coastal upwelling indices, west coast of North America. NOAA.</li>
+        <li>Garreaud, R. y Muñoz, R. (2005). The low-level jet off the west coast of subtropical South America. <em>Mon. Wea. Rev.</em></li>
+        <li>Pond, S. y Pickard, G. L. (1983). <em>Introductory Dynamical Oceanography.</em></li>
+      </ul>
+    </article>
+  </section>
+
+  <footer>El Mundo de Felipe · Simulador de clima costero · Prof. Felipe Jiménez</footer>
+</div>
+
+<script>
+/* ============================================================================
+   Motor físico · Clima costero de Valparaíso (33,0° S · 71,6° O)
+   Cadena: campo de presión → viento geostrófico → viento de superficie (roce)
+           → efecto barrera costero → esfuerzo del viento τ → transporte de Ekman
+           → surgencia (bombeo costero) → TSM → estabilidad (LTS) → estratocúmulos
+           → capa límite marina → pronóstico.
+   Unidades SI salvo que se indique. Hemisferio sur: f < 0.
+   ========================================================================== */
+var Clima = (function () {
+  'use strict';
+
+  /* ---------- constantes ---------- */
+  var OMEGA = 7.2921e-5;      // rotación terrestre (rad/s)
+  var R_T = 6.371e6;          // radio terrestre (m)
+  var G = 9.81;
+  var RD = 287.05;            // constante de gas del aire seco (J kg⁻¹ K⁻¹)
+  var CP_AIRE = 1004;         // calor específico del aire (J kg⁻¹ K⁻¹)
+  var RHO_W = 1025;           // densidad del agua de mar (kg/m³)
+  var S0 = 1361;              // constante solar (W/m²)
+  var DEG = Math.PI / 180;
+
+  var SITIO = { lat: -33.03, lon: -71.63, nombre: 'Valparaíso' };
+  var COSTA_ANG = 8 * DEG;    // la costa central corre aprox. N8°E
+
+  function coriolis(latDeg) { return 2 * OMEGA * Math.sin(latDeg * DEG); }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function ciclo(mes, mesMax) { return Math.cos(2 * Math.PI * (mes - mesMax) / 12); } // 1 en mesMax
+
+  /* ---------- climatología mensual (valores típicos, Pacífico frente a Chile central) ---------- */
+  function climatologia(mes) {
+    var v = ciclo(mes, 1.5);  // +1 a mediados de verano austral, −1 a mediados de invierno
+    return {
+      PH: 1022 + 1.5 * v,          // presión central del Anticiclón Subtropical del Pacífico Sur (hPa)
+      latH: -32 - 4 * v,           // verano ≈ 36° S, invierno ≈ 28° S (migra con el sol)
+      lonH: -92,
+      bajaTermica: 3.5 + 2.5 * v,  // profundidad de la baja térmica continental (hPa)
+      TSMoff: 15.3 + 2.2 * ciclo(mes, 2),   // TSM mar adentro, fuera de la surgencia (°C)
+      Tsub: 11.2 + 0.4 * ciclo(mes, 2),     // Agua Ecuatorial Subsuperficial que aflora (°C)
+      hMezcla: 35 - 15 * v,        // capa de mezcla oceánica (m): somera en verano
+      dRho: 1.3 + 0.5 * v,         // salto de densidad a través de la termoclina (kg/m³)
+      hTermo: 85 - 15 * v,         // profundidad de la termoclina (m), capa superior del modelo de 2 capas
+      T700: 1.5 + 3.5 * v,         // temperatura en 700 hPa (°C) con presión climatológica
+      HR: 0.84                     // humedad relativa del aire sobre el mar
+    };
+  }
+
+  /* ---------- insolación diaria media en el tope de la atmósfera (W/m²) ---------- */
+  function insolacion(latDeg, mes) {
+    var dia = Math.round((mes - 0.5) * 30.44);
+    var gam = 2 * Math.PI * (dia - 1) / 365;
+    var decl = 0.006918 - 0.399912 * Math.cos(gam) + 0.070257 * Math.sin(gam)
+      - 0.006758 * Math.cos(2 * gam) + 0.000907 * Math.sin(2 * gam)
+      - 0.002697 * Math.cos(3 * gam) + 0.00148 * Math.sin(3 * gam);   // Spencer (1971)
+    var phi = latDeg * DEG;
+    var dr = 1 + 0.033 * Math.cos(gam);
+    var h0 = Math.acos(clamp(-Math.tan(phi) * Math.tan(decl), -1, 1));
+    var Q = S0 / Math.PI * dr * (h0 * Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.sin(h0));
+    return { Q: Q, decl: decl / DEG, horasLuz: 24 * h0 / Math.PI };
+  }
+
+  /* ---------- campo de presión a nivel del mar ----------
+     Suma de sistemas gaussianos sobre un ambiente de 1013 hPa:
+     anticiclón (+), baja térmica continental (−), baja frontal (−). */
+  function sistemas(p) {
+    var c = p.clim;
+    var s = [
+      { tipo: 'A', lat: p.latH, lon: c.lonH, dp: p.PH - 1013, sigma: 1500e3, nombre: 'Anticiclón del Pacífico' },
+      { tipo: 'B', lat: -27, lon: -64, dp: -c.bajaTermica, sigma: 650e3, nombre: 'Baja térmica continental' }
+    ];
+    if (p.frente > 0.02) {
+      s.push({ tipo: 'B', lat: -58 + 22 * p.frente, lon: -80 + 4 * p.frente,
+        dp: -(10 + 22 * p.intensidad) * (0.4 + 0.6 * p.frente), sigma: 750e3, nombre: 'Baja frontal (frente polar)' });
+    }
+    return s;
+  }
+  function distXY(lat0, lon0, lat, lon) {   // proyección local equirectangular (m)
+    var latm = (lat0 + lat) / 2 * DEG;
+    return { x: (lon - lon0) * DEG * R_T * Math.cos(latm), y: (lat - lat0) * DEG * R_T };
+  }
+  function presion(sis, lat, lon) {
+    var P = 1013;
+    for (var i = 0; i < sis.length; i++) {
+      var d = distXY(sis[i].lat, sis[i].lon, lat, lon);
+      var r2 = d.x * d.x + d.y * d.y;
+      P += sis[i].dp * Math.exp(-r2 / (2 * sis[i].sigma * sis[i].sigma));
+    }
+    return P;  // hPa
+  }
+  function gradiente(sis, lat, lon) {    // ∂p/∂x, ∂p/∂y en Pa/m (diferencias centradas, 0,25°)
+    var h = 0.25, dx = h * DEG * R_T * Math.cos(lat * DEG), dy = h * DEG * R_T;
+    return {
+      px: (presion(sis, lat, lon + h) - presion(sis, lat, lon - h)) * 100 / (2 * dx),
+      py: (presion(sis, lat + h, lon) - presion(sis, lat - h, lon)) * 100 / (2 * dy)
+    };
+  }
+
+  /* ---------- viento ----------
+     Geostrófico:  u_g = −(1/ρf) ∂p/∂y ,  v_g = (1/ρf) ∂p/∂x
+     Superficie (capa de Ekman atmosférica): se reduce a ~70 % y gira β ≈ 25°
+     hacia la presión baja (componente ageostrófica de roce). */
+  var BETA = 25 * DEG, RED = 0.70;
+  function vientoEn(sis, lat, lon, rhoA) {
+    var f = coriolis(lat), g = gradiente(sis, lat, lon);
+    var ug = -g.py / (rhoA * f), vg = g.px / (rhoA * f);
+    var Vg = Math.hypot(ug, vg);
+    var gm = Math.hypot(g.px, g.py) || 1;
+    // vector unitario hacia la baja presión: −∇p/|∇p|  (perpendicular a V_g)
+    var bx = -g.px / gm, by = -g.py / gm;
+    var u = RED * (Math.cos(BETA) * ug + Math.sin(BETA) * Vg * bx);
+    var v = RED * (Math.cos(BETA) * vg + Math.sin(BETA) * Vg * by);
+    return { ug: ug, vg: vg, u: u, v: v, f: f, grad: gm };
+  }
+
+  /* Coeficiente de arrastre Large & Pond (1981): 1,14·10⁻³ bajo 10 m/s; (0,49 + 0,065 U)·10⁻³ entre 10 y 25 m/s */
+  function CD(U) { return U < 10 ? 1.14e-3 : (0.49 + 0.065 * U) * 1e-3; }
+
+  function dirTexto(u, v) {   // dirección DESDE donde sopla
+    var ang = (Math.atan2(-u, -v) / DEG + 360) % 360;
+    var n = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+    return { grados: ang, texto: n[Math.round(ang / 22.5) % 16] };
+  }
+
+  /* ======================= cálculo completo ======================= */
+  function calcular(entrada) {
+    var mes = entrada.mes;
+    var clim = climatologia(mes);
+    var p = {
+      mes: mes, clim: clim,
+      PH: entrada.PH, latH: entrada.latH,
+      frente: entrada.frente, intensidad: entrada.intensidad
+    };
+    var sis = sistemas(p);
+    var lat = SITIO.lat, lon = SITIO.lon;
+
+    var Psit = presion(sis, lat, lon);
+    var Tair0 = clim.TSMoff + 0.5;
+    var rhoA = Psit * 100 / (RD * (Tair0 + 273.15));          // ley de gas ideal
+
+    /* viento: tomamos el punto 40 km mar adentro (sobre el océano, fuera de la rugosidad costera) */
+    var lonMar = lon - 0.45;
+    var w = vientoEn(sis, lat, lonMar, rhoA);
+    // Efecto barrera (Cordillera de la Costa + Andes): el flujo perpendicular a la costa queda bloqueado y
+    // el gradiente cruzado se equilibra en parte sin rotación; el flujo se canaliza a lo largo de la costa (chorro costero).
+    var ea = { x: Math.sin(COSTA_ANG), y: Math.cos(COSTA_ANG) };     // unitario a lo largo de la costa (hacia el N)
+    var ec = { x: Math.cos(COSTA_ANG), y: -Math.sin(COSTA_ANG) };    // unitario perpendicular (hacia tierra, E)
+    var vAlong = w.u * ea.x + w.v * ea.y, vCross = w.u * ec.x + w.v * ec.y;
+    var FB = 1.35, FC = 0.35;
+    vAlong *= FB; vCross *= FC;
+    var u10 = vAlong * ea.x + vCross * ec.x, v10 = vAlong * ea.y + vCross * ec.y;
+    var U = Math.hypot(u10, v10);
+    var dir = dirTexto(u10, v10);
+
+    /* esfuerzo del viento τ = ρ_a C_D |U| U  (N/m²) */
+    var cd = CD(U);
+    var tx = rhoA * cd * U * u10, ty = rhoA * cd * U * v10;
+    var tau = Math.hypot(tx, ty);
+    var tauAlong = tx * ea.x + ty * ea.y;
+
+    /* transporte de Ekman por unidad de ancho: M = (τ × k)/(ρ_w f)  (m²/s) */
+    var f = coriolis(lat);
+    var Mx = ty / (RHO_W * f), My = -tx / (RHO_W * f);
+    var Moff = -(Mx * ec.x + My * ec.y);     // positivo = mar adentro → surgencia
+    var indiceBakun = Moff * 100;            // m³/s por cada 100 m de costa
+
+    /* bombeo costero: el agua que sale mar adentro se repone desde abajo en una franja
+       del ancho del radio de deformación baroclínico L_R = √(g′H)/|f|, con H = profundidad de la termoclina */
+    var gPrima = G * clim.dRho / RHO_W;
+    var LR = Math.sqrt(gPrima * clim.hTermo) / Math.abs(f);
+    var wUp = Moff / LR;                      // m/s (negativo = hundimiento)
+    var wDia = wUp * 86400;
+
+    /* profundidad de Ekman empírica (Pond & Pickard): D_E ≈ 7,6 U / √sen|φ| (m) */
+    var DE = 7.6 * U / Math.sqrt(Math.sin(Math.abs(lat) * DEG));
+
+    /* TSM costera: balance de una caja de capa de mezcla
+       dT/dt = (T_off − T)/τ_r − (w/h)(T − T_sub)  →  en régimen estacionario: */
+    var TAU_R = 3 * 86400;                    // relajación (intercambio lateral + calentamiento solar), 3 días
+    var lam = Math.max(wUp, 0) / clim.hMezcla;
+    // hundimiento: agua superficial cálida de mar adentro se acumula en la costa (leve calentamiento)
+    var acumulacion = Math.min(0, wUp) / clim.hMezcla;
+    var TSM = (clim.TSMoff / TAU_R + lam * clim.Tsub) / (1 / TAU_R + lam) - acumulacion * TAU_R * 0.15;
+    TSM = Math.min(TSM, clim.TSMoff + 1.2);
+    var anomTSM = TSM - clim.TSMoff;
+
+    /* atmósfera: estabilidad de la troposfera baja (LTS = θ700 − θsup), Klein & Hartmann (1993)
+       La subsidencia del anticiclón calienta el aire de altura (compresión adiabática). */
+    var Tsfc = TSM + 0.6;                     // el aire marino se ajusta a la TSM
+    var T700 = clim.T700 + 0.45 * (p.PH - clim.PH) - 6 * p.frente * p.frente;  // frente: aire frío en altura
+    var theta700 = (T700 + 273.15) * Math.pow(1000 / 700, RD / CP_AIRE);
+    var thetaS = (Tsfc + 273.15) * Math.pow(1000 / Psit, RD / CP_AIRE);
+    var LTS = theta700 - thetaS;
+    var nubeKH = clamp(5.7 * LTS - 55.73, 0, 100);   // cobertura de nubes bajas (%) · Klein & Hartmann
+
+    /* capa límite marina: z_i = w_e / D  (equilibrio entre arrastre en el tope y subsidencia) */
+    var D = 1e-6 * (1.2 + 0.55 * (p.PH - 1013)) - 7e-6 * p.frente * (0.5 + p.intensidad);   // divergencia (s⁻¹)
+    var we = 0.0035;                         // velocidad de arrastre en el tope (m/s)
+    var zi = D > 1.5e-6 ? we / D : 2500;      // sin subsidencia la capa crece hasta la troposfera media
+    zi = clamp(zi, 150, 2500);
+
+    /* base de la nube: nivel de condensación por ascenso LCL ≈ 125 m·(T − T_d) */
+    var HR = clamp(clim.HR + 0.06 * clamp(-anomTSM, 0, 3) / 3 + 0.12 * p.frente, 0.6, 0.99);
+    var a = 17.27, b = 237.7;
+    var gam = Math.log(HR) + a * Tsfc / (b + Tsfc);
+    var Td = b * gam / (a - gam);
+    var LCL = 125 * (Tsfc - Td);
+    var espesor = Math.max(0, zi - LCL);
+    var hayNube = espesor > 40 && nubeKH >= 45;
+    var parcial = !hayNube && espesor > 40 && nubeKH >= 18;
+
+    /* sistema frontal en el sitio */
+    var latFrente = -55 + 30 * p.frente;   // borde norte de la banda frontal (llega a 33° S con frente ≈ 0,73)
+    var llegaFrente = p.frente > 0.7;
+    var lluvia = llegaFrente ? Math.round(clamp((p.frente - 0.7) / 0.3, 0, 1) * (8 + 55 * p.intensidad)) : 0;
+
+    /* insolación y disipación diurna de la nubosidad */
+    var sol = insolacion(lat, mes);
+    var QsupDespejado = 0.72 * sol.Q;                     // transmisividad de cielo claro
+    var disipa = hayNube && !llegaFrente && espesor < 450 && QsupDespejado > 220;
+    var nubeManana = hayNube ? clamp(nubeKH + 10, 0, 100) : (parcial ? nubeKH : nubeKH * 0.3);
+    var nubeTarde = hayNube ? (disipa ? clamp(nubeKH - 0.18 * (QsupDespejado - 150) - 0.04 * (450 - espesor), 5, 100) : nubeManana) : nubeManana * 0.6;
+    if (llegaFrente) { nubeManana = nubeTarde = clamp(80 + 20 * p.frente, 0, 100); }
+    var camanchaca = hayNube && LCL < 250 && !llegaFrente;
+    var llovizna = hayNube && espesor > 450 && !llegaFrente;
+
+    /* temperatura máxima costera (balance radiativo simplificado) */
+    var Tmax = Tsfc + 1.5 + 0.022 * QsupDespejado * (1 - 0.0075 * nubeTarde) - (llegaFrente ? 2 : 0);
+    var Tmin = Tsfc - 1.5 - 2.5 * (1 - nubeManana / 100);
+
+    /* clasificación del tiempo */
+    var cond, codigo;
+    if (llegaFrente && lluvia > 0) { codigo = 'lluvia'; cond = 'Lluvia frontal'; }
+    else if (p.frente > 0.3 && vAlong < -1) { codigo = 'prefrontal'; cond = 'Viento norte prefrontal, nublado'; nubeManana = nubeTarde = clamp(55 + 40 * p.frente, 0, 100); }
+    else if (llovizna) { codigo = 'llovizna'; cond = 'Nublado con llovizna'; }
+    else if (hayNube && !disipa) { codigo = 'nublado'; cond = 'Nublado todo el día'; }
+    else if (hayNube && disipa) { codigo = 'matinal'; cond = 'Nubosidad matinal, despejando a mediodía'; }
+    else if (parcial) { codigo = 'parcial'; cond = 'Parcialmente nublado'; }
+    else { codigo = 'despejado'; cond = 'Despejado'; }
+
+    return {
+      entrada: entrada, clim: clim, sistemas: sis,
+      Psit: Psit, rhoA: rhoA,
+      geo: { u: w.ug, v: w.vg, U: Math.hypot(w.ug, w.vg) },
+      viento: { u: u10, v: v10, U: U, kmh: U * 3.6, nudos: U * 1.9438, dir: dir, along: vAlong, cross: vCross },
+      CD: cd, tau: tau, tauAlong: tauAlong, tx: tx, ty: ty,
+      f: f, ekman: { Mx: Mx, My: My, Moff: Moff, bakun: indiceBakun, DE: DE },
+      LR: LR, wUp: wUp, wDia: wDia,
+      TSM: TSM, anomTSM: anomTSM, Tsfc: Tsfc,
+      T700: T700, LTS: LTS, nubeKH: nubeKH,
+      D: D, zi: zi, HR: HR, Td: Td, LCL: LCL, espesor: espesor,
+      sol: sol, Qsup: QsupDespejado,
+      nubeManana: nubeManana, nubeTarde: nubeTarde,
+      camanchaca: camanchaca, llovizna: llovizna, lluvia: lluvia, llegaFrente: llegaFrente, latFrente: latFrente,
+      Tmax: Tmax, Tmin: Tmin, codigo: codigo, condicion: cond,
+      surgencia: Moff > 0.15 && wDia > 0.8
+    };
+  }
+
+  /* viento de superficie en cualquier punto (para dibujar el mapa) */
+  function campoViento(r, lat, lon) {
+    var w = vientoEn(r.sistemas, lat, lon, r.rhoA);
+    return { u: w.u, v: w.v };
+  }
+
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  return {
+    calcular: calcular, climatologia: climatologia, insolacion: insolacion,
+    presion: presion, campoViento: campoViento, coriolis: coriolis,
+    SITIO: SITIO, MESES: MESES, COSTA_ANG: COSTA_ANG
+  };
+})();
+if (typeof module !== 'undefined') module.exports = Clima;
+
+</script>
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var C = Clima;
+var oscuro = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+var COL = oscuro ? { tierra:'#2a3b2e', tierraB:'#3d5644', andes:'#5d5a52', iso:'#7d97b2', isoT:'#c7d6e6', txt:'#e7eef6', fondo:'#0e1c2b', cielo1:'#16304a', cielo2:'#0e1c2b', mar1:'#0f3550', amber:'#E9A23B', cold:'#52B6E6', bad:'#FF7F6B', nube:'rgba(220,228,236,', A:'#FF8A5B', B:'#52B6E6' }
+                   : { tierra:'#d9d2bd', tierraB:'#b9ae8f', andes:'#9c8f78', iso:'#56708a', isoT:'#1a3a5c', txt:'#14222F', fondo:'#f7fafd', cielo1:'#9fc9ec', cielo2:'#e7f2fb', mar1:'#1d5f8a', amber:'#D4891A', cold:'#1B7FB0', bad:'#C0392B', nube:'rgba(255,255,255,', A:'#C0392B', B:'#1B7FB0' };
+
+/* ---------- geografía ---------- */
+var COSTA = [[-81.3,-5],[-79.9,-7],[-78.2,-10],[-76.3,-13.5],[-75.0,-15.4],[-72.5,-16.8],[-70.4,-18.4],[-70.2,-20],[-70.1,-22],[-70.5,-23.6],[-70.6,-25.4],[-71.0,-27.1],[-71.4,-29],[-71.3,-30.3],[-71.6,-31.8],[-71.62,-33.0],[-71.7,-33.6],[-72.0,-34.5],[-72.5,-35.6],[-73.1,-36.8],[-73.6,-37.5],[-73.4,-38.5],[-73.4,-39.9],[-73.8,-41.5],[-74.2,-43],[-74.6,-44.5],[-75.5,-46.5],[-75.4,-48.5],[-75.4,-50.5],[-74.5,-52.5],[-72,-54],[-68.6,-54.9],[-67,-55.6]];
+var ESTE = [[-65,-55.2],[-68.3,-52.3],[-69,-51],[-67.7,-49],[-65.8,-47.6],[-67.5,-46],[-65,-45],[-63.5,-42.5],[-62.2,-40.5],[-62,-38.8],[-57.5,-38.2],[-56.7,-36.4],[-57.2,-35.3],[-58.4,-34.5],[-55,-34.8],[-53,-33.7],[-50,-30],[-48.5,-26],[-45,-23.5],[-40,-22],[-39,-17],[-38.8,-13],[-35,-9],[-35,-5]];
+function lonCosta(lat) {
+  for (var i = 0; i < COSTA.length - 1; i++) {
+    var a = COSTA[i], b = COSTA[i + 1];
+    if (lat <= a[1] && lat >= b[1]) { var t = (lat - a[1]) / (b[1] - a[1]); return a[0] + t * (b[0] - a[0]); }
+  }
+  return -72;
+}
+
+/* ---------- proyección del mapa ---------- */
+var DOM = { lon0: -102, lon1: -58, lat0: -15, lat1: -55 };
+function proy(cv) {
+  var W = cv.width, H = cv.height;
+  return {
+    x: function (lon) { return (lon - DOM.lon0) / (DOM.lon1 - DOM.lon0) * W; },
+    y: function (lat) { return (lat - DOM.lat0) / (DOM.lat1 - DOM.lat0) * H; },
+    lon: function (x) { return DOM.lon0 + x / W * (DOM.lon1 - DOM.lon0); },
+    lat: function (y) { return DOM.lat0 + y / H * (DOM.lat1 - DOM.lat0); },
+    W: W, H: H
+  };
+}
+
+/* ---------- color de la TSM ---------- */
+function colorTSM(T) {
+  var paradas = [[10,[18,52,120]],[12,[27,95,160]],[14,[40,140,170]],[16,[70,170,160]],[18,[150,190,140]],[20,[210,190,110]],[22,[225,150,90]],[24,[210,100,70]]];
+  if (T <= paradas[0][0]) return 'rgb(' + paradas[0][1] + ')';
+  for (var i = 0; i < paradas.length - 1; i++) {
+    var a = paradas[i], b = paradas[i + 1];
+    if (T <= b[0]) { var t = (T - a[0]) / (b[0] - a[0]); return 'rgb(' + a[1].map(function (c, k) { return Math.round(c + t * (b[1][k] - c)); }).join(',') + ')'; }
+  }
+  return 'rgb(' + paradas[paradas.length - 1][1] + ')';
+}
+
+/* ---------- curvas de nivel (marching squares) ---------- */
+function isobaras(ctx, P, campo, nx, ny, lonA, latA, paso) {
+  var mn = Infinity, mx = -Infinity;
+  campo.forEach(function (fila) { fila.forEach(function (v) { if (v < mn) mn = v; if (v > mx) mx = v; }); });
+  var etiquetas = [];
+  for (var lev = Math.ceil(mn / 2) * 2; lev <= mx; lev += 2) {
+    var grueso = lev % 4 === 0;
+    ctx.beginPath();
+    ctx.strokeStyle = COL.iso; ctx.lineWidth = grueso ? 1.6 : 0.9; ctx.globalAlpha = grueso ? 0.95 : 0.6;
+    var mejor = null;
+    for (var j = 0; j < ny - 1; j++) for (var i = 0; i < nx - 1; i++) {
+      var v0 = campo[j][i], v1 = campo[j][i + 1], v2 = campo[j + 1][i + 1], v3 = campo[j + 1][i];
+      var c = (v0 > lev ? 8 : 0) | (v1 > lev ? 4 : 0) | (v2 > lev ? 2 : 0) | (v3 > lev ? 1 : 0);
+      if (c === 0 || c === 15) continue;
+      var x0 = lonA + i * paso, y0 = latA - j * paso;
+      function pt(a, b, va, vb, horizontal) {
+        var t = (lev - va) / (vb - va);
+        return horizontal ? [P.x(a[0] + t * (b[0] - a[0])), P.y(a[1])] : [P.x(a[0]), P.y(a[1] + t * (b[1] - a[1]))];
+      }
+      var A = [x0, y0], B = [x0 + paso, y0], Cc = [x0 + paso, y0 - paso], D = [x0, y0 - paso];
+      var top = pt(A, B, v0, v1, true), der = pt(B, Cc, v1, v2, false), abj = pt(D, Cc, v3, v2, true), izq = pt(A, D, v0, v3, false);
+      var segs = { 1:[[izq,abj]],2:[[abj,der]],3:[[izq,der]],4:[[top,der]],5:[[izq,top],[abj,der]],6:[[top,abj]],7:[[izq,top]],8:[[izq,top]],9:[[top,abj]],10:[[izq,abj],[top,der]],11:[[top,der]],12:[[izq,der]],13:[[abj,der]],14:[[izq,abj]] }[c];
+      segs.forEach(function (s) { ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]);
+        if (grueso && s[0][0] > 40 && s[0][0] < P.W * 0.55 && s[0][1] > 30 && s[0][1] < P.H - 20) { if (!mejor || Math.abs(s[0][1] - P.H * (0.25 + (lev % 8) / 16)) < Math.abs(mejor[1] - P.H * (0.25 + (lev % 8) / 16))) mejor = s[0]; } });
+    }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    if (mejor) etiquetas.push([lev, mejor]);
+  }
+  ctx.font = '600 11px DM Sans, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  etiquetas.forEach(function (e) {
+    ctx.fillStyle = COL.fondo; ctx.globalAlpha = 0.85; ctx.fillRect(e[1][0] - 16, e[1][1] - 7, 32, 14); ctx.globalAlpha = 1;
+    ctx.fillStyle = COL.isoT; ctx.fillText(e[0], e[1][0], e[1][1]);
+  });
+}
+
+/* ---------- mapa ---------- */
+function flecha(ctx, x, y, dx, dy, color, ancho) {
+  var L = Math.hypot(dx, dy); if (L < 2) return;
+  var ux = dx / L, uy = dy / L, h = Math.min(12, 4 + L * 0.3);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = ancho; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx - ux * h * 0.6, y + dy - uy * h * 0.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + dx, y + dy);
+  ctx.lineTo(x + dx - ux * h - uy * h * 0.55, y + dy - uy * h + ux * h * 0.55);
+  ctx.lineTo(x + dx - ux * h + uy * h * 0.55, y + dy - uy * h - ux * h * 0.55); ctx.closePath(); ctx.fill();
+}
+
+function Mapa(cv, opciones) {
+  var ctx = cv.getContext('2d'), P = proy(cv);
+  var r = null, fondoImg = null, vgrid = null, particulas = [];
+  var PASO = 1, nx = Math.round((DOM.lon1 - DOM.lon0) / PASO) + 1, ny = Math.round((DOM.lat0 - DOM.lat1) / PASO) + 1;
+  for (var k = 0; k < 380; k++) particulas.push({ lon: DOM.lon0 + Math.random() * 44, lat: DOM.lat1 + Math.random() * 40, vida: Math.random() * 120 });
+
+  function mar(lon, lat) { return lon < lonCosta(Math.max(-55.5, Math.min(-5, lat))) - 0.05; }
+
+  function preparar(res) {
+    r = res;
+    var off = document.createElement('canvas'); off.width = P.W; off.height = P.H;
+    var g = off.getContext('2d');
+    g.fillStyle = oscuro ? '#163a55' : '#7fa9c4'; g.fillRect(0, 0, P.W, P.H);   // Atlántico y fondo (sin TSM)
+    /* mar coloreado por TSM: gradiente meridional + franja de surgencia proporcional al viento local a lo largo de la costa */
+    var vSitio = Math.max(0.5, Math.abs(res.viento.along));
+    var paso = 4;
+    var anomCache = {};
+    for (var y = 0; y < P.H; y += paso) {
+      var lat = P.lat(y + paso / 2), lc = lonCosta(Math.max(-55.5, Math.min(-5, lat)));
+      var key = Math.round(lat * 2);
+      if (anomCache[key] === undefined) {
+        var w = C.campoViento(res, lat, lc - 0.45);
+        var along = (w.u * Math.sin(C.COSTA_ANG) + w.v * Math.cos(C.COSTA_ANG)) * 1.35;
+        var fac = Math.max(-0.6, Math.min(1.6, along / vSitio));
+        anomCache[key] = (res.anomTSM < 0 ? res.anomTSM * Math.max(0, fac) : res.anomTSM * Math.max(0, -fac)) * (lat < -42 ? 0.3 : 1);
+      }
+      for (var x = 0; x < P.W; x += paso) {
+        var lon = P.lon(x + paso / 2);
+        if (!mar(lon, lat)) continue;
+        var dist = (lc - lon) * 111 * Math.cos(lat * Math.PI / 180);   // km a la costa
+        var T = res.clim.TSMoff + 0.42 * (lat - C.SITIO.lat) + anomCache[key] * Math.exp(-dist / 140);   // ≈ 0,4 °C más cálido por grado hacia el norte
+        g.fillStyle = colorTSM(T); g.fillRect(x, y, paso, paso);
+      }
+    }
+    /* tierra */
+    g.fillStyle = COL.tierra; g.strokeStyle = COL.tierraB; g.lineWidth = 1.2;
+    g.beginPath(); COSTA.forEach(function (p, i) { i ? g.lineTo(P.x(p[0]), P.y(p[1])) : g.moveTo(P.x(p[0]), P.y(p[1])); });
+    ESTE.forEach(function (p) { g.lineTo(P.x(p[0]), P.y(p[1])); }); g.closePath(); g.fill(); g.stroke();
+    /* Andes */
+    g.strokeStyle = COL.andes; g.lineWidth = 5; g.globalAlpha = 0.55; g.lineJoin = 'round';
+    g.beginPath(); for (var la = -16; la >= -52; la -= 1) { var lo = lonCosta(la) + (la > -40 ? 2.2 : 1.4); la === -16 ? g.moveTo(P.x(lo), P.y(la)) : g.lineTo(P.x(lo), P.y(la)); } g.stroke(); g.globalAlpha = 1;
+    /* presión e isobaras */
+    var campo = [];
+    for (var j = 0; j < ny; j++) { var fila = []; for (var i = 0; i < nx; i++) fila.push(C.presion(res.sistemas, DOM.lat0 - j * PASO, DOM.lon0 + i * PASO)); campo.push(fila); }
+    isobaras(g, P, campo, nx, ny, DOM.lon0, DOM.lat0, PASO);
+    /* frente frío */
+    if (res.entrada.frente > 0.05) {
+      var bf = res.sistemas[2];
+      g.strokeStyle = COL.B; g.fillStyle = COL.B; g.lineWidth = 2.5;
+      var pts = [];
+      for (var t = 0; t <= 1.0001; t += 0.05) pts.push([bf.lon + 2 + 4 * t - 3 * t * t, bf.lat + 1.5 + t * (res.latFrente - bf.lat + 3)]);
+      g.beginPath(); pts.forEach(function (p, i) { i ? g.lineTo(P.x(p[0]), P.y(p[1])) : g.moveTo(P.x(p[0]), P.y(p[1])); }); g.stroke();
+      for (var q = 1; q < pts.length - 1; q += 2) {
+        var a = pts[q], b = pts[q + 1], ax = P.x(a[0]), ay = P.y(a[1]), bx = P.x(b[0]), by = P.y(b[1]);
+        var dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, nxv = dy / L * 7, nyv = -dx / L * 7;
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo((ax + bx) / 2 + nxv, (ay + by) / 2 + nyv); g.closePath(); g.fill();
+      }
+    }
+    /* centros A y B */
+    g.font = '800 22px Bricolage Grotesque, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    res.sistemas.forEach(function (s) {
+      var x = P.x(s.lon), y = P.y(s.lat); if (x < 10 || x > P.W - 10 || y < 10 || y > P.H - 10) return;
+      g.fillStyle = s.tipo === 'A' ? COL.A : COL.B; g.fillText(s.tipo, x, y);
+      g.font = '600 11px DM Sans, system-ui'; g.fillText(Math.round(1013 + s.dp), x, y + 17); g.font = '800 22px Bricolage Grotesque, system-ui';
+    });
+    /* rejilla de viento para partículas */
+    vgrid = [];
+    for (var jj = 0; jj < ny; jj++) { var fv = []; for (var ii = 0; ii < nx; ii++) fv.push(C.campoViento(res, DOM.lat0 - jj * PASO, DOM.lon0 + ii * PASO)); vgrid.push(fv); }
+    fondoImg = off;
+  }
+  function vientoGrid(lon, lat) {
+    var fi = (lon - DOM.lon0) / PASO, fj = (DOM.lat0 - lat) / PASO;
+    var i = Math.floor(fi), j = Math.floor(fj); if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return null;
+    var a = fi - i, b = fj - j, g00 = vgrid[j][i], g10 = vgrid[j][i + 1], g01 = vgrid[j + 1][i], g11 = vgrid[j + 1][i + 1];
+    return { u: (1 - a) * (1 - b) * g00.u + a * (1 - b) * g10.u + (1 - a) * b * g01.u + a * b * g11.u,
+             v: (1 - a) * (1 - b) * g00.v + a * (1 - b) * g10.v + (1 - a) * b * g01.v + a * b * g11.v };
+  }
+  function dibujar() {
+    if (!fondoImg) return;
+    ctx.drawImage(fondoImg, 0, 0);
+    /* partículas de viento (solo sobre el mar) */
+    ctx.strokeStyle = oscuro ? 'rgba(255,255,255,.55)' : 'rgba(20,34,47,.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    particulas.forEach(function (p) {
+      var w = vientoGrid(p.lon, p.lat);
+      if (!w || !mar(p.lon, p.lat) || p.vida <= 0) { p.lon = DOM.lon0 + Math.random() * 44; p.lat = DOM.lat1 + Math.random() * 40; p.vida = 60 + Math.random() * 90; return; }
+      var k = 0.0045;   // escala visual: grados por (m/s · cuadro)
+      var nlon = p.lon + w.u * k / Math.cos(p.lat * Math.PI / 180), nlat = p.lat + w.v * k;
+      ctx.moveTo(P.x(p.lon), P.y(p.lat)); ctx.lineTo(P.x(nlon), P.y(nlat));
+      p.lon = nlon; p.lat = nlat; p.vida--;
+    });
+    ctx.stroke();
+    if (opciones && opciones.sinSitio) { sitio(false); return; }
+    sitio(true);
+  }
+  function sitio(conVectores) {
+    var x = P.x(C.SITIO.lon), y = P.y(C.SITIO.lat);
+    if (conVectores && r) {
+      var esc = 9;
+      var acot = function (dx, dy, max) { var L = Math.hypot(dx, dy); return L > max ? [dx / L * max, dy / L * max] : [dx, dy]; };
+      var fv = acot(r.viento.u * esc, -r.viento.v * esc, 80);
+      flecha(ctx, x - 6, y, fv[0], fv[1], COL.amber, 3.5);
+      var M = r.ekman, escM = 40, fm = acot(M.Mx * escM, -M.My * escM, 70);
+      flecha(ctx, x - 6, y, fm[0], fm[1], COL.cold, 3.5);
+    }
+    ctx.fillStyle = COL.txt; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill();
+    ctx.strokeStyle = COL.fondo; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = '700 12px DM Sans, system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.txt; ctx.fillText('Valparaíso', x + 9, y - 1);
+  }
+  return { preparar: preparar, dibujar: dibujar };
+}
+
+/* ---------- corte vertical ---------- */
+function Corte(cv) {
+  var ctx = cv.getContext('2d'), W = cv.width, H = cv.height, r = null, t = 0;
+  var X0 = -150, X1 = 35;            // km (negativo = mar adentro)
+  var zSup = H * 0.56;                // línea del mar
+  var ZMAX = 2600;                    // m de atmósfera visibles
+  var PROF = 220;                     // m de océano visibles
+  function X(km) { return (km - X0) / (X1 - X0) * W; }
+  function ZA(m) { return zSup - m / ZMAX * (zSup - 22); }
+  function ZO(m) { return zSup + m / PROF * (H - zSup - 6); }
+  function relieve(km) {   // Cordillera de la Costa: cerros de Valparaíso (~400 m) y Cordillera de la Costa (~1.000 m)
+    if (km < 0) return 0;
+    return Math.min(1, km / 4) * 380 + Math.max(0, km - 12) * 38 * Math.exp(-Math.pow((km - 30) / 14, 2)) + 40 * Math.sin(km * 0.9);
+  }
+  var gotas = [];
+  for (var i = 0; i < 120; i++) gotas.push({ x: Math.random(), y: Math.random() });
+
+  function dibujar() {
+    if (!r) return;
+    t += 1;
+    ctx.clearRect(0, 0, W, H);
+    var lluvia = r.lluvia > 0, frente = r.entrada.frente;
+    /* cielo */
+    var g = ctx.createLinearGradient(0, 0, 0, zSup);
+    var gris = Math.min(1, (r.nubeTarde / 100) * 0.5 + frente * 0.5);
+    g.addColorStop(0, mezcla(COL.cielo1, oscuro ? '#2b3640' : '#9aa6b1', gris)); g.addColorStop(1, mezcla(COL.cielo2, oscuro ? '#36414a' : '#cfd6dc', gris));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, zSup);
+    /* sol según insolación */
+    var solA = Math.min(1, r.Qsup / 330) * (1 - r.nubeTarde / 130);
+    ctx.globalAlpha = 0.25 + 0.75 * solA; ctx.fillStyle = '#ffd35a'; ctx.beginPath(); ctx.arc(W * 0.15, ZA(2150), 10 + 10 * Math.min(1, r.Qsup / 330), 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    /* capa límite marina e inversión */
+    var zi = r.zi;
+    if (zi < 2400) {
+      ctx.fillStyle = oscuro ? 'rgba(120,170,210,.10)' : 'rgba(60,120,170,.08)'; ctx.fillRect(0, ZA(zi), X(0) + 40, zSup - ZA(zi));
+      ctx.setLineDash([7, 5]); ctx.strokeStyle = COL.amber; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, ZA(zi + 60)); ctx.lineTo(X(0) + 60, ZA(zi)); ctx.lineTo(W, ZA(zi - 30)); ctx.stroke(); ctx.setLineDash([]);
+      etiqueta('Inversión · ' + Math.round(zi) + ' m', 8, ZA(zi + 60) - 10, COL.amber);
+    } else etiqueta('Sin inversión: capa límite rota', 8, ZA(2300), COL.amber);
+    /* nube */
+    var hay = r.codigo !== 'despejado';
+    if (hay) {
+      var base = r.llegaFrente || r.codigo === 'prefrontal' ? 600 : r.LCL, tope = r.llegaFrente || r.codigo === 'prefrontal' ? 2500 : zi;
+      if (r.codigo === 'parcial') tope = Math.min(zi, base + 300);
+      var cobertura = Math.max(r.nubeManana, r.nubeTarde) / 100;
+      var capas = Math.max(1, Math.round((ZA(base) - ZA(tope)) / 45));
+      var blobs = Math.round((10 + 34 * cobertura) * capas);
+      for (var b = 0; b < blobs; b++) {
+        var fx = ((Math.floor(b / capas)) * 0.618 + 0.13 + (b % capas) * 0.21) % 1, km = X0 + fx * (X1 - X0 + 10) - 5 + Math.sin(t * 0.004 + b) * 3;
+        if (cobertura < 0.6 && ((b * 7) % 10) / 10 > cobertura + 0.15) continue;
+        var zc = capas > 1 ? base + (tope - base) * ((b % capas) + 0.5) / capas : base + (tope - base) * (0.45 + 0.25 * Math.sin(b * 2.1));
+        var alto = Math.max(10, Math.min(34, (ZA(base) - ZA(tope)) * 0.55));
+        ctx.fillStyle = (r.llegaFrente || r.codigo === 'prefrontal') ? (oscuro ? 'rgba(120,132,145,0.85)' : 'rgba(150,160,172,0.82)') : COL.nube + '0.85)';
+        ctx.beginPath(); ctx.ellipse(X(km), ZA(zc), 26 + 18 * cobertura, alto, 0, 0, 7); ctx.fill();
+      }
+      etiqueta('Base de nube · ' + Math.round(base) + ' m', X(-75), ZA(base) + 12, COL.txt, 'center');
+    }
+    /* lluvia o llovizna */
+    if (lluvia || r.llovizna) {
+      ctx.strokeStyle = oscuro ? 'rgba(160,200,240,.7)' : 'rgba(40,90,150,.55)'; ctx.lineWidth = lluvia ? 1.4 : 0.9;
+      ctx.beginPath();
+      gotas.forEach(function (d) {
+        d.y += lluvia ? 0.02 : 0.008; if (d.y > 1) { d.y = 0; d.x = Math.random(); }
+        var x = d.x * W, y0 = ZA(lluvia ? 800 : r.LCL), y = y0 + d.y * (zSup - y0);
+        ctx.moveTo(x, y); ctx.lineTo(x - (lluvia ? 3 : 1), y + (lluvia ? 10 : 4));
+      });
+      ctx.stroke();
+    }
+    /* relieve */
+    ctx.fillStyle = COL.tierra; ctx.strokeStyle = COL.tierraB; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X(0), zSup); for (var km = 0; km <= X1; km += 0.5) ctx.lineTo(X(km), ZA(relieve(km))); ctx.lineTo(W, H); ctx.lineTo(X(0) - 30, H); ctx.closePath(); ctx.fill(); ctx.stroke();
+    etiqueta('Cerros', X(20), ZA(relieve(20)) - 12, COL.txt, 'center');
+    /* camanchaca sobre los cerros */
+    if (r.camanchaca) {
+      ctx.fillStyle = COL.nube + '0.75)';
+      for (var c = 0; c < 9; c++) { ctx.beginPath(); ctx.ellipse(X(1 + c * 2.3), ZA(Math.min(relieve(1 + c * 2.3), zi) + 30), 22, 14, 0, 0, 7); ctx.fill(); }
+      etiqueta('Camanchaca', X(-2), ZA(Math.min(zi, 400)) - 26, COL.txt, 'right');
+    }
+    /* océano: isotermas */
+    var Toff = r.clim.TSMoff, Tsub = r.clim.Tsub, h = r.clim.hMezcla, Hter = r.clim.hTermo;
+    var LR = r.LR / 1000;
+    var gO = ctx.createLinearGradient(0, zSup, 0, H);
+    gO.addColorStop(0, colorTSM(Toff)); gO.addColorStop(1, colorTSM(Tsub - 1));
+    ctx.fillStyle = gO; ctx.fillRect(0, zSup, X(0) + 1, H - zSup);
+    // perfil de referencia: capa de mezcla a T_off, termoclina hasta T_sub en H, luego enfría suave
+    function zIso(T, km) {
+      var lev = Math.max(-1, Math.min(1.6, r.wDia / 6));                // elevación (+) o hundimiento (−)
+      var dz = lev * Math.exp(km / LR);                                  // km ≤ 0
+      var z;
+      if (T >= Toff) return -1;
+      if (T > Tsub) z = h + (Hter - h) * (Toff - T) / (Toff - Tsub);
+      else z = Hter + (Tsub - T) * 60;
+      return Math.max(0, z * (1 - 0.85 * Math.max(0, dz)) - Math.min(0, dz) * 45);
+    }
+    ctx.lineWidth = 1.2; ctx.font = '600 10px JetBrains Mono, monospace'; ctx.textAlign = 'left';
+    for (var T = Math.floor(Toff); T >= Math.floor(Tsub) - 1; T--) {
+      if (T >= Toff) continue;
+      ctx.strokeStyle = oscuro ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.8)';
+      ctx.beginPath(); var empezado = false;
+      for (var kmo = X0; kmo <= 0; kmo += 1) { var z = zIso(T, kmo); if (z < 0) continue; var yy = ZO(Math.min(PROF, z)); empezado ? ctx.lineTo(X(kmo), yy) : (ctx.moveTo(X(kmo), yy), empezado = true); }
+      ctx.stroke();
+      var z0 = zIso(T, X0); if (z0 >= 0 && z0 < PROF) { ctx.fillStyle = '#fff'; ctx.fillText(T + '°', 4, ZO(z0) - 5); }
+    }
+    /* TSM en la costa */
+    ctx.fillStyle = colorTSM(r.TSM); ctx.fillRect(X(-LR * 1.5), zSup, X(0) - X(-LR * 1.5), 5);
+    /* flechas de circulación oceánica */
+    var Moff = r.ekman.Moff, intensidad = Math.min(1, Math.abs(Moff) / 1.5);
+    if (Math.abs(Moff) > 0.05) {
+      var sgn = Moff > 0 ? -1 : 1, desf = (t * 0.6) % 40;
+      var yE = ZO(Math.min(40, r.ekman.DE * 0.5 + 4));
+      for (var a = 0; a < 4; a++) { var xa = X(-25 - a * 30) + sgn * desf * 0.5; flecha(ctx, xa, yE, sgn * (18 + 26 * intensidad), 0, '#ffffff', 3); }
+      var xv = X(-LR * 0.6);
+      flecha(ctx, xv, Moff > 0 ? ZO(Hter * 0.9) : ZO(Hter * 0.3), 0, Moff > 0 ? -(20 + 30 * intensidad) : (20 + 30 * intensidad), '#ffffff', 3);
+      etiqueta(Moff > 0 ? 'Surgencia · ' + r.wDia.toFixed(1) + ' m/día' : 'Hundimiento · ' + Math.abs(r.wDia).toFixed(1) + ' m/día', X(-LR * 0.6) - 8, ZO(Hter * 0.9) + 14, '#fff', 'right');
+      etiqueta(Moff > 0 ? 'Ekman → mar adentro' : 'Ekman → hacia la costa', X(-90), yE - 12, '#fff', 'center');
+    }
+    /* viento en superficie (componente a lo largo de la costa, mostrado como entrando/saliendo del plano) */
+    var va = r.viento.along, xs = X(-30), ys = ZA(120);
+    ctx.lineWidth = 2.5; ctx.strokeStyle = COL.amber; ctx.fillStyle = COL.amber;
+    ctx.beginPath(); ctx.arc(xs, ys, 11, 0, 7); ctx.stroke();
+    if (va > 0.3) { ctx.beginPath(); ctx.arc(xs, ys, 3.5, 0, 7); ctx.fill(); }
+    else if (va < -0.3) { ctx.beginPath(); ctx.moveTo(xs - 6, ys - 6); ctx.lineTo(xs + 6, ys + 6); ctx.moveTo(xs + 6, ys - 6); ctx.lineTo(xs - 6, ys + 6); ctx.stroke(); }
+    etiqueta(va > 0.3 ? 'Viento S ' + n(r.viento.U, 1) + ' m/s · ⊙ sale hacia el norte' : va < -0.3 ? 'Viento N ' + n(r.viento.U, 1) + ' m/s · ⊗ entra hacia el sur' : 'Viento débil', xs - 18, ys, COL.txt, 'right');
+    /* escalas */
+    etiqueta('0 m', X(0) + 4, zSup - 8, COL.txt);
+    etiqueta(PROF + ' m', 4, H - 10, '#fff');
+    etiqueta('← mar adentro · ' + Math.abs(X0) + ' km', 8, zSup + 14, '#fff');
+  }
+  function etiqueta(txt, x, y, color, al) {
+    ctx.font = '600 11px DM Sans, system-ui'; ctx.textAlign = al || 'left'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3; ctx.strokeStyle = oscuro ? 'rgba(11,22,34,.7)' : 'rgba(255,255,255,.75)';
+    if (color === '#fff') ctx.strokeStyle = 'rgba(0,0,0,.35)';
+    ctx.strokeText(txt, x, y); ctx.fillStyle = color; ctx.fillText(txt, x, y);
+  }
+  function mezcla(a, b, t) {
+    var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    var r1 = pa >> 16, g1 = (pa >> 8) & 255, b1 = pa & 255, r2 = pb >> 16, g2 = (pb >> 8) & 255, b2 = pb & 255;
+    return 'rgb(' + Math.round(r1 + (r2 - r1) * t) + ',' + Math.round(g1 + (g2 - g1) * t) + ',' + Math.round(b1 + (b2 - b1) * t) + ')';
+  }
+  return { preparar: function (res) { r = res; }, dibujar: dibujar };
+}
+
+/* ---------- formato ---------- */
+function n(x, d) { return (x < 0 ? '−' : '') + Math.abs(x).toFixed(d).replace('.', ','); }
+var ICONOS = { despejado: '☀️', parcial: '🌤️', matinal: '🌥️', nublado: '☁️', llovizna: '🌦️', prefrontal: '🌬️', lluvia: '🌧️' };
+var NOMBRES = { despejado: 'Despejado', parcial: 'Parcialmente nublado', matinal: 'Nubosidad matinal que se disipa', nublado: 'Nublado todo el día', llovizna: 'Nublado con llovizna', prefrontal: 'Viento norte prefrontal', lluvia: 'Lluvia frontal' };
+
+function textoPronostico(r) {
+  var m = C.MESES[r.entrada.mes - 1];
+  var s = 'Viento ' + (r.viento.U < 2.5 ? 'débil' : 'del ' + r.viento.dir.texto) + ' ' + n(r.viento.kmh, 0) + ' km/h. ';
+  if (r.codigo === 'lluvia') s += 'Lluvia de ' + r.lluvia + ' mm aprox. ';
+  if (r.codigo === 'matinal') s += 'Nubes bajas en la mañana' + (r.camanchaca ? ', con camanchaca en los cerros' : '') + '; se abren cerca del mediodía. ';
+  if (r.codigo === 'nublado' && r.camanchaca) s += 'Camanchaca persistente en los cerros. ';
+  s += 'Mínima ' + n(r.Tmin, 0) + ' °C, máxima ' + n(r.Tmax, 0) + ' °C. ';
+  s += 'Mar a ' + n(r.TSM, 1) + ' °C' + (r.surgencia ? ' por surgencia.' : r.wDia < -1 ? ', entibiado por el hundimiento.' : '.');
+  return s + ' (' + m + ')';
+}
+
+function instrumentos(r) {
+  var I = [
+    ['Presión en Valparaíso', n(r.Psit, 1) + ' hPa'],
+    ['Viento geostrófico', n(r.geo.U, 1) + ' m/s'],
+    ['Viento en superficie', n(r.viento.U, 1) + ' m/s ' + r.viento.dir.texto],
+    ['Densidad del aire ρ', n(r.rhoA, 3) + ' kg/m³'],
+    ['Coef. de arrastre C_D', n(r.CD * 1000, 2) + '·10⁻³'],
+    ['Esfuerzo del viento τ', n(r.tau, 3) + ' N/m²'],
+    ['Coriolis f', n(r.f * 1e5, 2) + '·10⁻⁵ s⁻¹'],
+    ['Transporte de Ekman', n(r.ekman.Moff, 2) + ' m²/s'],
+    ['Índice de surgencia', n(r.ekman.bakun, 0) + ' m³/s·100 m'],
+    ['Capa de Ekman D_E', n(r.ekman.DE, 0) + ' m'],
+    ['Radio de deformación L_R', n(r.LR / 1000, 1) + ' km'],
+    ['Velocidad vertical w', n(r.wDia, 1) + ' m/día'],
+    ['TSM mar adentro', n(r.clim.TSMoff, 1) + ' °C'],
+    ['TSM en la costa', n(r.TSM, 1) + ' °C (' + (r.anomTSM >= 0 ? '+' : '') + n(r.anomTSM, 1) + ')'],
+    ['Temperatura en 700 hPa', n(r.T700, 1) + ' °C'],
+    ['Estabilidad LTS', n(r.LTS, 1) + ' K'],
+    ['Nubes bajas (Klein–Hartmann)', n(r.nubeKH, 0) + ' %'],
+    ['Altura de la inversión z_i', r.zi >= 2400 ? 'sin inversión' : n(r.zi, 0) + ' m'],
+    ['Base de la nube (LCL)', n(r.LCL, 0) + ' m'],
+    ['Punto de rocío', n(r.Td, 1) + ' °C'],
+    ['Insolación al tope de la atm.', n(r.sol.Q, 0) + ' W/m²'],
+    ['Horas de luz', n(r.sol.horasLuz, 1) + ' h']
+  ];
+  $('inst').innerHTML = I.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('');
+}
+
+function cadena(r) {
+  var E = [
+    ['Anticiclón', n(r.entrada.PH, 0) + ' hPa a ' + n(-r.entrada.latH, 1) + '° S'],
+    ['Gradiente → viento', r.viento.dir.texto + ' ' + n(r.viento.U, 1) + ' m/s'],
+    ['Esfuerzo', '<code>τ = ρC_D U²</code> = ' + n(r.tau, 3) + ' N/m²'],
+    ['Ekman', (r.ekman.Moff >= 0 ? 'mar adentro ' : 'hacia la costa ') + n(Math.abs(r.ekman.Moff), 2) + ' m²/s'],
+    [r.wDia >= 0 ? 'Surgencia' : 'Hundimiento', '<code>w = M/L_R</code> = ' + n(r.wDia, 1) + ' m/día'],
+    ['Mar', n(r.TSM, 1) + ' °C (' + (r.anomTSM >= 0 ? '+' : '') + n(r.anomTSM, 1) + ' °C)'],
+    ['Estabilidad', 'LTS ' + n(r.LTS, 1) + ' K → ' + n(r.nubeKH, 0) + ' % nubes bajas'],
+    ['Tiempo', NOMBRES[r.codigo]]
+  ];
+  $('cadena').innerHTML = E.map(function (e, i) { return (i ? '<span class="flecha">→</span>' : '') + '<div class="eslabon"><b>' + e[0] + '</b>' + e[1] + '</div>'; }).join('');
+}
+
+/* ======================= LABORATORIO ======================= */
+var mapa = Mapa($('mapa')), corte = Corte($('corte'));
+var ent = { mes: 2, PH: 1023, latH: -35, frente: 0, intensidad: 0.5 };
+var R = null;
+function leer() {
+  ent.mes = +$('mes').value; ent.PH = +$('PH').value; ent.latH = -$('latH').value;
+  ent.frente = +$('frente').value; ent.intensidad = +$('intensidad').value;
+}
+function escribir() {
+  $('mes').value = ent.mes; $('PH').value = Math.round(ent.PH); $('latH').value = -ent.latH;
+  $('frente').value = ent.frente; $('intensidad').value = ent.intensidad;
+}
+function etiquetas() {
+  $('vMes').textContent = C.MESES[ent.mes - 1]; $('vPH').textContent = ent.PH + ' hPa'; $('vLat').textContent = n(-ent.latH, 1) + '° S';
+  $('vFr').textContent = ent.frente < 0.05 ? 'lejos' : n(ent.frente * 100, 0) + ' %'; $('vInt').textContent = n(ent.intensidad * 100, 0) + ' %';
+}
+var pendiente = false;
+function actualizar() {
+  leer(); etiquetas();
+  if (pendiente) return; pendiente = true;
+  requestAnimationFrame(function () {
+    pendiente = false;
+    R = C.calcular(ent);
+    mapa.preparar(R); corte.preparar(R);
+    $('pIco').textContent = ICONOS[R.codigo]; $('pCond').textContent = R.condicion + (R.camanchaca && R.codigo !== 'lluvia' ? ' · camanchaca' : '');
+    $('pTxt').textContent = textoPronostico(R);
+    instrumentos(R); cadena(R);
+  });
+}
+['mes', 'PH', 'latH', 'frente', 'intensidad'].forEach(function (id) { $(id).addEventListener('input', actualizar); });
+function climaDelMes() { var c = C.climatologia(ent.mes); ent.PH = Math.round(c.PH); ent.latH = Math.round(c.latH * 2) / 2; ent.frente = 0; ent.intensidad = 0.5; escribir(); actualizar(); }
+$('bClima').onclick = function () { leer(); climaDelMes(); };
+
+var PRESETS = [
+  ['☀️ Verano típico', { mes: 2, PH: 1023, latH: -35.5, frente: 0, intensidad: 0.5 }],
+  ['🌫️ Camanchaca matinal', { mes: 1, PH: 1026, latH: -37, frente: 0, intensidad: 0.5 }],
+  ['🔒 Bloqueo anticiclónico', { mes: 12, PH: 1032, latH: -41, frente: 0, intensidad: 0.5 }],
+  ['🍂 Otoño con alta débil', { mes: 4, PH: 1015, latH: -30, frente: 0, intensidad: 0.5 }],
+  ['🌬️ Viento norte prefrontal', { mes: 6, PH: 1018, latH: -29, frente: 0.65, intensidad: 0.7 }],
+  ['🌧️ Frente de invierno', { mes: 6, PH: 1018, latH: -28, frente: 0.9, intensidad: 0.8 }]
+];
+$('presets').innerHTML = PRESETS.map(function (p, i) { return '<button class="btn" data-p="' + i + '">' + p[0] + '</button>'; }).join('');
+$('presets').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ent = Object.assign({}, PRESETS[+b.dataset.p][1]); escribir(); actualizar(); });
+
+/* animación (solo la pestaña visible) */
+var tabActual = 'lab';
+function bucle() {
+  if (!document.hidden) {
+    if (tabActual === 'lab') { mapa.dibujar(); corte.dibujar(); }
+    if (tabActual === 'des') mapaD.dibujar();
+  }
+  requestAnimationFrame(bucle);
+}
+
+/* pestañas */
+document.querySelectorAll('.tabs button').forEach(function (b) {
+  b.onclick = function () {
+    tabActual = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach(function (x) { x.setAttribute('aria-selected', x === b); });
+    ['lab', 'des', 'teo'].forEach(function (t) { $('tab-' + t).classList.toggle('oculto', t !== tabActual); });
+    if (tabActual === 'des' && !caso) nuevoCaso();
+  };
+});
+
+/* ======================= DESAFÍO: EL PRONOSTICADOR ======================= */
+var mapaD = Mapa($('mapaD'), { sinSitio: true });
+var CLAVE = 'clima_v1';
+var est = { pts: 0, racha: 0, n: 0, mejor: 0, aciertos: 0 };
+try { var g0 = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (g0) est = Object.assign(est, g0); } catch (e) {}
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch (e) {} }
+window.AUTOGUARDADO_RESUMEN = function () { return { avance: est.n + ' boletines', detalle: [{ k: 'Puntaje', v: String(est.pts) }, { k: 'Mejor racha', v: String(est.mejor) }, { k: 'Pronósticos exactos', v: String(est.aciertos) }] }; };
+function marcador() { $('dPts').textContent = est.pts; $('dRacha').textContent = est.racha; $('dN').textContent = est.n; $('dMejor').textContent = est.mejor; }
+
+var caso = null, resp = {};
+function azar(a, b) { return a + Math.random() * (b - a); }
+function generar() {
+  var tipos = ['verano', 'verano', 'bloqueo', 'otono', 'invierno', 'prefrontal', 'frontal', 'primavera'];
+  var t = tipos[Math.floor(Math.random() * tipos.length)], e;
+  if (t === 'verano') { var m = [12, 1, 2, 3][Math.floor(Math.random() * 4)]; var c = C.climatologia(m); e = { mes: m, PH: Math.round(c.PH + azar(-3, 4)), latH: c.latH + azar(-2, 2), frente: 0, intensidad: 0.5 }; }
+  else if (t === 'bloqueo') e = { mes: [11, 12, 1][Math.floor(Math.random() * 3)], PH: Math.round(azar(1029, 1035)), latH: azar(-43, -39), frente: 0, intensidad: 0.5 };
+  else if (t === 'otono') e = { mes: [4, 5][Math.floor(Math.random() * 2)], PH: Math.round(azar(1013, 1019)), latH: azar(-32, -29), frente: azar(0, 0.3), intensidad: 0.5 };
+  else if (t === 'invierno') e = { mes: [6, 7, 8][Math.floor(Math.random() * 3)], PH: Math.round(azar(1019, 1025)), latH: azar(-31, -27), frente: azar(0, 0.25), intensidad: 0.5 };
+  else if (t === 'prefrontal') e = { mes: [5, 6, 7, 8][Math.floor(Math.random() * 4)], PH: Math.round(azar(1016, 1021)), latH: azar(-30, -27), frente: azar(0.58, 0.69), intensidad: azar(0.5, 0.9) };
+  else if (t === 'frontal') e = { mes: [5, 6, 7, 8][Math.floor(Math.random() * 4)], PH: Math.round(azar(1015, 1020)), latH: azar(-30, -27), frente: azar(0.78, 1), intensidad: azar(0.5, 1) };
+  else { var m2 = [9, 10, 11][Math.floor(Math.random() * 3)]; var c2 = C.climatologia(m2); e = { mes: m2, PH: Math.round(c2.PH + azar(-4, 4)), latH: c2.latH + azar(-2.5, 2.5), frente: azar(0, 0.35), intensidad: 0.5 }; }
+  e.latH = Math.round(e.latH * 2) / 2;
+  return e;
+}
+function vientoCat(r) { return r.viento.U < 2.5 ? 'calma' : (r.viento.along > 0 ? 'sur' : 'norte'); }
+function boletin(r) {
+  var e = r.entrada, s = 'BOLETÍN SINÓPTICO · ' + C.MESES[e.mes - 1].toUpperCase() + '\n';
+  s += '· Anticiclón del Pacífico: ' + e.PH + ' hPa, centro en ' + n(-e.latH, 1) + '° S, 92° O.\n';
+  s += '· Baja térmica continental: ' + n(r.clim.bajaTermica, 1) + ' hPa bajo el ambiente.\n';
+  if (e.frente > 0.05) s += '· Sistema frontal: baja de ' + Math.round(1013 + r.sistemas[2].dp) + ' hPa en ' + n(-r.sistemas[2].lat, 0) + '° S; frente frío con borde norte cerca de ' + n(-r.latFrente, 0) + '° S.\n';
+  else s += '· Sin sistemas frontales al norte de 50° S.\n';
+  s += '· TSM mar adentro frente a Valparaíso: ' + n(r.clim.TSMoff, 1) + ' °C.\n';
+  s += '· Insolación al tope de la atmósfera: ' + n(r.sol.Q, 0) + ' W/m².';
+  return s;
+}
+var OPC = {
+  qCond: [['despejado', '☀️ Despejado'], ['parcial', '🌤️ Parcial'], ['matinal', '🌥️ Nubes matinales'], ['nublado', '☁️ Nublado todo el día'], ['llovizna', '🌦️ Llovizna'], ['prefrontal', '🌬️ Viento norte'], ['lluvia', '🌧️ Lluvia frontal']],
+  qSurg: [['si', 'Sí, el mar se enfría'], ['no', 'No']],
+  qViento: [['sur', 'Del sur'], ['norte', 'Del norte'], ['calma', 'Débil (< 9 km/h)']]
+};
+Object.keys(OPC).forEach(function (q) {
+  $(q).innerHTML = OPC[q].map(function (o) { return '<button data-v="' + o[0] + '" aria-pressed="false">' + o[1] + '</button>'; }).join('');
+  $(q).addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b || caso.listo) return;
+    resp[q] = b.dataset.v;
+    $(q).querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+  });
+});
+function nuevoCaso() {
+  caso = { r: C.calcular(generar()), listo: false }; resp = {};
+  $('boletin').textContent = boletin(caso.r);
+  Object.keys(OPC).forEach(function (q) { $(q).querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); x.classList.remove('ok', 'mal'); }); });
+  $('dExplica').innerHTML = '';
+  mapaD.preparar(caso.r);
+  marcador();
+}
+$('dOtro').onclick = nuevoCaso;
+$('dResponder').onclick = function () {
+  if (!caso || caso.listo) return;
+  if (!resp.qCond || !resp.qSurg || !resp.qViento) { $('dExplica').innerHTML = '<div class="explica mal">Responde las tres preguntas antes de enviar.</div>'; return; }
+  caso.listo = true;
+  var r = caso.r, ok = { qCond: r.codigo, qSurg: r.surgencia ? 'si' : 'no', qViento: vientoCat(r) };
+  // nubes matinales y parcial / nublado y llovizna son vecinos: medio punto
+  var vecinos = { matinal: ['parcial', 'nublado'], parcial: ['matinal', 'despejado'], nublado: ['matinal', 'llovizna'], llovizna: ['nublado'], prefrontal: ['lluvia'], lluvia: ['prefrontal'], despejado: ['parcial'] };
+  var p = 0;
+  if (resp.qCond === ok.qCond) p += 3; else if ((vecinos[ok.qCond] || []).indexOf(resp.qCond) >= 0) p += 1;
+  if (resp.qSurg === ok.qSurg) p += 1;
+  if (resp.qViento === ok.qViento) p += 1;
+  Object.keys(ok).forEach(function (q) { $(q).querySelectorAll('button').forEach(function (x) { if (x.dataset.v === ok[q]) x.classList.add('ok'); else if (x.dataset.v === resp[q]) x.classList.add('mal'); }); });
+  var exacto = p === 5;
+  est.n++; est.pts += p; est.racha = exacto ? est.racha + 1 : 0; est.mejor = Math.max(est.mejor, est.racha); if (exacto) est.aciertos++;
+  guardar(); marcador();
+  var ex = '<b>' + (exacto ? '¡Pronóstico perfecto! +5' : p >= 3 ? 'Buen pronóstico: +' + p : 'Esta vez no: +' + p) + '</b><br>';
+  ex += 'El gradiente de presión deja en la costa un viento ' + (r.viento.U < 2.5 ? 'débil' : 'del ' + r.viento.dir.texto + ' de ' + n(r.viento.U, 1) + ' m/s') + '. ';
+  ex += 'Eso produce un esfuerzo τ = ' + n(r.tau, 3) + ' N/m² y un transporte de Ekman ' + (r.ekman.Moff >= 0 ? 'mar adentro' : 'hacia la costa') + ' de ' + n(Math.abs(r.ekman.Moff), 2) + ' m²/s, ';
+  ex += r.surgencia ? 'que hace aflorar agua fría (w = ' + n(r.wDia, 1) + ' m/día): el mar baja a ' + n(r.TSM, 1) + ' °C. ' : 'insuficiente para una surgencia marcada (w = ' + n(r.wDia, 1) + ' m/día; mar a ' + n(r.TSM, 1) + ' °C). ';
+  if (r.codigo === 'lluvia' || r.codigo === 'prefrontal') ex += 'La baja frontal domina: el viento rota al norte, la subsidencia se reemplaza por ascenso y la capa límite se rompe' + (r.lluvia ? '; llueven ~' + r.lluvia + ' mm.' : '; las nubes del frente cubren el cielo antes de la lluvia.');
+  else ex += 'La estabilidad es LTS = ' + n(r.LTS, 1) + ' K (≈ ' + n(r.nubeKH, 0) + ' % de nubes bajas) y la inversión está a ' + (r.zi >= 2400 ? 'gran altura' : n(r.zi, 0) + ' m') + ', con base de nube a ' + n(r.LCL, 0) + ' m. Resultado: ' + NOMBRES[r.codigo].toLowerCase() + '.';
+  $('dExplica').innerHTML = '<div class="explica' + (p >= 3 ? '' : ' mal') + '">' + ex + '<br><button class="btn" id="dVerLab" style="margin-top:8px">Abrir este caso en el laboratorio</button></div>';
+  $('dVerLab').onclick = function () { ent = Object.assign({}, r.entrada); ent.PH = Math.round(ent.PH); escribir(); actualizar(); document.querySelector('[data-tab="lab"]').click(); };
+};
+marcador();
+
+escribir(); actualizar(); bucle();
+window.__clima = { calcular: C.calcular, estado: function () { return R; } };
+})();
+</script>
+<script src="../firebase/df.js?v=20261104e" data-sin-aviso></script>
+<script src="../firebase/autoguardado.js" data-clave="clima-valparaiso" data-titulo="Clima costero de Valparaíso (simulador)" data-claves="clima_v1"></script>
+</body>
+</html>
