@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Del geocentrismo al heliocentrismo · Sesión extra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff; --panel:#ffffff; --panel2:#eef3fb; --line:#dbe3f0;
+  --ink:#14213d; --muted:#5b6782; --moon:#14213d; --sun:#b8860b; --gold:#e0a82e; --blue:#1f4e9c; --red:#1f3c88; --green:#1f4e9c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;width:100vw;height:100vh}
+.slide{position:absolute;inset:0;padding:5vh 6vw 9vh;display:none;flex-direction:column;gap:2.4vh;overflow:auto}
+.slide.active{display:flex;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kicker{font-family:'JetBrains Mono',monospace;font-size:clamp(11px,1.3vw,15px);letter-spacing:.14em;color:var(--sun);text-transform:uppercase}
+h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(30px,5.2vw,72px);line-height:1.05;font-weight:700}
+h2{font-family:'Space Grotesk',sans-serif;font-size:clamp(24px,3.4vw,46px);line-height:1.1;font-weight:700}
+h3{font-family:'Space Grotesk',sans-serif;font-size:clamp(16px,1.7vw,24px);font-weight:700;margin-bottom:.4em}
+p,li{font-size:clamp(15px,1.55vw,22px);line-height:1.45;color:var(--ink)}
+.muted{color:var(--muted)}
+.mono{font-family:'JetBrains Mono',monospace}
+.row{display:flex;gap:2vw;flex:1;min-height:0}
+.col{flex:1;display:flex;flex-direction:column;gap:1.6vh;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2.2vh 1.6vw}
+.card.hl{background:var(--panel2)}
+.grid{display:grid;gap:1.4vw}
+.g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+.pill{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:clamp(11px,1.1vw,14px);padding:.25em .7em;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin-right:.4em}
+.big{font-family:'Space Grotesk',sans-serif;font-size:clamp(34px,4.6vw,64px);font-weight:700;line-height:1}
+.sun{color:var(--sun)} .red{color:var(--red)} .blue{color:var(--blue)} .moon{color:var(--moon)}
+ol.q{padding-left:1.3em;display:flex;flex-direction:column;gap:1.2vh}
+ul.b{padding-left:1.2em;display:flex;flex-direction:column;gap:.8vh}
+/* timeline pauta */
+.tl{display:grid;grid-template-columns:repeat(6,1fr);gap:1vw;margin-top:1vh}
+.tl .step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.8vh 1vw;display:flex;flex-direction:column;gap:.6vh}
+.tl .min{font-family:'JetBrains Mono',monospace;color:var(--sun);font-size:clamp(13px,1.3vw,18px)}
+.tl .name{font-family:'Space Grotesk';font-weight:700;font-size:clamp(14px,1.45vw,21px)}
+.tl .what{font-size:clamp(12px,1.15vw,16px);color:var(--muted);line-height:1.35}
+.tl .step.now{border-color:var(--sun)}
+.bar{height:10px;border-radius:99px;display:flex;overflow:hidden;margin-top:1vh}
+.bar span{display:block;height:100%}
+/* phases grid */
+.phase{display:flex;flex-direction:column;align-items:center;gap:.8vh;text-align:center}
+.phase svg{width:min(9vw,13vh);height:min(9vw,13vh)}
+.phase .n{font-family:'Space Grotesk';font-weight:700;font-size:clamp(13px,1.35vw,19px)}
+.phase .d{font-family:'JetBrains Mono';font-size:clamp(11px,1vw,14px);color:var(--muted)}
+/* sim */
+.simwrap{display:grid;grid-template-columns:1.25fr 1fr;gap:2vw;flex:1;min-height:0}
+.simwrap svg{width:100%;height:100%;max-height:60vh}
+input[type=range]{width:100%;accent-color:var(--sun)}
+.btn{font:600 clamp(13px,1.2vw,16px) Inter;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:.55em 1em;cursor:pointer}
+.btn:hover{border-color:var(--sun)}
+.btn.on{background:var(--sun);color:#ffffff;border-color:var(--sun)}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw}
+.readout .card{padding:1.4vh 1vw}
+.readout .v{font-family:'Space Grotesk';font-weight:700;font-size:clamp(18px,2.1vw,30px)}
+.readout .l{font-size:clamp(11px,1vw,14px);color:var(--muted)}
+/* timer */
+.timer{font-family:'JetBrains Mono';font-size:clamp(48px,9vw,130px);font-weight:600;color:var(--moon);letter-spacing:.03em}
+/* chrome */
+.hud{position:fixed;left:0;right:0;bottom:0;height:6vh;display:flex;align-items:center;justify-content:space-between;padding:0 2vw;font-family:'JetBrains Mono';font-size:12px;color:var(--muted);pointer-events:none}
+.hud .keys span{border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin:0 2px}
+.prog{position:fixed;left:0;bottom:0;height:3px;background:var(--sun);transition:width .3s}
+.notes{position:fixed;left:2vw;right:2vw;bottom:7vh;max-height:42vh;overflow:auto;background:#fffffff5;border:1px solid var(--sun);border-radius:14px;padding:2vh 1.6vw;display:none;z-index:5}
+.notes.show{display:block}
+.notes h4{font-family:'JetBrains Mono';font-size:12px;letter-spacing:.12em;color:var(--sun);margin-bottom:.8vh}
+.notes p,.notes li{font-size:clamp(13px,1.2vw,17px);color:var(--ink)}
+.notes ul{padding-left:1.2em}
+.cover-moon{position:absolute;right:6vw;top:12vh;width:min(30vw,48vh);height:min(30vw,48vh)}
+@media (max-width:820px){.row,.simwrap{flex-direction:column;display:flex}.tl{grid-template-columns:repeat(2,1fr)}.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}.cover-moon{position:static;width:40vw;height:40vw}.readout{grid-template-columns:1fr 1fr 1fr}}
+.seg{display:flex;gap:.6vw;flex-wrap:wrap}
+table.t{width:100%;border-collapse:collapse;font-size:clamp(13px,1.35vw,19px)}
+table.t th{font-family:'JetBrains Mono';font-size:clamp(11px,1vw,14px);letter-spacing:.08em;color:var(--sun);text-align:left;padding:.7vh .8vw;border-bottom:1px solid var(--line)}
+table.t td{padding:.9vh .8vw;border-bottom:1px solid var(--line)}
+table.t tr.me td{background:var(--panel2);font-weight:600}
+
+h1,h2{color:#1f3c88}
+.kicker{color:var(--sun);font-weight:600}
+.card{box-shadow:0 2px 10px rgba(20,33,61,.06)}
+.card.hl{background:var(--panel2);border-left:4px solid var(--gold)}
+.btn{background:#fff;color:var(--ink);border:1px solid #c5d0e3}
+.btn:hover{border-color:var(--gold)}
+.btn.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tl .step{border-top:3px solid var(--blue);box-shadow:0 2px 10px rgba(20,33,61,.06)}
+.tl .min{color:var(--sun)}
+.prog{background:var(--gold)}
+.notes{background:#fffffff5;box-shadow:0 10px 30px rgba(20,33,61,.18);border-color:var(--gold)}
+input[type=range]{accent-color:var(--blue)}
+.slide.bookend h1,.slide.bookend p{color:#fff}
+.slide.bookend .kicker{color:#f2c75c}
+.slide.bookend .muted{color:#dbe6fb}
+table.t th{color:var(--sun)}
+.hud .keys span{background:#fff}
+.slide.quiz p,.slide.quiz li{font-size:clamp(17px,1.9vw,27px)}
+.slide.quiz .card{padding:2.6vh 2vw}
+.chips{display:flex;gap:.5vw;flex-wrap:wrap}
+.moon-card .big{font-size:clamp(22px,2.6vw,36px)}
+.hz{position:relative}
+.legend span{display:inline-flex;align-items:center;gap:6px;margin-right:1.4vw;font-size:clamp(12px,1.1vw,15px);color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px}
+.planet-pick{border:1px solid var(--line);border-radius:12px;padding:1.6vh 1vw;background:#fff}
+
+.navbtns{position:fixed;right:2vw;bottom:7vh;display:none;gap:8px;z-index:6}
+.navbtns button{width:46px;height:46px;border-radius:50%;border:1px solid #c5d0e3;background:#fff;color:#1f4e9c;font-size:20px;box-shadow:0 2px 10px rgba(20,33,61,.12)}
+@media (max-width:820px){
+  .slide{padding:3vh 5vw 84px;gap:1.6vh}
+  .hud{height:60px;background:#fff;border-top:1px solid #dbe3f0;z-index:5}
+  .navbtns{bottom:8px;right:12px}
+  .navbtns button{width:44px;height:44px}
+  .prog{z-index:7}
+  h1{font-size:clamp(28px,8vw,40px)} h2{font-size:clamp(22px,6.4vw,30px)}
+  p,li{font-size:15px}
+  .row,.simwrap{flex-direction:column;display:flex;flex:0 0 auto}
+  .grid.g3,.grid.g4{grid-template-columns:1fr}
+  .grid[style*="repeat(5"]{grid-template-columns:1fr 1fr!important}
+  .tl{grid-template-columns:1fr 1fr!important}
+  .readout{grid-template-columns:1fr!important}
+  .cover-art{position:static!important;width:46vw!important;height:46vw!important;align-self:center}
+  table.t{display:block;overflow-x:auto;white-space:nowrap;font-size:13px}
+  .big{font-size:30px}
+  .hud .keys{display:none}
+  .navbtns{display:flex}
+  .btn{padding:.6em .9em;font-size:13px}
+  .slide.quiz p,.slide.quiz li{font-size:16px}
+  .card{padding:1.6vh 4vw}
+}
+.quote{font-family:'Space Grotesk';font-weight:500;font-size:clamp(18px,2vw,28px);line-height:1.35;color:#1f3c88}
+.who{font-family:'JetBrains Mono';font-size:clamp(11px,1vw,14px);color:var(--muted);margin-top:1vh}
+.tl6{display:grid;grid-template-columns:repeat(6,1fr);gap:1vw}
+.yr{font-family:'Space Grotesk';font-weight:700;font-size:clamp(22px,2.6vw,36px);color:var(--sun)}
+@media (max-width:820px){.tl6{grid-template-columns:1fr 1fr}.quote{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- 1 PORTADA -->
+<section class="slide" data-notes="<p>Sesión extra (90 min). No es una clase de datos: es una clase sobre un cambio de visión del mundo. El hilo conductor es una pregunta: ¿qué significó para nosotros dejar de estar en el centro?</p><p>Materiales: cuaderno. Opcional: proyector con sonido apagado para el simulador.</p>">
+  <div class="kicker">Unidad 4 · Sesión extra</div>
+  <h1 style="max-width:62vw">¿Por qué Marte<br>retrocede?</h1>
+  <p class="muted" style="max-width:58vw">Del geocentrismo al heliocentrismo: un giro científico y filosófico</p>
+  <svg class="cover-art" viewBox="0 0 300 300" style="position:absolute;right:6vw;top:14vh;width:min(28vw,44vh);height:min(28vw,44vh)">
+    <circle cx="150" cy="150" r="140" fill="#eef3fb"/>
+    <circle cx="150" cy="150" r="60" fill="none" stroke="#c5d0e3" stroke-dasharray="4 5"/>
+    <circle cx="150" cy="150" r="100" fill="none" stroke="#c5d0e3" stroke-dasharray="4 5"/>
+    <circle cx="150" cy="150" r="20" fill="#e0a82e"/>
+    <circle cx="210" cy="150" r="9" fill="#2f6fd6"/>
+    <circle cx="80" cy="80" r="7" fill="#b5523f"/>
+    <path d="M 60 230 Q 100 205 120 220 Q 140 238 120 246 Q 100 252 115 228 Q 135 200 190 205" fill="none" stroke="#b5523f" stroke-width="2.5" stroke-dasharray="5 4"/>
+  </svg>
+  <div style="margin-top:auto;display:flex;flex-wrap:wrap;gap:1vw;max-width:75vw">
+    <div class="card"><div class="mono sun" style="font-size:13px">OA 14 · OA 16</div><p style="font-size:clamp(13px,1.2vw,17px)">Modelos del Sistema Solar y el desarrollo de la investigación astronómica.</p></div>
+    <div class="card"><div class="mono sun" style="font-size:13px">FOCO</div><p style="font-size:clamp(13px,1.2vw,17px)">Cómo cambian los modelos científicos con la evidencia, y qué cambia en nuestra forma de vernos.</p></div>
+    <div class="card"><div class="mono sun" style="font-size:13px">BLOOM</div><p style="font-size:clamp(13px,1.2vw,17px)">Analizar · Evaluar</p></div>
+  </div>
+</section>
+
+<!-- 2 PAUTA -->
+<section class="slide" data-notes="<p>Producto de la clase: un argumento escrito en el cuaderno (AER) sobre la pregunta «¿Copérnico nos degradó o nos elevó?» y el ticket de salida.</p>">
+  <div class="kicker">Pauta de la clase · 90 min</div>
+  <h2>Lo que haremos hoy</h2>
+  <div class="tl">
+    <div class="step"><div class="min">0–10'</div><div class="name">Gancho</div><div class="what">Un planeta que camina hacia atrás.</div></div>
+    <div class="step"><div class="min">10–25'</div><div class="name">El cosmos antiguo</div><div class="what">Aristóteles y Ptolomeo: la Tierra al centro… y abajo.</div></div>
+    <div class="step"><div class="min">25–45'</div><div class="name">El problema de Marte</div><div class="what">Epiciclos, ejercicio con el cuerpo y simulador.</div></div>
+    <div class="step"><div class="min">45–55'</div><div class="name">La revolución</div><div class="what">De Copérnico a Newton.</div></div>
+    <div class="step"><div class="min">55–80'</div><div class="name">Filosofía</div><div class="what">¿Nos degradó o nos elevó? Debate y escritura.</div></div>
+    <div class="step"><div class="min">80–90'</div><div class="name">Cierre</div><div class="what">Ticket de salida.</div></div>
+  </div>
+  <div class="bar"><span style="width:11.1%;background:#e0a82e"></span><span style="width:16.7%;background:#2f6fd6"></span><span style="width:22.2%;background:#b5523f"></span><span style="width:11.1%;background:#14213d"></span><span style="width:27.8%;background:#b8860b"></span><span style="width:11.1%;background:#1f3c88"></span></div>
+  <div class="row" style="flex:0 0 auto;margin-top:1vh">
+    <div class="card col"><h3 class="sun">Producto de la clase</h3><p>Argumento escrito (AER) y ticket de salida en el cuaderno.</p></div>
+    <div class="card col"><h3 class="sun">Materiales</h3><p>Cuaderno · lápiz · proyector</p></div>
+  </div>
+</section>
+
+<!-- 3 GANCHO -->
+<section class="slide" data-notes="<p>Contar la observación como si fuera nueva: si uno marca la posición de Marte entre las estrellas noche tras noche, avanza hacia el este… y de pronto se detiene, retrocede durante unas semanas y vuelve a avanzar. Pasa cada unos 26 meses. La última vez fue entre el 6 de diciembre de 2024 y el 23 de febrero de 2025; la próxima será a comienzos de 2027.</p><p>«Planeta» viene del griego <i>planétes</i>: errante, vagabundo. Para los antiguos eran las «estrellas que se portan mal».</p><p>Pregunta abierta, sin responder todavía: ¿por qué un astro iría hacia atrás?</p>">
+  <div class="kicker">Gancho · 10 min</div>
+  <h2>Un planeta que camina hacia atrás</h2>
+  <div class="row">
+    <div class="col">
+      <div class="card hl"><p class="quote">Noche tras noche Marte avanza entre las estrellas… se detiene… retrocede durante semanas… y vuelve a avanzar.</p></div>
+      <div class="grid g3">
+        <div class="card" style="text-align:center"><div style="font-size:clamp(22px,2.4vw,34px)" class="big sun">≈ 26</div><p class="muted">meses entre un retroceso y el siguiente</p></div>
+        <div class="card" style="text-align:center"><div style="font-size:clamp(22px,2.4vw,34px)" class="big blue">2024–25</div><p class="muted">último retroceso: 6 dic. a 23 feb.</p></div>
+        <div class="card" style="text-align:center"><div class="big" style="font-size:clamp(22px,2.4vw,34px);color:#b5523f">2027</div><p class="muted">el próximo</p></div>
+      </div>
+    </div>
+    <div class="col" style="justify-content:center">
+      <div class="card"><h3 class="sun">Planeta = «errante»</h3><p>Los griegos llamaron <i>planétes</i> (vagabundos) a los astros que no se quedaban quietos entre las estrellas.</p>
+        <p style="margin-top:1.4vh;font-family:'Space Grotesk';font-weight:700;font-size:clamp(18px,2vw,28px)">¿Por qué un astro iría hacia atrás?</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 COSMOS ANTIGUO -->
+<section class="slide" data-notes="<p>El cosmos de Aristóteles (s. IV a. C.), ordenado matemáticamente por Ptolomeo (s. II d. C., <i>Almagesto</i>), duró casi 2.000 años.</p><ul><li>Dos mundos con leyes distintas: el sublunar (Tierra, cambio, nacimiento y muerte, cuatro elementos) y el supralunar (éter, perfección, movimiento circular eterno).</li><li>Las cosas pesadas caen hacia el centro: la Tierra está al centro porque es lo más pesado, lo más bajo.</li></ul><p>Dejar instalada la idea: el centro no era un lugar de honor.</p>">
+  <div class="kicker">El cosmos antiguo · 15 min</div>
+  <h2>Dos mundos: la Tierra y el Cielo</h2>
+  <div class="row">
+    <div class="col" style="align-items:center;justify-content:center">
+      <svg viewBox="0 0 360 360" style="width:100%;max-height:56vh" font-family="JetBrains Mono">
+        <circle cx="180" cy="180" r="172" fill="#eef3fb" stroke="#c5d0e3"/>
+        <circle cx="180" cy="180" r="150" fill="none" stroke="#c5d0e3"/><circle cx="180" cy="180" r="128" fill="none" stroke="#c5d0e3"/>
+        <circle cx="180" cy="180" r="108" fill="none" stroke="#c5d0e3"/><circle cx="180" cy="180" r="90" fill="none" stroke="#c5d0e3"/>
+        <circle cx="180" cy="180" r="73" fill="none" stroke="#c5d0e3"/><circle cx="180" cy="180" r="57" fill="none" stroke="#c5d0e3"/>
+        <circle cx="180" cy="180" r="42" fill="#fff3dd" stroke="#e0a82e" stroke-width="2"/>
+        <circle cx="180" cy="180" r="14" fill="#6b5a45"/>
+        <text x="180" y="14" font-size="10" fill="#5b6782" text-anchor="middle">ESTRELLAS FIJAS</text>
+        <g font-size="9" fill="#5b6782"><text x="180" y="36" text-anchor="middle">Saturno</text><text x="180" y="58" text-anchor="middle">Júpiter</text><text x="180" y="78" text-anchor="middle">Marte</text><text x="180" y="96" text-anchor="middle">Sol</text><text x="180" y="113" text-anchor="middle">Venus</text><text x="180" y="129" text-anchor="middle">Mercurio</text></g>
+        <text x="180" y="150" font-size="9" fill="#b8860b" text-anchor="middle" font-weight="700">Luna</text>
+        <text x="180" y="208" font-size="9" fill="#6b5a45" text-anchor="middle" font-weight="700">TIERRA</text>
+      </svg>
+    </div>
+    <div class="col" style="justify-content:center">
+      <div class="card"><h3 class="sun">Mundo supralunar: el Cielo</h3><p>De la Luna hacia arriba. Hecho de <b>éter</b>, perfecto e inmutable. Todo gira en círculos para siempre.</p></div>
+      <div class="card hl"><h3 class="blue">Mundo sublunar: la Tierra</h3><p>Bajo la Luna. Tierra, agua, aire y fuego. Aquí todo nace, se corrompe y muere.</p></div>
+      <div class="card"><h3 class="sun">¿Por qué al centro?</h3><p>Lo pesado cae hacia el centro. La Tierra está ahí por ser lo más pesado y lo más bajo del universo.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 LO MÁS BAJO -->
+<section class="slide" data-notes="<p>Idea central de la clase. Hoy solemos pensar que el geocentrismo era orgullo humano («nos creíamos el centro»). Pero en ese cosmos el centro era el fondo: el lugar de lo pesado, lo que cambia y se pudre. Lo valioso estaba arriba, en el Cielo.</p><p>Montaigne, en sus <i>Ensayos</i> (1580), describe al ser humano alojado en el barro del mundo, en el piso más bajo de la casa, el más lejano de la bóveda celeste.</p><p>Galileo, en <i>Sidereus Nuncius</i> (1610), anuncia que probará que la Tierra se mueve, que brilla más que la Luna y que no es el lugar donde se juntan los desechos del universo.</p><p>Las citas están parafraseadas.</p>">
+  <div class="kicker">El cosmos antiguo</div>
+  <h2>El centro no era un trono: era el fondo</h2>
+  <div class="row" style="flex:0 0 auto">
+    <div class="card col hl"><p class="quote">«El ser humano vive aquí, entre el barro del mundo, en el piso más bajo de la casa y el más alejado de la bóveda del cielo».</p><p class="who">MICHEL DE MONTAIGNE · ENSAYOS, 1580 (PARÁFRASIS)</p></div>
+    <div class="card col"><p class="quote">«Probaré que la Tierra se mueve, que brilla más que la Luna y que no es el basurero donde se juntan los desechos del universo».</p><p class="who">GALILEO GALILEI · SIDEREUS NUNCIUS, 1610 (PARÁFRASIS)</p></div>
+  </div>
+  <div class="card" style="flex:0 0 auto"><p><b class="sun">Piensa:</b> si la Tierra era lo más bajo del cosmos, ¿qué significaría descubrir que también es un planeta que viaja por el cielo?</p></div>
+</section>
+
+<!-- 6 EL PROBLEMA DE MARTE -->
+<section class="slide" data-notes="<p>Para Ptolomeo los planetas debían moverse en círculos perfectos alrededor de la Tierra. ¿Cómo explicar que Marte retroceda? Con un <b>epiciclo</b>: Marte gira en un círculo pequeño cuyo centro recorre un círculo grande (el deferente). Combinando ambos, Marte dibuja rizos.</p><p>Funcionaba bastante bien: predecía las posiciones. Los astrónomos decían que el modelo «salvaba los fenómenos». Pero necesitaba un epiciclo por planeta y ajustes adicionales.</p><p>Copérnico (1543) propuso otra explicación: la Tierra también se mueve. Marte no retrocede: es la Tierra la que lo adelanta por dentro, como un auto que pasa a otro en la carretera.</p>">
+  <div class="kicker">El problema de Marte · 20 min</div>
+  <h2>Dos explicaciones para el mismo retroceso</h2>
+  <div class="row" style="flex:0 0 auto">
+    <div class="card col"><h3 class="blue">Ptolomeo · epiciclos</h3><p>La Tierra está quieta al centro. Marte gira en un círculo pequeño (<b>epiciclo</b>) que a su vez gira alrededor de la Tierra. Al sumar ambos giros, Marte dibuja rizos.</p><p class="muted" style="margin-top:1.4vh">Predecía bien las posiciones, pero necesitaba círculos dentro de círculos.</p></div>
+    <div class="card col hl"><h3 class="sun">Copérnico · Tierra en movimiento</h3><p>El Sol está al centro. La Tierra, más cercana al Sol, se mueve más rápido que Marte y lo <b>adelanta</b>. Al adelantarlo, Marte parece retroceder contra las estrellas.</p><p class="muted" style="margin-top:1.4vh">Como un auto que, al pasar a otro, lo ve «ir hacia atrás».</p></div>
+  </div>
+  <div class="card" style="flex:0 0 auto;border-left:4px solid var(--gold)"><p class="quote" style="font-size:clamp(16px,1.8vw,24px)">Ptolomeo necesita un círculo inventado para cada planeta. Copérnico lo explica con un solo hecho: la Tierra también se mueve.</p></div>
+</section>
+
+<!-- 6B EJERCICIO CON EL CUERPO -->
+<section class="slide" data-notes="<p><b>Guion para el profesor (5 min, antes del simulador).</b></p><p><b>Parte 1 · Yo giro.</b> Párate en el centro de la sala y gira lentamente sobre tu propio eje, dos o tres vueltas. Pregunta en voz alta: «¿Qué observo?». Respuesta: veo pasar toda la sala a mi alrededor (pizarra, ventanas, estudiantes). Si no supiera que estoy girando, diría que la sala gira en torno a mí. Así vieron el cielo los antiguos: el Sol, la Luna y las estrellas dando vueltas alrededor de una Tierra quieta.</p><p><b>Parte 2 · Alguien me adelanta.</b> Camina despacio a lo largo de la sala (tú eres Marte). Un estudiante avanza en la misma dirección, más rápido y por un carril más cercano al centro (es la Tierra), y te adelanta. Antes de partir, pídele que te mire todo el tiempo y que se fije en qué parte de la pared del fondo te ve. Pregúntale: «¿Hacia dónde me viste moverme contra la pared?». Mientras te adelanta, te ve ir hacia atrás, aunque nunca dejaste de avanzar. Ese es el retroceso de Marte.</p><p><b>Ojo:</b> la ilusión la ve el que adelanta, no el adelantado. Si prefieres ser tú quien pregunte «¿qué observo?», inviertan los papeles: tú caminas rápido por dentro (Tierra) y el estudiante camina lento por fuera (Marte); al adelantarlo lo verás retroceder contra la pared.</p><p>Variante más fiel: dos círculos alrededor de una silla que hace de Sol, el interior más rápido. Seguridad: que sea trote suave o caminata rápida, con el pasillo despejado.</p>">
+  <div class="kicker">Ejercicio con el cuerpo · 5 min</div>
+  <h2>¿Qué observas?</h2>
+  <div class="row" style="flex:0 0 auto">
+    <div class="card col"><div class="yr">1</div><h3 class="blue">El profesor gira</h3><p>Gira lentamente sobre su propio eje.</p><p style="margin-top:1.4vh;font-family:'Space Grotesk';font-weight:700;font-size:clamp(17px,1.9vw,26px)">¿Qué parece moverse a su alrededor?</p></div>
+    <div class="card col hl"><div class="yr">2</div><h3 class="blue">Alguien lo adelanta</h3><p>Uno camina lento y otro, más rápido, lo adelanta por dentro. Miren la pared del fondo.</p><p style="margin-top:1.4vh;font-family:'Space Grotesk';font-weight:700;font-size:clamp(17px,1.9vw,26px)">¿Hacia dónde parece ir el que fue adelantado?</p></div>
+  </div>
+  <p class="muted">Después lo veremos en el simulador: ¿quién se mueve de verdad?</p>
+</section>
+
+<!-- 7 SIMULADOR -->
+<section class="slide" data-notes="<p>1) Presiona ▶ con la vista heliocéntrica. Observa la franja de abajo: Marte avanza entre las estrellas y, justo cuando la Tierra lo adelanta, el trazo se vuelve rojo (retroceso).</p><p>2) Cambia a la vista geocéntrica: el mismo movimiento explicado con un epiciclo. La franja del cielo dibuja exactamente lo mismo.</p><p>Conclusión clave: los dos modelos predicen lo mismo en el cielo. La diferencia es qué está quieto, cuál es más simple y qué historia cuentan sobre nuestro lugar. (En este simulador el epiciclo de Marte equivale a la órbita de la Tierra; el modelo de Ptolomeo real tenía más ajustes).</p>">
+  <div class="kicker">Simulador · el retroceso de Marte</div>
+  <h2>¿Quién se mueve: Marte o nosotros?</h2>
+  <div class="seg" id="modes"></div>
+  <div class="row">
+    <div class="card col" style="align-items:center;padding:1vh 1vw"><svg viewBox="0 0 400 400" id="orbSvg" style="width:100%;max-height:44vh"></svg></div>
+    <div class="col">
+      <div class="card" style="padding:1.2vh 1vw"><div class="mono muted" style="font-size:12px">MARTE VISTO DESDE LA TIERRA, CONTRA LAS ESTRELLAS</div><svg viewBox="0 0 400 170" id="skySvg2" style="width:100%"></svg></div>
+      <div class="readout" style="grid-template-columns:1fr 1fr">
+        <div class="card"><div class="v" id="mDate">mes 0</div><div class="l">tiempo transcurrido</div></div>
+        <div class="card"><div class="v" id="mDir">Avanza</div><div class="l">Marte en el cielo</div></div>
+      </div>
+      <div style="display:flex;gap:.8vw;flex-wrap:wrap"><button class="btn" id="mPlay">▶ Animar</button><button class="btn" id="mReset">↺ Reiniciar</button></div>
+      <div class="card hl" style="padding:1.2vh 1vw"><p style="font-size:clamp(13px,1.25vw,17px)"><b class="sun">Mira el epiciclo amarillo</b> en la vista de Ptolomeo: tiene el mismo tamaño y dura lo mismo que la órbita de la Tierra. Sin saberlo, Ptolomeo le copiaba a Marte nuestro propio movimiento.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8B LA BASE DE TODO -->
+<section class="slide" data-notes="<p><b>La tesis de la clase.</b> El modelo de Ptolomeo también predecía el retroceso: no era tonto ni estaba «mal hecho». El problema es que el retroceso aparecía como una suma de coincidencias impuestas a mano. Con la Tierra en movimiento, esas coincidencias se vuelven consecuencias necesarias. Esa es la belleza que vio Copérnico.</p><ul><li>Marte retrocede justo cuando está en el lado opuesto al Sol y en su punto más brillante: es cuando la Tierra lo adelanta y está más cerca.</li><li>En Ptolomeo, el epiciclo de cada planeta exterior dura exactamente un año. ¿Por qué todos copiarían el ritmo del Sol? Porque es nuestro propio movimiento reflejado.</li><li>Los planetas más lejanos retroceden más seguido y en arcos más cortos: Marte cada unos 26 meses, Júpiter cada unos 13 y Saturno cada unos 12,5. Con la Tierra en movimiento eso sale solo, y permite calcular el orden y las distancias de los planetas al Sol, cosa que Ptolomeo no podía hacer.</li></ul><p><b>Ojo con la palabra «única»:</b> en 1588 Tycho Brahe propuso un modelo mixto (los planetas giran alrededor del Sol y el Sol alrededor de la Tierra quieta) que predecía lo mismo. En tiempos de Copérnico no había una prueba directa de que la Tierra se moviera. Lo que lo hizo convincente fue que era la explicación más simple, coherente y armónica, y las pruebas llegaron después: las fases de Venus (Galileo, 1610), las elipses de Kepler, la gravedad de Newton, y en 1838 la paralaje estelar (Bessel). Esto es parte de la lección: en ciencia, la belleza y la simplicidad también son razones.</p>">
+  <div class="kicker">La base de todo</div>
+  <h2>El retroceso de Marte deja de ser una coincidencia</h2>
+  <div class="grid g3">
+    <div class="card"><div class="yr">1</div><h3 class="blue">Justo a medianoche</h3><p>Marte retrocede siempre cuando está opuesto al Sol y en su punto más brillante. Es el momento en que la Tierra lo adelanta y está más cerca.</p></div>
+    <div class="card"><div class="yr">2</div><h3 class="blue">Siempre un año</h3><p>En Ptolomeo, el epiciclo de cada planeta exterior dura exactamente un año. ¿Por qué todos copiarían al Sol? Porque era nuestra propia órbita, vista desde adentro.</p></div>
+    <div class="card"><div class="yr">3</div><h3 class="blue">Un orden que se calcula</h3><p>Los planetas lejanos retroceden más seguido y en arcos más cortos. Con la Tierra en movimiento, se pueden calcular el orden y las distancias de todos los planetas.</p></div>
+  </div>
+  <div class="card hl" style="flex:0 0 auto"><p class="quote" style="font-size:clamp(17px,1.9vw,26px)">Lo que en Ptolomeo eran coincidencias, en Copérnico es una consecuencia necesaria: la Tierra se mueve. Esa fue la base de todo.</p></div>
+</section>
+
+<!-- 8 REVOLUCIÓN -->
+<section class="slide" data-notes="<ul><li>1543: Copérnico publica <i>De revolutionibus</i> el año de su muerte.</li><li>1572 y 1577: Tycho Brahe observa una estrella nueva y un cometa más allá de la Luna: el Cielo también cambia.</li><li>1609: Kepler, usando las observaciones de Marte de Tycho, descubre que las órbitas son elipses (<i>Astronomia nova</i>).</li><li>1610: Galileo apunta un telescopio al cielo: montañas en la Luna, lunas alrededor de Júpiter y, poco después, las fases de Venus.</li><li>1633: juicio de Galileo en Roma.</li><li>1687: Newton (<i>Principia</i>): la misma gravedad que hace caer una manzana mantiene a la Luna en su órbita.</li></ul><p>Marte fue la clave dos veces: su retroceso motivó los epiciclos y su órbita le permitió a Kepler descubrir las elipses.</p>">
+  <div class="kicker">La revolución · 10 min</div>
+  <h2>Ciento cuarenta años que cambiaron el cielo</h2>
+  <div class="tl6">
+    <div class="card"><div class="yr">1543</div><h3>Copérnico</h3><p style="font-size:clamp(12px,1.1vw,15px)">El Sol al centro; la Tierra es un planeta más.</p></div>
+    <div class="card"><div class="yr">1572</div><h3>Tycho Brahe</h3><p style="font-size:clamp(12px,1.1vw,15px)">Una estrella nueva más allá de la Luna: el Cielo también cambia.</p></div>
+    <div class="card"><div class="yr">1609</div><h3>Kepler</h3><p style="font-size:clamp(12px,1.1vw,15px)">Con los datos de Marte descubre que las órbitas son elipses.</p></div>
+    <div class="card"><div class="yr">1610</div><h3>Galileo</h3><p style="font-size:clamp(12px,1.1vw,15px)">Telescopio: montañas en la Luna, lunas de Júpiter, fases de Venus.</p></div>
+    <div class="card"><div class="yr">1633</div><h3>Juicio</h3><p style="font-size:clamp(12px,1.1vw,15px)">Galileo es juzgado en Roma y obligado a retractarse.</p></div>
+    <div class="card hl"><div class="yr">1687</div><h3>Newton</h3><p style="font-size:clamp(12px,1.1vw,15px)">La misma gravedad en la Tierra y en el Cielo.</p></div>
+  </div>
+  <div class="card" style="flex:0 0 auto"><p><b class="sun">Marte, dos veces protagonista:</b> su retroceso inventó los epiciclos y su órbita le reveló a Kepler las elipses.</p></div>
+</section>
+
+<!-- 9 MÁS ALLÁ -->
+<section class="slide" data-notes="<p>Este es el punto filosófico. El cambio no fue solo físico (qué gira alrededor de qué) ni solo teológico (el conflicto con la Iglesia). Fue la desaparición de la frontera entre la Tierra y el Cielo.</p><ul><li>Si la Tierra es un planeta, es un astro: ya estamos en el Cielo.</li><li>Galileo vio montañas en la Luna: el Cielo está hecho de lugares, como la Tierra.</li><li>Newton mostró que una sola ley gobierna la manzana y la Luna.</li><li>En el siglo XIX, el espectroscopio mostró que las estrellas están hechas de los mismos elementos que nosotros. Hoy sabemos que gran parte de los átomos de nuestro cuerpo se formaron en estrellas.</li></ul><p>Conexión con la Unidad: los observatorios de Chile estudian ese mismo Cielo del que formamos parte.</p>">
+  <div class="kicker">Más allá de la física y la teología</div>
+  <h2>La Tierra sube al Cielo</h2>
+  <div class="grid g4">
+    <div class="card"><div class="yr">1</div><h3 class="blue">Somos un astro</h3><p>Si la Tierra es un planeta, no vivimos bajo el Cielo: vivimos <b>en</b> él.</p></div>
+    <div class="card"><div class="yr">2</div><h3 class="blue">El Cielo tiene lugares</h3><p>Galileo vio montañas y valles en la Luna: no era una esfera perfecta de éter.</p></div>
+    <div class="card"><div class="yr">3</div><h3 class="blue">Una sola ley</h3><p>Newton: la gravedad que hace caer una manzana es la que sostiene a la Luna.</p></div>
+    <div class="card hl"><div class="yr">4</div><h3 class="blue">La misma materia</h3><p>Las estrellas están hechas de los mismos elementos que nosotros. Muchos de nuestros átomos nacieron en estrellas.</p></div>
+  </div>
+  <div class="card" style="flex:0 0 auto;border-left:4px solid var(--gold)"><p class="quote" style="font-size:clamp(17px,1.9vw,26px)">El heliocentrismo no solo movió el centro del universo: borró la frontera entre la Tierra y el Cielo.</p></div>
+</section>
+
+<!-- 10 DEBATE -->
+<section class="slide" data-notes="<p>Dos lecturas del mismo hecho. En 1917, Sigmund Freud llamó a Copérnico la primera gran «herida» al orgullo humano: dejamos de ser el centro. Otros, desde Galileo, lo leyeron al revés: la Tierra dejó de ser el fondo del cosmos y pasó a ser un astro, parte del Cielo.</p><p>No hay respuesta única. Lo importante es que argumenten con evidencia de la clase (la idea del centro como «lo más bajo», las citas, Newton, la materia de las estrellas).</p><p>Dinámica sugerida: votación a mano alzada (2 min), luego 3 o 4 voces de cada postura, y después escritura individual.</p>">
+  <div class="kicker">Filosofía · debate</div>
+  <h2>¿Copérnico nos degradó o nos elevó?</h2>
+  <div class="row" style="flex:0 0 auto">
+    <div class="card col"><h3 style="color:#b5523f">Lectura 1 · Nos degradó</h3><p>Dejamos de ser el centro del universo. Somos un planeta más, girando alrededor de una estrella común.</p><p class="who" style="margin-top:1.4vh">SIGMUND FREUD (1917) LO LLAMÓ UNA «HERIDA» AL ORGULLO HUMANO</p></div>
+    <div class="card col hl"><h3 class="blue">Lectura 2 · Nos elevó</h3><p>Dejamos de ser el fondo del cosmos, el lugar de lo pesado y lo corruptible. La Tierra pasó a ser un astro: somos parte del Cielo.</p><p class="who" style="margin-top:1.4vh">LA LECTURA DE GALILEO EN 1610</p></div>
+  </div>
+  <div class="card" style="flex:0 0 auto"><p><b class="sun">Vota y defiende:</b> ¿con cuál lectura estás más de acuerdo? Prepárate para dar una razón.</p></div>
+</section>
+
+<!-- 11 ESCRITURA -->
+<section class="slide" data-notes="<p>Individual, 15 minutos, en el cuaderno. Deben elegir una postura y sostenerla con AER. Para la evidencia sirven: el modelo de Aristóteles (centro = lo más bajo), las citas de Montaigne y Galileo, el simulador (ambos modelos predicen lo mismo), Newton, la materia de las estrellas.</p><p>Desafío opcional para quien termine antes: escribir la misma idea como una carta de Galileo a Aristóteles.</p>">
+  <div class="kicker">Escritura en el cuaderno · 15 min</div>
+  <h2>Escribe tu argumento</h2>
+  <div class="card hl"><p style="font-family:'Space Grotesk';font-weight:700;font-size:clamp(18px,2.1vw,30px)">¿Copérnico nos degradó o nos elevó?</p></div>
+  <div class="grid g3">
+    <div class="card"><h3 class="sun">Afirmación</h3><p>Tu postura en una frase clara.</p></div>
+    <div class="card"><h3 class="sun">Evidencia</h3><p>Al menos dos ideas de la clase: el cosmos de Aristóteles, una cita, el simulador, Newton o la materia de las estrellas.</p></div>
+    <div class="card"><h3 class="sun">Razonamiento</h3><p>Explica por qué esa evidencia sostiene tu postura.</p></div>
+  </div>
+  <p class="muted">Desafío: escribe la misma idea como una carta de Galileo a Aristóteles.</p>
+</section>
+
+<!-- 12 TICKET -->
+<section class="slide quiz" data-notes="<p>Respuestas esperadas: 1) Porque la Tierra, que se mueve más rápido, adelanta a Marte; visto desde aquí, Marte parece retroceder contra las estrellas. 2) Porque era el lugar de lo pesado, lo cambiante y lo corruptible; lo perfecto estaba arriba. 3) Respuesta personal: se espera la idea de que la Tierra pasa a ser un astro, con las mismas leyes y la misma materia que el resto del universo.</p>">
+  <div class="kicker">Cierre · ticket de salida · 10 min</div>
+  <h2>Responde en tu cuaderno</h2>
+  <div class="card hl" style="flex:1;display:flex;flex-direction:column;justify-content:center">
+    <ol class="q">
+      <li>Según el modelo heliocéntrico, ¿por qué Marte parece retroceder cada unos dos años?</li>
+      <li>En el cosmos de Aristóteles, ¿por qué estar en el centro no era un privilegio?</li>
+      <li>En una frase: ¿qué significa decir que el heliocentrismo «nos hizo parte del Cielo»?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 13 BOOKEND -->
+<section class="slide bookend" style="background:#1f4e9c" data-notes="<p>Retomar la secuencia de la unidad.</p>">
+  <div class="kicker">Para seguir pensando</div>
+  <h1>Somos parte del Cielo que estudiamos</h1>
+  <p class="muted" style="max-width:60vw">Los telescopios de Chile observan ese mismo Cielo. La próxima clase: las estrellas, su color, su temperatura y su tamaño.</p>
+</section>
+
+</div>
+<div class="notes" id="notes"><h4>PAUTA DOCENTE · tecla N para cerrar</h4><div id="notesBody"></div></div>
+<div class="hud"><div id="count">1 / 15</div><div class="keys"><span>←</span><span>→</span> navegar · <span>N</span> notas · <span>F</span> pantalla completa</div></div>
+<div class="prog" id="prog"></div>
+<div class="navbtns"><button aria-label="Anterior" onclick="show(cur-1)">‹</button><button aria-label="Siguiente" onclick="show(cur+1)">›</button></div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')]; let cur=0;
+function show(i){ cur=Math.max(0,Math.min(slides.length-1,i)); slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=(cur+1)+' / '+slides.length;
+  document.getElementById('prog').style.width=((cur+1)/slides.length*100)+'%';
+  document.getElementById('notesBody').innerHTML=slides[cur].dataset.notes||'';
+  try{history.replaceState(null,'','#'+(cur+1));}catch(e){} }
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(cur+1);}
+  else if(['ArrowLeft','PageUp'].includes(e.key)) show(cur-1);
+  else if(e.key==='n'||e.key==='N') document.getElementById('notes').classList.toggle('show');
+  else if(e.key==='f'||e.key==='F'){ if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); else document.exitFullscreen(); }
+});
+let tx=null; document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{ if(tx===null) return; const dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>60 && e.target.tagName!=='INPUT' && e.target.tagName!=='BUTTON') show(cur+(dx<0?1:-1)); tx=null; });
+
+// Mars retrograde simulator
+(function(){
+  const svg=document.getElementById('orbSvg'), sky=document.getElementById('skySvg2');
+  const TE=1, TM=1.881, RE=1, RM=1.524; let mode='helio', t=0, timer=null, trail=[];
+  const cx=200, cy=200, S=78; // px per UA
+  const ang=x=>{ x=Math.atan2(Math.sin(x),Math.cos(x)); return x; };
+  function pos(tt){ const ae=2*Math.PI*tt/TE, am=2*Math.PI*tt/TM+0.9;
+    return {ex:RE*Math.cos(ae), ey:RE*Math.sin(ae), mx:RM*Math.cos(am), my:RM*Math.sin(am)}; }
+  function lam(tt){ const p=pos(tt); return Math.atan2(p.my-p.ey, p.mx-p.ex); }
+  function buttons(){ const el=document.getElementById('modes'); el.innerHTML='';
+    [['helio','Vista heliocéntrica (Copérnico)'],['geo','Vista geocéntrica (Ptolomeo)']].forEach(([k,l])=>{ const b=document.createElement('button'); b.className='btn'+(mode===k?' on':''); b.textContent=l; b.onclick=()=>{mode=k;buttons();draw();}; el.appendChild(b); }); }
+  function draw(){ const p=pos(t); let h='';
+    // star field ring
+    for(let i=0;i<36;i++){ const a=i/36*2*Math.PI; h+=`<circle cx="${cx+188*Math.cos(a)}" cy="${cy-188*Math.sin(a)}" r="1.6" fill="#a9b6cf"/>`; }
+    if(mode==='helio'){
+      h+=`<circle cx="${cx}" cy="${cy}" r="${RE*S}" fill="none" stroke="#c5d0e3" stroke-dasharray="4 5"/><circle cx="${cx}" cy="${cy}" r="${RM*S}" fill="none" stroke="#c5d0e3" stroke-dasharray="4 5"/>`;
+      h+=`<circle cx="${cx}" cy="${cy}" r="16" fill="#e0a82e"/><text x="${cx}" y="${cy+30}" font-size="11" fill="#b8860b" text-anchor="middle" font-family="JetBrains Mono">SOL</text>`;
+      const ex=cx+p.ex*S, ey=cy-p.ey*S, mx=cx+p.mx*S, my=cy-p.my*S;
+      const dx=mx-ex, dy=my-ey, L=Math.hypot(dx,dy), k=(188-0)/L;
+      h+=`<line x1="${ex}" y1="${ey}" x2="${ex+dx*3}" y2="${ey+dy*3}" stroke="#b5523f" stroke-opacity=".35" stroke-width="1.5"/>`;
+      h+=`<circle cx="${ex}" cy="${ey}" r="9" fill="#2f6fd6"/><text x="${ex}" y="${ey-13}" font-size="11" fill="#1f4e9c" text-anchor="middle" font-family="JetBrains Mono">Tierra</text>`;
+      h+=`<circle cx="${mx}" cy="${my}" r="7" fill="#b5523f"/><text x="${mx}" y="${my-11}" font-size="11" fill="#b5523f" text-anchor="middle" font-family="JetBrains Mono">Marte</text>`;
+    } else {
+      // geocentric: Earth center, deferent = Mars helio vector, epicycle = -Earth helio vector
+      const dxp=cx+p.mx*S*0.8, dyp=cy-p.my*S*0.8; const mx=dxp - p.ex*S*0.8, my=dyp + p.ey*S*0.8;
+      h+=`<circle cx="${cx}" cy="${cy}" r="${RM*S*0.8}" fill="none" stroke="#c5d0e3" stroke-dasharray="4 5"/>`;
+      h+=`<circle cx="${dxp}" cy="${dyp}" r="${RE*S*0.8}" fill="none" stroke="#e0a82e" stroke-opacity=".7"/>`;
+      h+=`<line x1="${cx}" y1="${cy}" x2="${dxp}" y2="${dyp}" stroke="#c5d0e3"/><circle cx="${dxp}" cy="${dyp}" r="3" fill="#b8860b"/>`;
+      trail.forEach((q,i)=>{ if(i) h+=`<line x1="${trail[i-1][0]}" y1="${trail[i-1][1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b5523f" stroke-opacity=".5" stroke-width="1.5"/>`; });
+      h+=`<circle cx="${cx}" cy="${cy}" r="12" fill="#2f6fd6"/><text x="${cx}" y="${cy+26}" font-size="11" fill="#1f4e9c" text-anchor="middle" font-family="JetBrains Mono">TIERRA</text>`;
+      h+=`<circle cx="${mx}" cy="${my}" r="7" fill="#b5523f"/><text x="${mx}" y="${my-11}" font-size="11" fill="#b5523f" text-anchor="middle" font-family="JetBrains Mono">Marte</text>`;
+      h+=`<text x="${dxp}" y="${dyp+RE*S*0.8+14}" font-size="10" fill="#b8860b" text-anchor="middle" font-family="JetBrains Mono">epiciclo</text>`;
+    }
+    svg.innerHTML=h;
+    // sky strip: apparent longitude over last 2.2 years, unwrapped
+    let s=''; for(let i=0;i<40;i++){ s+=`<circle cx="${(i*97)%400}" cy="${15+(i*53)%140}" r="1.2" fill="#a9b6cf"/>`; }
+    const N=180, span=2.2, t0=Math.max(0,t-span); let prev=null, acc=0, pts=[]; if(t-t0<0.02){ sky.innerHTML=s+`<text x="200" y="90" font-size="13" fill="#6b7893" text-anchor="middle" font-family="JetBrains Mono">presiona ▶ para ver el camino de Marte</text>`; document.getElementById('mDir').textContent='—'; document.getElementById('mDate').textContent='mes 0'; return; }
+    for(let i=0;i<=N;i++){ const tt=t0+(t-t0)*i/N; let l=lam(tt); if(prev!==null){ let d=ang(l-prev); acc+=d; } prev=l; pts.push([tt,acc]); }
+    if(pts.length>1){ const vals=pts.map(q=>q[1]); const mn=Math.min(...vals), mx2=Math.max(...vals); const rng=Math.max(mx2-mn,0.6);
+      for(let i=1;i<pts.length;i++){ const x1=380-(pts[i-1][1]-mn)/rng*340, x2=380-(pts[i][1]-mn)/rng*340; const y1=20+(i-1)/N*130, y2=20+i/N*130;
+        const back=pts[i][1]<pts[i-1][1]; s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${back?'#c0392b':'#1f4e9c'}" stroke-width="${back?3.5:2}"/>`; }
+      const last=pts[pts.length-1]; const xl=380-(last[1]-mn)/rng*340; s+=`<circle cx="${xl}" cy="150" r="6" fill="#b5523f"/>`; }
+    s+=`<text x="10" y="165" font-size="10" fill="#6b7893" font-family="JetBrains Mono">← este (avance)</text><text x="390" y="165" font-size="10" fill="#6b7893" text-anchor="end" font-family="JetBrains Mono">rojo = retroceso</text>`;
+    sky.innerHTML=s;
+    const back = ang(lam(t+0.005)-lam(t)) < 0;
+    const d=document.getElementById('mDir'); d.textContent= back?'Retrocede':'Avanza'; d.style.color= back?'#c0392b':'#1f4e9c';
+    document.getElementById('mDate').textContent='mes '+Math.round(t*12);
+  }
+  function step(){ t+=0.004; const p=pos(t); if(mode==='geo'){ }
+    // record trail for geo view
+    const dxp=200+p.mx*78*0.8, dyp=200-p.my*78*0.8; trail.push([dxp-p.ex*78*0.8, dyp+p.ey*78*0.8]); if(trail.length>600) trail.shift();
+    if(t>6.5){ t=0; trail=[]; } draw(); }
+  document.getElementById('mPlay').onclick=function(){ if(timer){clearInterval(timer);timer=null;this.textContent='▶ Animar';return;} this.textContent='❚❚ Pausa'; timer=setInterval(step,30); };
+  document.getElementById('mReset').onclick=()=>{ t=0; trail=[]; draw(); };
+  buttons(); draw();
+})();
+const h=parseInt((location.hash||'').slice(1)); show(isNaN(h)?0:h-1);
+</script>
+</body>
+</html>
