@@ -460,6 +460,12 @@ window.MUNDOS.bosque = {
   // puede volver a ver para comparar con mundo.html?legado=1#bosque
   legado: false,
 
+  // MISIÓN «El caso del bosque»: pizarrón de noticias, dirigentes, inmobiliaria,
+  // tribunal y sentencia. Vive en su propio archivo y suma diálogos y acciones.
+  extras: ['mundos/mision-bosque.js?v=20261209'],
+  dialogos: {},
+  acciones: {},
+
   // MODELOS .glb INSTANCIADOS (modelos.js): uno cargado, cientos dibujados.
   // Partes por nombre del .glb: el viento y el tinte se aplican a cada una.
   modelos: {
