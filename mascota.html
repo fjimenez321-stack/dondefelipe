@@ -96,7 +96,8 @@ h2{font:900 26px/1 var(--ff-d);text-transform:uppercase;letter-spacing:.5px;marg
 .acciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:16px}
 .acc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:14px;border:1px solid var(--line2);background:var(--slab2);color:var(--ink);cursor:pointer;text-align:left;font:inherit}
 .acc:hover:not(:disabled){border-color:var(--acid)}
-.acc:disabled{opacity:.45;cursor:not-allowed}
+.acc:disabled,.acc.off{opacity:.45;cursor:not-allowed}
+.acc.off:hover{border-color:var(--line2)}
 .acc b{font-size:15px}.acc small{color:var(--mute);font-size:12px}.acc .pr{color:var(--brass);font-weight:700;font-size:13px}
 .elegir{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
 .elegir button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--slab2);color:var(--ink);cursor:pointer;font:inherit}
@@ -247,8 +248,11 @@ function pintar() {
       <div class="barras">${M.estados.map(([k, emo, nom]) => `<div class="barra"><span>${emo} ${nom}</span><span class="b"><i style="width:${e[k]}%;background:${col(e[k])}"></i></span><span>${Math.floor(e[k])}</span></div>`).join('')}</div>
       ${[['Cuidados', ([k, a]) => !a.tienda], ['🛒 Tienda para gatos: comida, juguetes y cuidado', ([k, a]) => a.tienda]].map(([tit, filtro]) => `<h3 class="sub-acc">${tit}</h3>
       <div class="acciones">${Object.entries(M.acciones).filter(filtro).map(([k, a]) => {
-        const sinPlata = a.costo && (!cuenta || (cuenta.saldo || 0) < a.costo), sinEnergia = a.energiaMin && e.energia < a.energiaMin;
-        return `<button class="acc" type="button" data-acc="${k}" ${ocupado || sinPlata || sinEnergia || !tieneLo ? 'disabled' : ''}><b>${a.emoji} ${a.nombre}</b><small>${a.txt}</small><span class="pr">${a.costo ? fmt(a.costo) : 'Gratis'}</span></button>`;
+        const motivo = !tieneLo ? `Ya no tienes a ${g.nombre} en tu colección: elige otra mascota.`
+          : a.costo && !cuenta ? 'Para esto necesitas tu cuenta del banco vinculada (Mi cuenta → Banco).'
+          : a.costo && (cuenta.saldo || 0) < a.costo ? `No te alcanza: cuesta ${fmt(a.costo)} y tienes ${fmt(cuenta.saldo)}.`
+          : a.energiaMin && e.energia < a.energiaMin ? 'Está muy cansada para eso: deja que duerma un rato.' : '';
+        return `<button class="acc${motivo ? ' off' : ''}" type="button" data-acc="${k}" ${motivo ? `data-motivo="${esc(motivo)}" aria-disabled="true"` : ''} ${ocupado ? 'disabled' : ''}><b>${a.emoji} ${a.nombre}</b><small>${a.txt}</small><span class="pr">${a.costo ? fmt(a.costo) : 'Gratis'}</span></button>`;
       }).join('')}</div>`).join('')}
       ${!cuenta ? '<p class="nota">Para comprar comida, juguetes, baños o veterinario necesitas tu cuenta del banco vinculada.</p>' : ''}
       <h3 class="sub-acc">🎀 Vestidor</h3>
@@ -312,9 +316,14 @@ async function adoptar(gid) {
 }
 async function accion(a) {
   const A = M.acciones[a], g = gato(masc.gatito) || {};
+  const antes = M.estado(masc, ahora(), cfg);
   const r = await M.escribir(DF, { uid: usuario.uid, cuentaId, acc: a, cfg, costo: A.costo || 0,
     motivo: 'Mascota: ' + A.nombre.toLowerCase() + ' a ' + (g.nombre || masc.gatito) });
   masc = Object.assign({}, r.d, { t: ahora() }); if (r.saldo !== null && cuenta) cuenta.saldo = r.saldo;
+  // Confirmación visible: qué cambió y cuánto saldo queda (así se nota aunque la barra ya estuviera llena).
+  const cambios = M.estados.filter(([k]) => Math.floor(antes[k]) !== r.d[k]).map(([k, , nom]) => `${nom.toLowerCase()} ${Math.floor(antes[k])} → ${r.d[k]}`);
+  aviso(`✓ ${A.emoji} ${esc(A.nombre)} a ${esc(g.nombre || masc.gatito)}: ${cambios.length ? cambios.join(' · ') : 'ya estaba al máximo'}`
+    + (r.saldo !== null ? ` · te quedan ${fmt(r.saldo)}` : ''), 'ok');
   return A.emoji;
 }
 async function vestir(z, item) {
@@ -337,10 +346,17 @@ async function sembrar() {
   return '🌱';
 }
 async function hacer(fn) {
-  if (ocupado) return; ocupado = true; aviso(''); pintar();
-  let emo = null;
-  try { const r = await fn(); if (r && r.length <= 3) emo = r; else if (r) aviso(r, 'ok'); }
-  catch (e) { aviso(/permission|insufficient/i.test(e.message) ? 'No se pudo guardar (puede que el profe aún no publique las reglas nuevas).' : esc(e.message), 'err'); }
+  if (ocupado) return; ocupado = true; aviso('⏳ Guardando…'); pintar();
+  let emo = null, reloj = null;
+  // Si la base de datos no responde, no queda todo bloqueado en silencio.
+  const espera = new Promise((_, no) => { reloj = setTimeout(() => no(new Error('La base de datos no respondió en 20 segundos. Revisa tu conexión y vuelve a intentarlo.')), 20000); });
+  try { const r = await Promise.race([fn(), espera]); if (r && r.length <= 3) { emo = r; if (/Guardando/.test($('avisos').textContent)) aviso(''); } else if (r) aviso(r, 'ok'); else aviso(''); }
+  catch (e) {
+    const m = String((e && e.message) || e), cod = e && e.code ? ' [' + esc(e.code) + ']' : '';
+    console.error('Mascota:', e);
+    aviso(/permission|insufficient/i.test(m) ? 'Firebase rechazó la acción (permisos)' + cod + '. Si se repite, avísale al profe con una captura de este mensaje.' : esc(m) + cod, 'err');
+  }
+  finally { clearTimeout(reloj); }
   ocupado = false; pintar();
   return emo;
 }
@@ -352,6 +368,7 @@ document.addEventListener('click', async ev => {
   if (t.dataset.a === 'sembrar') { const emo = await hacer(sembrar); if (emo) { fx('🌱'); fx('✨'); } }
   if (t.dataset.adoptar) { const gid = t.dataset.adoptar; eligiendo = false; await hacer(() => adoptar(gid)); }
   if (t.dataset.vestir) { const [z, item] = t.dataset.vestir.split(':'); const emo = await hacer(() => vestir(z, item)); if (emo) fx(emo); }
+  if (t.dataset.acc && t.dataset.motivo) { aviso(esc(t.dataset.motivo), 'err'); return; }
   if (t.dataset.acc) {
     const a = t.dataset.acc, emo = await hacer(() => accion(a));
     if (emo) { fx(emo); fx(['💖', '✨', '😸'][Math.floor(Math.random() * 3)]); const img = $('imgGato'); if (img && window.GatoAnim) GatoAnim.jugar(img, ANIM[a]); }
