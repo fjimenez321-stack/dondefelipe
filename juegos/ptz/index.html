@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>PTZ · Potencia, Trabajo y Zona · El Mundo de Felipe</title>
+<meta name="description" content="PTZ · Potencia, Trabajo y Zona: recién titulado/a, conduces por la ciudad resolviendo problemas de energía y subes de practicante a gerente general. Física, decisiones y una historia que depende de ti.">
+<meta name="theme-color" content="#0a1728">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui/estilos.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="hudL" class="pill">
+    <div>👷 <b id="hName"></b></div>
+    <div id="hCargo"></div>
+    <div class="fel">🪙 <span id="hFel">0</span> <small>Felipesos</small></div>
+    <div><small>Llamados atendidos</small> <b id="hProg">0/0</b></div>
+  </div>
+  <div id="radio" class="pill">
+    <div class="rt"><span id="rIcon">📻</span><span id="rTitle">Esperando llamado de la Central…</span></div>
+    <div class="rs" id="rSub">Recorre la ciudad. Pronto recibirás una misión.</div>
+    <div class="bar"><i id="rBar"></i></div>
+  </div>
+  <div id="hudR">
+    <div class="pill batt">🔋 <div class="bar"><i id="hBat"></i></div><b id="hBatT" class="mono">100%</b></div>
+    <div class="pill" id="hSpdRow"><span><b id="hSpd" class="mono">0</b> km/h</span><span id="hClock" class="mono">☀️ 09:00</span></div>
+    <canvas id="mm" width="140" height="140"></canvas>
+    <div class="hbtns">
+      <button id="bMute" title="Sonido (M)">🔊</button>
+      <button id="bCam" title="Cambiar cámara (C)">🎥</button>
+      <button id="bPause" title="Pausa (Esc)">⏸</button>
+    </div>
+  </div>
+  <div id="toasts"></div>
+  <div id="hint" class="hidden"></div>
+  <button id="bAtender" class="btn big hidden">🔧 Atender llamado <small>(E)</small></button>
+  <div id="touch">
+    <div class="grp"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+    <div class="grp"><div class="stack"><button data-k="up">▲</button><button data-k="down">▼</button></div></div>
+  </div>
+</div>
+
+<!-- INICIO -->
+<div id="screenStart" class="overlay">
+  <div class="card">
+    <header><div><div class="logo-ptz">PTZ</div><div class="sub-ptz">Potencia · Trabajo · Zona</div></div></header>
+    <p class="lead">Te acabas de titular de ingeniería y entras a <b>PTZ</b>, la empresa de energía de la ciudad. Empiezas como practicante en bicicleta. Cada problema que resuelves te acerca a la <b>gerencia general</b>… y cada decisión que tomas fuera del trabajo también cuenta.</p>
+    <div id="sResumen"></div>
+    <div class="escalera" id="sEscalera"></div>
+    <div class="keys">
+      <div><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> conducir · <kbd>Espacio</kbd> freno · <kbd>E</kbd> atender</div>
+      <div>📍 Al entrar al <b>círculo dorado</b> frenas solo · 🔋 recarga en los <b>⚡ cargadores</b> · 🚧 los choques restan Felipesos</div>
+    </div>
+    <div class="row">
+      <button id="bContinuar" class="btn big hidden">▶ Continuar carrera</button>
+      <button id="bNueva" class="btn big">✨ Nueva carrera</button>
+      <a class="btn ghost" href="../../index.html">🏠 Volver al sitio</a>
+    </div>
+  </div>
+</div>
+
+<!-- CREAR PERSONAJE -->
+<div id="screenCrear" class="overlay hidden">
+  <div class="card">
+    <header><span class="ic">🎓</span><div><h2>Tu titulación</h2><small>¿Quién se titula hoy?</small></div></header>
+    <input id="inName" type="text" maxlength="18" placeholder="Tu nombre" autocomplete="off">
+    <div class="gen">
+      <label><input type="radio" name="gen" value="m" checked>👷‍♂️ Ingeniero</label>
+      <label><input type="radio" name="gen" value="f">👷‍♀️ Ingeniera</label>
+    </div>
+    <div><small style="color:var(--mut)">Color de tus vehículos</small><div class="colores" id="cColores"></div></div>
+    <div class="pareja"><div class="av" id="cAvA" style="background:#ff8fb1">?</div><div style="flex:1"><b id="cNomA"></b><br><small style="color:var(--mut)" id="cRolA"></small></div><button class="btn ghost" id="cSortear" title="Otro nombre">🎲</button></div>
+    <p class="lead" style="font-size:13px">En PTZ vas a conocer a más gente. Lo que pase con cada persona depende de tus decisiones.</p>
+    <div class="row"><button id="bCrear" class="btn big">🎓 Comenzar la carrera</button><button id="bCrearVolver" class="btn ghost">← Volver</button></div>
+  </div>
+</div>
+
+<!-- DIÁLOGO -->
+<div id="dlg" class="overlay hidden">
+  <div class="dcard">
+    <div class="dhead"><div class="av" id="dAv"></div><div><b id="dWho"></b><small id="dRole"></small></div></div>
+    <div class="dtxt" id="dTxt"></div>
+    <div class="dops" id="dOps"></div>
+    <div class="dfoot"><small id="dHint">Toca o presiona Espacio para seguir</small><button class="btn" id="dNext">Seguir →</button></div>
+  </div>
+</div>
+
+<!-- TAREA -->
+<div id="taskModal" class="overlay hidden">
+  <div class="card">
+    <header><span class="ic" id="tmIcon">🔧</span><div style="flex:1"><h2 id="tmTitle"></h2><small id="tmSub"></small></div><span class="chip" id="tmBloom"></span></header>
+    <div class="tbody">
+      <div class="scene"><canvas id="sceneCv" width="360" height="270"></canvas><p id="tmStory"></p></div>
+      <div class="work" id="tmWork"></div>
+    </div>
+    <div class="cfoot"><div class="prog" id="tmProg"></div><span class="mono" style="font-size:12px;color:var(--mut)" id="tmPts"></span></div>
+  </div>
+</div>
+
+<!-- PREGUNTA RELÁMPAGO -->
+<div id="quickModal" class="overlay hidden">
+  <div class="card" style="width:min(560px,100%)">
+    <header><span class="ic">⚡</span><div><h2>Pregunta relámpago</h2><small>Mientras carga tu batería · +8 🪙 si aciertas</small></div></header>
+    <div class="work"><h3 id="qQ"></h3><div class="opts" id="qOpts"></div><div id="qFb"></div></div>
+    <div class="row"><button id="qSkip" class="btn ghost">Saltar</button><button id="qNext" class="btn hidden">Continuar →</button></div>
+  </div>
+</div>
+
+<!-- PAUSA -->
+<div id="screenPause" class="overlay hidden">
+  <div class="card">
+    <h2>⏸ Pausa</h2>
+    <p class="lead">El turno está detenido. Tu carrera se guarda sola: si terminas ahora, retomas desde la misión pendiente.</p>
+    <div class="row"><button id="pResume" class="btn">▶ Continuar</button><button id="pEnd" class="btn ghost">💾 Guardar y salir</button></div>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div id="screenEnd" class="overlay hidden">
+  <div class="card">
+    <header><span class="ic" id="eIcon">🏆</span><div><h2 id="eTitle"></h2><small id="eSub"></small></div></header>
+    <div class="endgrid" id="eGrid"></div>
+    <div><b style="font-size:13px">Insignias</b><div class="bdg" id="eBadges"></div></div>
+    <div id="eRevBox"><b style="font-size:13px">Para repasar</b><ul class="rev" id="eRev"></ul></div>
+    <div class="row"><button id="eNext" class="btn hidden">▶ Siguiente cargo</button><button id="eReport" class="btn ghost">📄 Guardar informe (PDF)</button><button id="eAgain" class="btn ghost">☰ Menú de la carrera</button><a class="btn ghost" href="../../index.html">🏠 Volver al sitio</a></div>
+  </div>
+</div>
+
+<div id="print-sheet"></div>
+
+<script type="module" src="main.js"></script>
+<script src="../../firebase/df.js?v=20261104e" data-sin-aviso></script>
+<script src="../../firebase/autoguardado.js" data-clave="ptz" data-titulo="PTZ · Potencia, Trabajo y Zona" data-claves="ptz_carrera_v1"></script>
+</body>
+</html>
