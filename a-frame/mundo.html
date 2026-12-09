@@ -448,8 +448,21 @@ window.addEventListener('error', function (e) {
           MUNDO.iniciar(window.MUNDOS[id]);
           // (MUNDO.informe con llamadas de dibujo queda solo para la consola: no se muestra)
         };
-        if (escena.hasLoaded) { arrancar(); }
-        else { escena.addEventListener('loaded', arrancar); }
+        var cuandoEscena = function () {
+          if (escena.hasLoaded) { arrancar(); }
+          else { escena.addEventListener('loaded', arrancar); }
+        };
+        // Extras del mundo (misiones, etc.): M.extras = ['mundos/mision-x.js'].
+        // Se cargan ANTES de iniciar para que puedan sumar diálogos y acciones.
+        var extras = (window.MUNDOS[id].extras || []).slice();
+        (function sigExtra() {
+          if (!extras.length) { cuandoEscena(); return; }
+          var e = document.createElement('script');
+          e.src = extras.shift();
+          e.onload = sigExtra;
+          e.onerror = function () { console.warn('No se pudo cargar ' + e.src); sigExtra(); };
+          document.head.appendChild(e);
+        })();
       } else {
         aviso('El archivo ' + ruta + ' se cargó pero no registró el mundo "' + id + '".');
       }
