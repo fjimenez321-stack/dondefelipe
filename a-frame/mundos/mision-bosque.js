@@ -628,14 +628,14 @@ css.textContent = [
 '.mbq-msj h2{font-family:system-ui,sans-serif;font-size:19px}',
 '.mbq-burbuja{margin-top:12px;background:#fff;border:1px solid #e2d8c2;border-radius:4px 16px 16px 16px;padding:14px 16px;font-size:15.5px;line-height:1.55;box-shadow:0 2px 8px rgba(0,0,0,.08)}',
 '.mbq-aviso{margin:8px 0 0;font-size:13px;color:#2f6b45;font-weight:600}',
-'.mbq-op{text-align:left;border:1px solid #d9cfb8;background:#fff;border-radius:10px;padding:12px 14px;font-weight:700;font-size:15px;cursor:pointer}',
+'.mbq-op{text-align:left;border:1px solid #d9cfb8;background:#fff;color:#1d1d1d;border-radius:10px;padding:12px 14px;font-weight:700;font-size:15px;cursor:pointer}',
 '.mbq-op:hover{border-color:#2f6b45;background:#eef6ec}',
 '.mbq-check{display:flex;gap:9px;align-items:flex-start;border:1px solid #d9cfb8;border-radius:10px;padding:10px 12px;margin-bottom:7px;background:#fff;cursor:pointer;font-size:14px}',
 '.mbq-check.on{border-color:#2f6b45;background:#eef6ec}',
 '.mbq-envio{margin-top:16px;padding:12px;border-radius:10px;background:#eef6ec;border:1px solid #b9d6b2;display:grid;gap:6px}',
 '.mbq-envio button{background:#2f6b45;color:#fff;border:0;border-radius:9px;padding:11px;font-weight:800;font-size:15px}',
 '.mbq-envio span{font-size:13px;color:#2f4a3c}',
-'.mbq-fila button{flex:1;min-width:140px;border:1px solid #cfc4aa;background:#fff;border-radius:9px;padding:10px;font-weight:700}',
+'.mbq-fila button{flex:1;min-width:140px;border:1px solid #cfc4aa;background:#fff;color:#1d1d1d;border-radius:9px;padding:10px;font-weight:700}',
 '@media (max-width:560px){.mbq-papel{padding:18px 15px 22px}.mbq-piz{padding:12px;border-width:8px}#mbq-hud{right:6px;width:min(250px,calc(100vw - 12px));font-size:12px}}'
 ].join('\n');
 document.head.appendChild(css);
@@ -1027,7 +1027,7 @@ function fundirGrupo(g) {
   g.children.forEach(function (c) {
     if (!c.userData.fundir) return;
     c.updateMatrix();
-    f.partes.push({ g: c.geometry, c: COLOR(c.userData.fundir), m: c.matrix.clone() });
+    f.partes.push({ g: c.geometry, c: c.userData.fundir, m: c.matrix.clone() });   // color o T('textura')
     quitar.push(c);
   });
   quitar.forEach(function (c) { g.remove(c); });
@@ -1035,6 +1035,7 @@ function fundirGrupo(g) {
   return g;
 }
 function texCanvas(dibujar, w, h) { return MUNDO.bq.texCanvas(dibujar, w, h); }
+function T(id, tinte) { return MUNDO.bq.T(id, tinte); }   // textura PBR (MUNDO.texturas)
 function envolver(g, texto, x, y, ancho, alto) {
   var pal = String(texto).split(' '), linea = '', yy = y;
   for (var i = 0; i < pal.length; i++) {
@@ -1171,8 +1172,8 @@ function grupoEn(lugar) {
 function construirPizarron() {
   var L = LUG.pizarron, g = grupoEn('pizarron');
   // postes y marco
-  [-1.9, 1.9].forEach(function (x) { g.add(malla(new THREE.BoxGeometry(0.16, 2.9, 0.16), '#6b4a2e', x, 1.45, 0)); });
-  g.add(malla(new THREE.BoxGeometry(4.1, 0.18, 0.5), '#5a3c22', 0, 2.95, 0.08)); // techito
+  [-1.9, 1.9].forEach(function (x) { g.add(malla(new THREE.BoxGeometry(0.16, 2.9, 0.16), T('nogal'), x, 1.45, 0)); });
+  g.add(malla(new THREE.BoxGeometry(4.1, 0.18, 0.5), T('rustica'), 0, 2.95, 0.08)); // techito
   var tex = texCanvas(function (c, w, h) {
     c.fillStyle = '#7a5532'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#b8895a'; c.fillRect(16, 16, w - 32, h - 32);       // corcho
@@ -1203,7 +1204,7 @@ function construirPizarron() {
     c.fillText('▶ Toca el pizarrón para leer', w / 2, h - 34);
   }, 1024, 480);
   var tablero = plano(tex, 3.6, 1.69); tablero.position.set(0, 1.85, 0.09); g.add(tablero);
-  g.add(malla(new THREE.BoxGeometry(3.7, 1.8, 0.1), '#5a3c22', 0, 1.85, 0));
+  g.add(malla(new THREE.BoxGeometry(3.7, 1.8, 0.1), T('nogal'), 0, 1.85, 0));
   fundirGrupo(g);
   MUNDO.chocaCaja(L.x, L.z, 4, 0.6, g.position.y, g.position.y + 3, L.giro);
   // entidad clickeable
@@ -1228,12 +1229,12 @@ function lienzo(texto, sub, fondo, tinta, w, h) {
 function construirComunidad() {
   var g = grupoEn('comunidad');
   // lienzo de protesta entre dos palos
-  [-2.6, 2.6].forEach(function (x) { g.add(malla(new THREE.CylinderGeometry(0.06, 0.07, 3, 6), '#7a5a3a', x, 1.5, -1.6)); });
+  [-2.6, 2.6].forEach(function (x) { g.add(malla(new THREE.CylinderGeometry(0.06, 0.07, 3, 6), T('corteza'), x, 1.5, -1.6)); });
   var l = lienzo('EL BOSQUE ES AGUA', 'NO AL LOTEO · Comité APR Quebrada Alta', '#f4efe2', '#9c2b2b', 5.1, 1.27);
   l.position.set(0, 2.15, -1.6); g.add(l);
   // mesa con mantel y termo
   g.add(malla(new THREE.BoxGeometry(2, 0.08, 0.9), '#2f6b45', 0, 0.82, 0));
-  [-0.9, 0.9].forEach(function (x) { [-0.38, 0.38].forEach(function (z) { g.add(malla(new THREE.BoxGeometry(0.06, 0.8, 0.06), '#5a4632', x, 0.4, z)); }); });
+  [-0.9, 0.9].forEach(function (x) { [-0.38, 0.38].forEach(function (z) { g.add(malla(new THREE.BoxGeometry(0.06, 0.8, 0.06), T('nogal'), x, 0.4, z)); }); });
   g.add(malla(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 8), '#c94b3a', -0.5, 1.01, 0));
   g.add(malla(new THREE.BoxGeometry(0.4, 0.02, 0.3), '#f2ece0', 0.3, 0.87, 0));   // hoja de firmas
   // bidones de agua (el agua por turnos)
@@ -1278,16 +1279,16 @@ function construirTribunal() {
   [[-2.4, -1.8], [2.4, -1.8], [-2.4, 1.6], [2.4, 1.6]].forEach(function (p) { g.add(malla(new THREE.CylinderGeometry(0.06, 0.06, 2.8, 6), '#d8d2c4', p[0], 1.4, p[1])); });
   var techo = malla(new THREE.BoxGeometry(5.2, 0.08, 3.8), '#f4efe2', 0, 2.84, -0.1); g.add(techo);
   // estrado y mesa
-  g.add(malla(new THREE.BoxGeometry(4, 0.25, 1.6), '#6b4a2e', 0, 0.12, -1.2));
-  g.add(malla(new THREE.BoxGeometry(2.6, 0.9, 0.7), '#4a3423', 0, 0.7, -0.1));
+  g.add(malla(new THREE.BoxGeometry(4, 0.25, 1.6), T('pino', '#e8dcc8'), 0, 0.12, -1.2));
+  g.add(malla(new THREE.BoxGeometry(2.6, 0.9, 0.7), T('nogal'), 0, 0.7, -0.1));
   g.add(malla(new THREE.BoxGeometry(2.7, 0.05, 0.8), '#1f3d34', 0, 1.17, -0.1));
   g.add(malla(new THREE.BoxGeometry(0.35, 0.04, 0.26), '#f2ece0', -0.6, 1.21, -0.1));
   g.add(malla(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 8), '#3a2a1e', 0.7, 1.3, -0.1)); // mazo (mango)
   var mazo = malla(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 8), '#5a3c22', 0.7, 1.42, -0.1); mazo.rotation.z = Math.PI / 2; g.add(mazo);
   // bancas del público
   [1.6, 2.6].forEach(function (z) {
-    g.add(malla(new THREE.BoxGeometry(3, 0.08, 0.4), '#7a5a3a', 0, 0.45, z));
-    [-1.3, 1.3].forEach(function (x) { g.add(malla(new THREE.BoxGeometry(0.08, 0.45, 0.35), '#5a3c22', x, 0.22, z)); });
+    g.add(malla(new THREE.BoxGeometry(3, 0.08, 0.4), T('pino'), 0, 0.45, z));
+    [-1.3, 1.3].forEach(function (x) { g.add(malla(new THREE.BoxGeometry(0.08, 0.45, 0.35), T('nogal'), x, 0.22, z)); });
   });
   var l = lienzo('TRIBUNAL AMBIENTAL', 'Audiencia pública · Causa ' + ROL, '#12211f', '#e6b455', 4.6, 1.15);
   l.position.set(0, 3.45, -1.7); g.add(l);
@@ -1348,12 +1349,12 @@ function construirPruebas() {
     }
     if (id === 'p_lena') {                         // leña verde, recién cortada
       for (var i = 0; i < 9; i++) {
-        var t = malla(new THREE.CylinderGeometry(0.11, 0.12, 1.1, 7), i % 3 ? '#7a5a3a' : '#8a6a44', -0.5 + (i % 4) * 0.26, 0.12 + Math.floor(i / 4) * 0.22, (i % 2) * 0.1);
+        var t = malla(new THREE.CylinderGeometry(0.11, 0.12, 1.1, 7), i % 3 ? T('corteza') : T('corteza', '#e0d0b0'), -0.5 + (i % 4) * 0.26, 0.12 + Math.floor(i / 4) * 0.22, (i % 2) * 0.1);
         t.rotation.x = Math.PI / 2; g.add(t);
-        g.add(malla(new THREE.CylinderGeometry(0.1, 0.1, 0.01, 7), '#e4cf9c', -0.5 + (i % 4) * 0.26, 0.12 + Math.floor(i / 4) * 0.22, 0.56 + (i % 2) * 0.1));
+        g.add(malla(new THREE.CylinderGeometry(0.1, 0.1, 0.01, 7), T('pino'), -0.5 + (i % 4) * 0.26, 0.12 + Math.floor(i / 4) * 0.22, 0.56 + (i % 2) * 0.1));
       }
       [[-0.6, 0.5, -0.3], [0.4, 0.6, 0.2], [0, 0.75, -0.1]].forEach(function (h) { g.add(malla(new THREE.SphereGeometry(0.22, 6, 5), '#4f7a3c', h[0], h[1], h[2])); });
-      g.add(malla(new THREE.CylinderGeometry(0.28, 0.3, 0.5, 8), '#6f5a3c', 1.1, 0.25, 0.3));     // picadero
+      g.add(malla(new THREE.CylinderGeometry(0.28, 0.3, 0.5, 8), T('corteza'), 1.1, 0.25, 0.3));     // picadero
       hit = [2.4, 1.4, 1.6];
       MUNDO.chocaCaja(p.x, p.z, 1.6, 1.2, y, y + 1);
     }
@@ -1372,10 +1373,10 @@ function construirPruebas() {
       hit = [12, 1.6, 7];
     }
     if (id === 'p_tocon') {                        // tocón de belloto recién cortado
-      g.add(malla(new THREE.CylinderGeometry(0.42, 0.5, 0.55, 9), '#5e4a32', 0, 0.27, 0));
-      g.add(malla(new THREE.CylinderGeometry(0.4, 0.4, 0.02, 9), '#e8d3a0', 0, 0.56, 0));
+      g.add(malla(new THREE.CylinderGeometry(0.42, 0.5, 0.55, 9), T('corteza'), 0, 0.27, 0));
+      g.add(malla(new THREE.CylinderGeometry(0.4, 0.4, 0.02, 9), T('pino'), 0, 0.56, 0));
       g.add(malla(new THREE.CylinderGeometry(0.9, 0.9, 0.03, 10), '#d8bf8a', 0, 0.01, 0));      // aserrín
-      var tr = malla(new THREE.CylinderGeometry(0.36, 0.4, 3.6, 8), '#5e4a32', 1.9, 0.4, 0.6); tr.rotation.z = Math.PI / 2; tr.rotation.y = 0.4; g.add(tr);
+      var tr = malla(new THREE.CylinderGeometry(0.36, 0.4, 3.6, 8), T('corteza'), 1.9, 0.4, 0.6); tr.rotation.z = Math.PI / 2; tr.rotation.y = 0.4; g.add(tr);
       [[3.4, 0.7, 1.2], [3.1, 0.9, 0.2], [3.8, 0.6, 0.6]].forEach(function (h) { g.add(malla(new THREE.SphereGeometry(0.45, 6, 5), '#3f6a3a', h[0], h[1], h[2])); });
       hit = [5, 1.6, 3];
       MUNDO.chocaCilindro(p.x, p.z, 0.5, y, y + 0.6);
