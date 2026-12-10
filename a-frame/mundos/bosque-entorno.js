@@ -92,29 +92,54 @@ var _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(
 // orden YXZ: primero se inclina la pieza y después se gira
 Fundidor.prototype.p = function (geo, color, x, y, z, sx, sy, sz, rx, ry, rz) {
   var m = new THREE.Matrix4().compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx || 0, ry || 0, rz || 0, 'YXZ')), _s.set(sx || 1, sy == null ? (sx || 1) : sy, sz == null ? (sx || 1) : sz));
-  this.partes.push({ g: geo, c: new THREE.Color(color), m: new THREE.Matrix4().multiplyMatrices(this.B, m) });
+  this.partes.push({ g: geo, c: color, m: new THREE.Matrix4().multiplyMatrices(this.B, m) });
   return this;
 };
+// color: '#hex' (color plano) o T('pino', '#tinte') (textura PBR de MUNDO.texturas, teñida)
+function T(id, tinte) { return { t: id, c: tinte || '#ffffff' }; }
+function normalizar(c) {
+  if (c && c.isColor) return { t: '', c: c };
+  if (c && typeof c === 'object') return { t: (window.MUNDO.texturas && c.t) || '', c: new THREE.Color(c.c || '#ffffff') };
+  return { t: '', c: new THREE.Color(c) };
+}
+// Devuelve UN grupo con una malla por material: los colores planos van juntos (1 malla)
+// y cada textura usada suma una malla más. Sigue siendo una llamada de dibujo por material.
 Fundidor.prototype.malla = function (opts) {
-  var total = 0, lista = [];
-  this.partes.forEach(function (p) { var g = p.g.index ? p.g.toNonIndexed() : p.g.clone(); g.applyMatrix4(p.m); lista.push({ g: g, c: p.c }); total += g.attributes.position.count; });
-  var pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), col = new Float32Array(total * 3), o = 0;
-  lista.forEach(function (it) {
-    var P = it.g.attributes.position.array, N = it.g.attributes.normal.array, n = it.g.attributes.position.count;
-    pos.set(P, o * 3); nor.set(N, o * 3);
-    for (var i = 0; i < n; i++) { col[(o + i) * 3] = it.c.r; col[(o + i) * 3 + 1] = it.c.g; col[(o + i) * 3 + 2] = it.c.b; }
-    o += n; it.g.dispose();
+  var grupos = {};
+  this.partes.forEach(function (p) {
+    var n = normalizar(p.c);
+    (grupos[n.t] = grupos[n.t] || []).push({ g: p.g, c: n.c, m: p.m });
   });
-  var geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.computeBoundingSphere();
-  var mat = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0 }, opts || {}));
-  var malla = new THREE.Mesh(geo, mat);
-  malla.raycast = function () {};          // decorado: no participa del cursor
-  malla.matrixAutoUpdate = false; malla.updateMatrix();
-  return malla;
+  var raizM = new THREE.Group();
+  Object.keys(grupos).forEach(function (t) {
+    var lista = [], total = 0;
+    grupos[t].forEach(function (p) { var g = p.g.index ? p.g.toNonIndexed() : p.g.clone(); g.applyMatrix4(p.m); lista.push({ g: g, c: p.c }); total += g.attributes.position.count; });
+    var pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), col = new Float32Array(total * 3), o = 0;
+    lista.forEach(function (it) {
+      var P = it.g.attributes.position.array, N = it.g.attributes.normal.array, n = it.g.attributes.position.count;
+      pos.set(P, o * 3); nor.set(N, o * 3);
+      for (var i = 0; i < n; i++) { col[(o + i) * 3] = it.c.r; col[(o + i) * 3 + 1] = it.c.g; col[(o + i) * 3 + 2] = it.c.b; }
+      o += n; it.g.dispose();
+    });
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.computeBoundingSphere();
+    var mat;
+    if (t) {
+      var C = MUNDO.texturas.CATALOGO[t] || {};
+      MUNDO.texturas.uvMundo(geo, C.escala, C.rotar);
+      mat = MUNDO.texturas.material(t, { vertexColors: true, flatShading: true });
+    } else {
+      mat = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0 }, opts || {}));
+    }
+    var malla = new THREE.Mesh(geo, mat);
+    malla.raycast = function () {};          // decorado: no participa del cursor
+    malla.matrixAutoUpdate = false; malla.updateMatrix();
+    raizM.add(malla);
+  });
+  return raizM;
 };
 
 function texCanvas(dibujar, w, h) {
@@ -144,20 +169,20 @@ function rotuloSprite(t1, t2, color) {
   return s;
 }
 
-MUNDO.bq = { LUG: LUG, MOVIL: MOVIL, sueloEn: sueloEn, y0: y0, Fundidor: Fundidor, GEO: GEO, texCanvas: texCanvas, rotuloSprite: rotuloSprite, azar: azar };
+MUNDO.bq = { LUG: LUG, MOVIL: MOVIL, sueloEn: sueloEn, y0: y0, Fundidor: Fundidor, T: T, GEO: GEO, texCanvas: texCanvas, rotuloSprite: rotuloSprite, azar: azar };
 
 /* ------------------------------------------------------------ piezas */
 function casita(f, x, z, giro, muro, techo) {
   var y = y0(x, z);
   f.base(x, y, z, giro);
-  f.p(GEO.caja, '#5a4a38', 0, 0.15, 0, 6.4, 0.3, 4.6);                        // radier
+  f.p(GEO.caja, T('piedra', '#d8d2c6'), 0, 0.15, 0, 6.4, 0.3, 4.6);                        // radier
   f.p(GEO.caja, muro, 0, 1.45, 0, 6, 2.6, 4.2);                               // muros de adobe
   f.p(GEO.cono4, techo, 0, 3.35, 0, 8.6, 1.4, 6.2, 0, Math.PI / 4, 0);        // techo de 4 aguas
-  f.p(GEO.caja, '#5a3c22', 0, 1.1, 2.12, 1, 2, 0.08);                         // puerta
+  f.p(GEO.caja, T('nogal'), 0, 1.1, 2.12, 1, 2, 0.08);                         // puerta
   f.p(GEO.caja, '#9fc3d6', -1.9, 1.6, 2.12, 1, 0.8, 0.06);                    // ventanas
   f.p(GEO.caja, '#9fc3d6', 1.9, 1.6, 2.12, 1, 0.8, 0.06);
-  f.p(GEO.caja, '#6b4a2e', 0, 2.5, 2.9, 6.4, 0.12, 1.6);                      // alero del corredor
-  [-2.9, 2.9].forEach(function (px) { f.p(GEO.cil6, '#6b4a2e', px, 1.25, 3.5, 0.14, 2.5, 0.14); });
+  f.p(GEO.caja, T('rustica'), 0, 2.5, 2.9, 6.4, 0.12, 1.6);                      // alero del corredor
+  [-2.9, 2.9].forEach(function (px) { f.p(GEO.cil6, T('rustica'), px, 1.25, 3.5, 0.14, 2.5, 0.14); });
   MUNDO.chocaCaja(x, z, 6.6, 4.6, y, y + 4, giro);
 }
 
@@ -165,12 +190,12 @@ function construirLaguna() {
   var L = LUG.laguna, y = y0(L.x, L.z) - 0.05;
   var A = L.a / 2, B = L.l / 2;
   var orilla = new Fundidor().base(L.x, y, L.z, 0);
-  orilla.p(GEO.cil, '#5e523c', 0, -0.05, 0, L.a + 3, 0.2, L.l + 3);           // barro de la orilla
+  orilla.p(GEO.cil, T('musgo', '#a39a78'), 0, -0.05, 0, L.a + 3, 0.2, L.l + 3);           // barro de la orilla
   orilla.p(GEO.cil, '#7a6a4c', 0, -0.02, 0, L.a + 5.5, 0.12, L.l + 5.5);       // marca de la orilla antigua (sequía)
   var nR = MOVIL ? 22 : 34;
   for (var i = 0; i < nR; i++) {
     var a = i / nR * 6.2832 + azar(-0.08, 0.08), rr = azar(0.96, 1.08);
-    orilla.p(GEO.roca, azar(0, 1) < 0.5 ? '#7c7364' : '#8a8172', Math.cos(a) * A * rr, 0.1, Math.sin(a) * B * rr,
+    orilla.p(GEO.roca, azar(0, 1) < 0.5 ? T('piedra') : T('piedra', '#d6cfc0'), Math.cos(a) * A * rr, 0.1, Math.sin(a) * B * rr,
              azar(0.5, 1.2), azar(0.3, 0.7), azar(0.5, 1.1), 0, azar(0, 6), 0);
   }
   var nJ = MOVIL ? 26 : 50;                                                    // juncos y totoras
@@ -182,8 +207,8 @@ function construirLaguna() {
     if (azar(0, 1) < 0.4) orilla.p(GEO.cil6, '#6b4a2e', jx, alt + 0.15, jz, 0.09, 0.3, 0.09);   // espiga de totora
   }
   // muelle de madera
-  orilla.p(GEO.caja, '#7a5a3a', 0, 0.35, B - 1.5, 2, 0.12, 7);
-  [-0.9, 0.9].forEach(function (px) { [B - 4.5, B - 1, B + 1.8].forEach(function (pz) { orilla.p(GEO.cil6, '#5a3c22', px, 0.1, pz, 0.14, 0.9, 0.14); }); });
+  orilla.p(GEO.caja, T('rustica'), 0, 0.35, B - 1.5, 2, 0.12, 7);
+  [-0.9, 0.9].forEach(function (px) { [B - 4.5, B - 1, B + 1.8].forEach(function (pz) { orilla.p(GEO.cil6, T('corteza'), px, 0.1, pz, 0.14, 0.9, 0.14); }); });
   raiz.add(orilla.malla());
 
   // agua: elipse lisa y brillante (una sola malla, sin texturas)
@@ -216,9 +241,9 @@ function construirPalmar() {
     var y = y0(x, z), joven = azar(0, 1) < 0.18, alto = joven ? azar(1.2, 2.4) : azar(8, 12.5), g = azar(0, 6.28);
     f.base(x, y, z, g * 57.3);
     if (!joven) {
-      f.p(GEO.cil, '#8a8478', 0, alto * 0.3, 0, 1.05, alto * 0.6, 1.05);
-      f.p(GEO.cil, '#7d776c', 0, alto * 0.75, 0, 0.92, alto * 0.32, 0.92);
-      f.p(GEO.esfera, '#6f5a3c', 0, alto * 0.93, 0, 1.1, 0.7, 1.1);           // base de las hojas (y coquitos)
+      f.p(GEO.cil, T('corteza', '#cfcac0'), 0, alto * 0.3, 0, 1.05, alto * 0.6, 1.05);
+      f.p(GEO.cil, T('corteza', '#bdb8ae'), 0, alto * 0.75, 0, 0.92, alto * 0.32, 0.92);
+      f.p(GEO.esfera, T('corteza', '#b09a78'), 0, alto * 0.93, 0, 1.1, 0.7, 1.1);           // base de las hojas (y coquitos)
       MUNDO.chocaCilindro(x, z, 0.55, y, y + alto);
     }
     // corona: hojas largas en dos tramos (suben y luego cuelgan), como la palma chilena
@@ -259,7 +284,7 @@ function construirVilla() {
     if (a > 0.1 && a < 1.0) continue;                                           // portón hacia el bosque
     var cy = y0(cx, cz);
     f.base(cx, cy, cz, -a * 57.3);
-    f.p(GEO.cil6, '#6b5a44', 0, 0.6, 0, 0.12, 1.2, 0.12);
+    f.p(GEO.cil6, T('corteza'), 0, 0.6, 0, 0.12, 1.2, 0.12);
     f.p(GEO.caja, '#8a7a62', 0, 0.9, 1.8, 0.04, 0.04, 3.7);
     f.p(GEO.caja, '#8a7a62', 0, 0.5, 1.8, 0.04, 0.04, 3.7);
   }
@@ -279,19 +304,19 @@ function construirVilla() {
 function construirMirador() {
   var f = new Fundidor(), P = LUG.mirador, y = y0(P.x, P.z);
   f.base(P.x, y, P.z, 15);
-  [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]].forEach(function (p) { f.p(GEO.cil6, '#6b4a2e', p[0], 3.6, p[1], 0.24, 7.2, 0.24); });
+  [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]].forEach(function (p) { f.p(GEO.cil6, T('corteza'), p[0], 3.6, p[1], 0.24, 7.2, 0.24); });
   [1.5, 4].forEach(function (h) {
-    f.p(GEO.caja, '#7a5a3a', 0, h, -1.3, 2.8, 0.1, 0.1, 0, 0, 0.7); f.p(GEO.caja, '#7a5a3a', 0, h, 1.3, 2.8, 0.1, 0.1, 0, 0, -0.7);
-    f.p(GEO.caja, '#7a5a3a', -1.3, h, 0, 0.1, 0.1, 2.8, 0.7, 0, 0); f.p(GEO.caja, '#7a5a3a', 1.3, h, 0, 0.1, 0.1, 2.8, -0.7, 0, 0);
+    f.p(GEO.caja, T('rustica'), 0, h, -1.3, 2.8, 0.1, 0.1, 0, 0, 0.7); f.p(GEO.caja, T('rustica'), 0, h, 1.3, 2.8, 0.1, 0.1, 0, 0, -0.7);
+    f.p(GEO.caja, T('rustica'), -1.3, h, 0, 0.1, 0.1, 2.8, 0.7, 0, 0); f.p(GEO.caja, T('rustica'), 1.3, h, 0, 0.1, 0.1, 2.8, -0.7, 0, 0);
   });
-  f.p(GEO.caja, '#7a5a3a', 0, 7.2, 0, 3.6, 0.15, 3.6);
-  f.p(GEO.caja, '#8a6a4a', 0, 7.7, 1.75, 3.6, 0.9, 0.08); f.p(GEO.caja, '#8a6a4a', 0, 7.7, -1.75, 3.6, 0.9, 0.08);
-  f.p(GEO.caja, '#8a6a4a', 1.75, 7.7, 0, 0.08, 0.9, 3.6); f.p(GEO.caja, '#8a6a4a', -1.75, 7.7, 0, 0.08, 0.9, 3.6);
-  [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]].forEach(function (p) { f.p(GEO.cil6, '#6b4a2e', p[0], 8.6, p[1], 0.12, 2.6, 0.12); });
+  f.p(GEO.caja, T('rustica'), 0, 7.2, 0, 3.6, 0.15, 3.6);
+  f.p(GEO.caja, T('pino'), 0, 7.7, 1.75, 3.6, 0.9, 0.08); f.p(GEO.caja, T('pino'), 0, 7.7, -1.75, 3.6, 0.9, 0.08);
+  f.p(GEO.caja, T('pino'), 1.75, 7.7, 0, 0.08, 0.9, 3.6); f.p(GEO.caja, T('pino'), -1.75, 7.7, 0, 0.08, 0.9, 3.6);
+  [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]].forEach(function (p) { f.p(GEO.cil6, T('corteza'), p[0], 8.6, p[1], 0.12, 2.6, 0.12); });
   f.p(GEO.cono4, '#a23b2a', 0, 10.3, 0, 5.4, 1.4, 5.4, 0, Math.PI / 4, 0);
   f.p(GEO.caja, '#c94b3a', 1.9, 9.4, 0, 0.05, 0.6, 1, 0, 0, 0);                // bandera de alerta
-  for (var e = 0; e < 12; e++) f.p(GEO.caja, '#7a5a3a', 1.9, 0.3 + e * 0.6, 0, 0.6, 0.06, 0.25); // escalera
-  f.p(GEO.caja, '#7a5a3a', 2.1, 3.6, 0.3, 0.06, 7.2, 0.06); f.p(GEO.caja, '#7a5a3a', 2.1, 3.6, -0.3, 0.06, 7.2, 0.06);
+  for (var e = 0; e < 12; e++) f.p(GEO.caja, T('rustica'), 1.9, 0.3 + e * 0.6, 0, 0.6, 0.06, 0.25); // escalera
+  f.p(GEO.caja, T('rustica'), 2.1, 3.6, 0.3, 0.06, 7.2, 0.06); f.p(GEO.caja, T('rustica'), 2.1, 3.6, -0.3, 0.06, 7.2, 0.06);
   MUNDO.chocaCaja(P.x, P.z, 3, 3, y, y + 7, 15);
   raiz.add(f.malla());
   var r = rotuloSprite('Mirador de la brigada', 'Vigilancia de incendios en verano', '#e6b455');
@@ -316,14 +341,14 @@ function construirFaena() {
   for (var k = 0; k < nT; k++) {
     var tx = P.x + azar(-w / 2 + 2, w / 2 - 2), tz = P.z + azar(-l / 2 + 2, l / 2 - 2), ty = y0(tx, tz), r = azar(0.25, 0.5);
     f.base(tx, ty, tz, azar(0, 360));
-    f.p(GEO.cil, '#6f5a3c', 0, 0.2, 0, r * 2, 0.45, r * 2);
-    f.p(GEO.cil, '#d8bf8a', 0, 0.43, 0, r * 1.7, 0.02, r * 1.7);
+    f.p(GEO.cil, T('corteza'), 0, 0.2, 0, r * 2, 0.45, r * 2);
+    f.p(GEO.cil, T('pino'), 0, 0.43, 0, r * 1.7, 0.02, r * 1.7);
     f.p(GEO.cil, '#cdb27a', 0, 0.02, 0, r * 4, 0.04, r * 4);
   }
   var px = P.x - 9, pz = P.z + 6, py = y0(px, pz);
   f.base(px, py, pz, 70);
   for (var c = 0; c < 3; c++) for (var j = 0; j < 4 - c; j++)
-    f.p(GEO.cil, '#7a5a3a', -1.2 + j * 0.8 + c * 0.4, 0.35 + c * 0.62, 0, 0.7, 4.2, 0.7, Math.PI / 2, 0, 0);
+    f.p(GEO.cil, T('corteza'), -1.2 + j * 0.8 + c * 0.4, 0.35 + c * 0.62, 0, 0.7, 4.2, 0.7, Math.PI / 2, 0, 0);
   MUNDO.chocaCaja(px, pz, 4.4, 3, py, py + 2, 70);
   // retroexcavadora
   var rx = P.x + 6, rz = P.z + 2, ry = y0(rx, rz);
