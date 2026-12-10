@@ -2027,7 +2027,10 @@ async function cargarTrabajos() {
     }));
     trabajos = filas.filter(Boolean);
     pintarTrabajos();
-  } catch (e) { $('wTabla').innerHTML = `<tr><td colspan="6" class="muted">Error: ${esc(e.message)}</td></tr>`; }
+  } catch (e) {
+    const permiso = /permission|insufficient/i.test(e.message), correo = (DF.usuario() || {}).email || '¿sin sesión?';
+    $('wTabla').innerHTML = `<tr><td colspan="6" class="muted">Error: ${esc(e.message)}${permiso ? `<br>No se pudo leer la lista de estudiantes (colección <code>alumnos</code>) con la cuenta <b>${esc(correo)}</b>. Revisa que sea la cuenta de profe y que las reglas publicadas en Firebase sean el archivo <code>firebase/firestore.rules</code> completo.` : ''}</td></tr>`;
+  }
 }
 function trabajosFiltrados() {
   const q = $('wBuscar').value.trim().toLowerCase();
