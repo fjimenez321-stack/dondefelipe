@@ -28,10 +28,17 @@ var ROL = 'R-127-2026';
 /* ------------------------------------------------------------ estado */
 function estadoNuevo() {
   return { aceptada: false, args: {}, contras: {}, hablados: {}, tribunal: false,
+           conf: {}, replicas: {}, secretos: {}, pruebas: {}, pistas: {}, presiones: {},
            sentencia: null, puntos: 0, inicio: Date.now() };
 }
 var est = (function () {
-  try { var e = JSON.parse(localStorage.getItem(CLAVE)); if (e && e.args) return e; } catch (e) {}
+  try {
+    var e = JSON.parse(localStorage.getItem(CLAVE));
+    if (e && e.args) {   // partidas guardadas antes de los diálogos con confianza: completar campos
+      ['conf', 'replicas', 'secretos', 'pruebas', 'pistas', 'presiones'].forEach(function (k) { e[k] = e[k] || {}; });
+      return e;
+    }
+  } catch (er) {}
   return estadoNuevo();
 })();
 function guardar() {
@@ -63,7 +70,11 @@ function datosTrabajo() {
     // claves fijas (sin contadores): así el CSV del panel junta a todo el curso en las mismas columnas
     { k: 'Argumentos de la comunidad', v: cuenta('c') + '/' + N_C + '\n' + lst('c') },
     { k: 'Argumentos de la inmobiliaria', v: cuenta('i') + '/' + N_I + '\n' + lst('i') },
-    { k: 'Preguntas incisivas', v: Object.keys(est.contras).length + '/4\n' + (Object.keys(est.contras).map(function (k) { return '• ' + CONTRAS[k].t; }).join('\n') || '—') }
+    { k: 'Preguntas incisivas', v: Object.keys(est.contras).length + '/4\n' + (Object.keys(est.contras).map(function (k) { return '• ' + CONTRAS[k].t; }).join('\n') || '—') },
+    { k: 'Réplicas (confrontó a una parte con la otra)', v: Object.keys(est.replicas).length + '/4' },
+    { k: 'Pruebas encontradas', v: Object.keys(est.pruebas).length + '/' + N_PRUEBAS + '\n' + (Object.keys(est.pruebas).map(function (k) { return '• ' + PRUEBAS[k].t; }).join('\n') || '—') },
+    { k: 'Confianza lograda', v: Object.keys(ES_NPC).map(function (id) { return NPC[id].nombre.split(' ')[0] + ' ' + conf(id) + (est.secretos['s_' + id] ? ' (le contó algo en confianza)' : ''); }).join(' · ') },
+    { k: 'Probidad', v: 'Inmobiliaria: ' + textoPresion('inmo') + '\nComunidad: ' + textoPresion('comu') + (impugnable() ? '\n⚠️ Sentencia impugnable' : '') }
   ];
   var s = est.sentencia || est.borrador, borr = est.sentencia ? '' : ' (borrador)';
   if (s) {
@@ -133,6 +144,101 @@ var CONTRAS = {
   c_otro:     { quien: 'Matías Ferrer',     t: '¿Por qué no construir en un terreno sin bosque?' },
   c_reemplaza:{ quien: 'Daniela Muñoz',     t: '¿Plantar árboles reemplaza un bosque de cien años?' }
 };
+
+/* ------------------------------------------------------------ pruebas
+   Las partes exageran: hay que VERIFICAR. Dos pruebas complican a la comunidad,
+   dos a la inmobiliaria y una no culpa a nadie. Se encuentran recorriendo el mapa
+   (🔎) o las cuenta alguien en confianza. «pone» = argumentos que ponen en duda.     */
+var PRUEBAS = {
+  p_padron:  { lado: 'c', t: 'Registro del APR: 182 familias', donde: 'mesa de la junta de vecinos',
+               x: 'El libro de socios del comité de agua registra 182 viviendas conectadas, no 300 como dijo Rosa. El problema del agua sigue siendo real, pero la cifra estaba inflada.', pone: ['d_agua'] },
+  p_lena:    { lado: 'c', t: 'Leña verde de peumo en la villa', donde: 'patio de la junta de vecinos',
+               x: 'Junto a la junta hay leña de peumo recién cortada, con hojas todavía verdes: no son solo ramas secas. La comunidad también presiona el bosque.', pone: ['d_comunidad'] },
+  p_estacas: { lado: 'i', t: 'Estacas del colector en la quebrada', donde: 'al este de la laguna',
+               x: 'Al este de la laguna hay estacas con cinta y un letrero: «Colector aguas lluvia – Altos del Quillay». La obra sí entraría a la quebrada.', pone: ['i_mitiga'] },
+  p_informe: { lado: 'i', t: 'Plano interno del proyecto', donde: 'lo muestra Daniela, si confía en ti',
+               x: 'Daniela mostró el plano interno: el colector de aguas lluvia baja por la quebrada. Ella pidió corregirlo y no le han respondido.', pone: ['i_mitiga', 'i_agua'] },
+  p_tocon:   { lado: 'n', t: 'Belloto cortado en la quebrada', donde: 'orilla sur de la laguna',
+               x: 'En la orilla sur de la laguna hay un tocón de belloto del norte (Monumento Natural) cortado hace pocos días. No hay forma de saber quién lo cortó: ¿cómo lo tratarías en tu sentencia?', pone: [] }
+};
+var N_PRUEBAS = Object.keys(PRUEBAS).length;
+function pruebasContra(k) {
+  return Object.keys(est.pruebas).filter(function (p) { return PRUEBAS[p] && PRUEBAS[p].pone.indexOf(k) >= 0; });
+}
+function ganarPrueba(id, contada) {
+  if (est.pruebas[id]) return;
+  est.pruebas[id] = Date.now();
+  sumar(2, '🔎 Prueba al expediente: «' + PRUEBAS[id].t + '»');
+  guardar(); actualizarHUD(); if (typeof refrescarMarcas === 'function') refrescarMarcas();
+}
+function abrirPrueba(id) {
+  var P = PRUEBAS[id]; if (!P) return;
+  var c = capa('mbq-prueba', 'mbq-papel');
+  var nueva = !est.pruebas[id];
+  c.querySelector('.mbq-in').innerHTML =
+    '<div class="kick">🔎 Prueba · ' + esc(P.donde) + '</div><h2>' + esc(P.t) + '</h2>' +
+    '<p style="margin:12px 0 0;font:16px/1.6 Georgia,serif">' + esc(P.x) + '</p>' +
+    (P.pone.length ? '<p style="margin:12px 0 0;font-size:13.5px;color:#8a3a2a">⚠️ Pone en duda: ' + P.pone.map(function (k) { return '«' + esc(ARGS[k].t) + '» (' + esc(ARGS[k].quien) + ')'; }).join(', ') + '</p>' : '') +
+    '<div class="mbq-fila"><button id="mbq-guardar-p" style="background:#2f6b45;color:#fff;border-color:#2f6b45">' + (nueva ? '📁 Guardar en el expediente' : '✓ Ya está en tu expediente') + '</button></div>';
+  c.querySelector('#mbq-guardar-p').onclick = function () { ganarPrueba(id); cerrarCapa(c); };
+  abrirCapa(c);
+}
+
+/* ------------------------------------------------------------ presiones
+   No son amenazas: son presiones reales sobre quien juzga, una de cada lado.
+   Cada una es un dilema de PROBIDAD: aceptar deja la sentencia impugnable;
+   rechazar suma; rechazar y declararlo ante la ministra suma más.            */
+var PRESIONES = {
+  inmo: { de: 'Gerencia · Altos del Quillay S.A.', canal: '✉️ Correo electrónico', color: '#1c5f78',
+          texto: 'Hola. Supimos que estás redactando la sentencia de la causa R-127-2026. La empresa quiere apoyar a tu colegio: donaremos <b>30 notebooks para tu curso</b> y una <b>beca de estudios</b> para ti. Solo te pedimos que en tu fallo «consideres el aporte del proyecto a la comunidad». Saludos cordiales.',
+          ops: [{ v: 'acepta', t: '🎁 Aceptar la donación', p: -10, aviso: '⚠️ Conflicto de interés: tu sentencia queda impugnable' },
+                { v: 'rechaza', t: '🙅 Rechazarla con cortesía', p: 4, aviso: '⚖️ Probidad: +4' },
+                { v: 'declara', t: '📣 Rechazarla y avisar a la ministra', p: 6, aviso: '⚖️ Probidad: +6' }] },
+  comu: { de: 'Grupo «Defendamos la Quebrada»', canal: '💬 Mensaje de grupo', color: '#4a7c53',
+          texto: 'Toda la villa sabe que tú redactas el fallo. Aquí hay familias que se pueden quedar sin agua. Si fallas a favor de la inmobiliaria, <b>te vamos a funar en todas las redes</b>, y tu familia también vive aquí. Prométenos ahora que vas a fallar a nuestro favor.',
+          ops: [{ v: 'promete', t: '🤐 Prometer que fallarás a su favor', p: -10, aviso: '⚠️ Prejuzgaste: tu sentencia queda impugnable' },
+                { v: 'calma', t: '🙂 Responder con calma: decidirás con las pruebas', p: 4, aviso: '⚖️ Imparcialidad: +4' },
+                { v: 'declara', t: '📣 Responder con calma y avisar a la ministra', p: 6, aviso: '⚖️ Imparcialidad: +6' }] }
+};
+function revisarPresiones(quien) {
+  if (est.sentencia) return;
+  var lado = null;
+  if (quien === 'matias' && !est.presiones.inmo && est.hablados.matias && cuenta('i') >= 2) lado = 'inmo';
+  if ((quien === 'rosa' || quien === 'aurelio') && !est.presiones.comu && est.hablados.rosa && est.hablados.aurelio) lado = 'comu';
+  if (lado) setTimeout(function () { if (!overlayAbierto()) mostrarPresion(lado); }, 1600);
+}
+function mostrarPresion(lado) {
+  var P = PRESIONES[lado];
+  var c = capa('mbq-presion', 'mbq-papel mbq-msj');
+  var aviso = lado === 'inmo' && est.secretos.s_matias ? '<p class="mbq-aviso">🤝 Matías te lo advirtió.</p>' : '';
+  c.querySelector('.mbq-in').innerHTML =
+    '<div class="kick">' + P.canal + ' · ahora</div><h2 style="color:' + P.color + '">' + esc(P.de) + '</h2>' +
+    '<div class="mbq-burbuja">' + P.texto + '</div>' + aviso +
+    '<p style="font-size:13.5px;color:#6b6352;margin:12px 0 8px">Eres quien redacta la sentencia. ¿Qué haces?</p><div class="mbq-res">' +
+    P.ops.map(function (o, i) { return '<button class="mbq-op" data-i="' + i + '">' + o.t + '</button>'; }).join('') + '</div>';
+  c.querySelector('.mbq-x').style.display = 'none';          // hay que decidir
+  c.querySelectorAll('.mbq-op').forEach(function (b) {
+    b.onclick = function () {
+      var o = P.ops[+b.dataset.i];
+      est.presiones[lado] = o.v; sumar(o.p, o.aviso); guardar(); actualizarHUD();
+      c.querySelector('.mbq-x').style.display = '';
+      cerrarCapa(c);
+    };
+  });
+  if (navigator.vibrate) try { navigator.vibrate([80, 60, 80]); } catch (e) {}
+  if (MUNDO.sonido && !MOVIL) try { MUNDO.sonido('ficha'); } catch (e) {}
+  abrirCapa(c);
+}
+function impugnable() { return est.presiones.inmo === 'acepta' || est.presiones.comu === 'promete'; }
+function textoPresion(lado) {
+  var v = est.presiones[lado];
+  var T = { acepta: 'aceptó la donación (conflicto de interés)', rechaza: 'rechazó la donación', declara: 'rechazó y declaró ante la ministra', devuelta: 'devolvió la donación y lo declaró',
+            promete: 'prometió fallar a favor de la comunidad (prejuzgó)', calma: 'respondió que decidiría con las pruebas', retracta: 'se retractó de su promesa y lo declaró' };
+  if (!v) return 'no ha ocurrido';
+  if (lado === 'comu' && v === 'declara') return 'respondió con calma y declaró ante la ministra';
+  return T[v] || v;
+}
+
 var N_C = 0, N_I = 0;
 Object.keys(ARGS).forEach(function (k) { if (ARGS[k].lado === 'c') N_C++; else N_I++; });
 
@@ -191,85 +297,151 @@ function vistaHacia(x, z, dist, giro) {
 });
 
 /* ------------------------------------------------------------ diálogos
-   Campos propios de la misión dentro de cada nodo:
-     arg: 'id'     → al mostrarse, el argumento entra al expediente
-     contra: 'id'  → pregunta incisiva (bonus)
-   El motor ignora esos campos; el envoltorio de MUNDO.hablar los lee.       */
+   Diálogos con intercambio real (dic 2026):
+     · TONO al saludar (empático / neutral / desafiante) → sube o baja la CONFIANZA.
+     · Escuchar sus argumentos sube la confianza; las preguntas 🔥 incisivas la bajan
+       (dan puntos, pero cuestan confianza: hay que elegir cuándo hacerlas).
+     · ↔ CONFRONTAR: con un argumento de la otra parte en el expediente, se lo
+       planteas y te RESPONDE a eso (réplica).
+     · 🤝 SECRETO: con confianza alta (≥ 65) te cuentan algo que no dicen de entrada
+       (una prueba, una pista o una advertencia).
+     · Con confianza muy baja (< 25) no quieren seguir hablando… hasta que te disculpes.
+   Campos propios en los nodos (el motor los ignora; los lee el envoltorio de hablar):
+     arg, contra, replica, secreto, prueba, pista, textoF().
+   Campos propios en las opciones: si() → se muestra solo si es verdad; conf → cambia
+   la confianza al elegirla; hacer() → efecto extra.                                    */
 function cerrar(t) { return { dice: t || 'Gracias, eso es todo' }; }
 var VOLVER = { dice: 'Quiero preguntar otra cosa', va: 'menu' };
+var CONF_SECRETO = 65, CONF_MINIMA = 25;
+function conf(id) { return est.conf[id] == null ? 50 : est.conf[id]; }
+function tiene(k) { return function () { return !!est.args[k]; }; }
+function confiaYNoSabe(id, s) { return function () { return conf(id) >= CONF_SECRETO && !est.secretos[s]; }; }
+
+// saludo con tono: tres maneras de llegar, tres reacciones
+function saludo(texto, e, n, d, respE, respN, respD) {
+  return {
+    inicio: { texto: texto, opciones: [
+      { dice: '🤝 ' + e, conf: 15, va: 'menu_e' },
+      { dice: '📋 ' + n, va: 'menu_n' },
+      { dice: '😤 ' + d, conf: -25, va: 'menu_d' }] },
+    menu_e: { texto: respE }, menu_n: { texto: respN }, menu_d: { texto: respD }
+  };
+}
+function armar(nombre, nodosSaludo, preguntas, resto) {
+  var nodos = Object.assign({}, nodosSaludo, resto);
+  ['menu_e', 'menu_n', 'menu_d'].forEach(function (k) { nodos[k].opciones = preguntas; });
+  nodos.menu = { texto: '¿Qué más quieres saber?', opciones: preguntas };
+  nodos.molesto = { texto: 'Mire, no tengo nada más que hablar con usted.', opciones: [
+    { dice: 'Disculpe, me equivoqué en cómo le hablé. Quiero escucharle.', conf: 20, va: 'menu' }, cerrar('Me voy')] };
+  return { nombre: nombre, inicio: 'inicio', nodos: nodos };
+}
 
 M.dialogos = M.dialogos || {};
 M.dialogos.aun_no = { nombre: 'Vecino del sendero', inicio: 'a', nodos: { a: {
   texto: 'Todavía no tomas el caso. Ve al <b>pizarrón de noticias</b>, al inicio del sendero, y lee la noticia principal.',
   opciones: [{ dice: 'Llévame al pizarrón', accion: 'misionIrPizarron' }, cerrar('Entendido')] } } };
 
-M.dialogos.rosa = { nombre: 'Rosa Lagos · Presidenta del APR Quebrada Alta', inicio: 'inicio', nodos: {
-  inicio: { texto: '¡Qué bueno que viniste! Soy Rosa, presidenta del comité de agua potable rural. Si talan la ladera, la quebrada se seca. Pregúntame lo que quieras… y después anda a escuchar a la empresa, que así es lo justo.',
-    opciones: [{ dice: '¿Qué tiene que ver el bosque con el agua?', va: 'agua' }, { dice: '¿Y el riesgo de incendio?', va: 'fuego' },
-               { dice: '¿Los consultaron?', va: 'consulta' }, { dice: '🔥 ¿No es egoísta negarles casa a otras familias?', va: 'egoista' }, cerrar()] },
-  menu: { texto: '¿Qué más quieres saber?',
-    opciones: [{ dice: '¿Qué tiene que ver el bosque con el agua?', va: 'agua' }, { dice: '¿Y el riesgo de incendio?', va: 'fuego' },
-               { dice: '¿Los consultaron?', va: 'consulta' }, { dice: '🔥 ¿No es egoísta negarles casa a otras familias?', va: 'egoista' }, cerrar()] },
-  agua: { arg: 'd_agua', texto: 'Este cerro es una esponja. El bosque frena la lluvia, el suelo la absorbe y la va soltando de a poco hacia la quebrada: de ahí sacamos agua para <b>300 familias</b>. Si talan y pavimentan arriba, cuando llueva el agua va a correr de golpe por las calles y no va a recargar nada.', opciones: [VOLVER, cerrar()] },
-  fuego: { arg: 'd_fuego', texto: 'Acuérdate de febrero de 2024, en Viña, Quilpué y Villa Alemana: el fuego entró justo donde las casas se meten en el bosque. Más casas en el borde del bosque son más personas que pueden iniciar un fuego… y más personas en peligro cuando llega.', opciones: [VOLVER, cerrar()] },
-  consulta: { arg: 'd_consulta', texto: 'Nos enteramos por las estacas. Un proyecto así debería pasar por evaluación ambiental, con participación ciudadana: que la comunidad pueda hacer observaciones <i>antes</i> de que se decida. Eso es lo que pedimos.', opciones: [VOLVER, cerrar()] },
-  egoista: { arg: 'd_alternativa', contra: 'c_egoista', texto: 'Es una pregunta justa, y me la hago. Nadie aquí está contra la vivienda: mis nietos también necesitan casa. Pero hay terrenos ya intervenidos más abajo, cerca de la carretera. El agua de este cerro no se puede trasladar; las casas sí.', opciones: [VOLVER, cerrar()] }
-} };
+M.dialogos.rosa = armar('Rosa Lagos · Presidenta del APR Quebrada Alta',
+  saludo('¡Qué bueno que viniste! Soy Rosa, presidenta del comité de agua potable rural. ¿A qué vienes?',
+    'Vengo a escucharla; sé que el agua les preocupa.', 'Necesito datos concretos para el tribunal.', '¿No estarán exagerando para frenar el progreso?',
+    'Gracias. Aquí nadie viene a escucharnos. Pregunta lo que quieras.',
+    'Bueno. Pregunta no más.',
+    'El «progreso» se va a llevar el agua de esta gente. Pero pregunta, igual te voy a responder.'),
+  [{ dice: '¿Qué tiene que ver el bosque con el agua?', va: 'agua' }, { dice: '¿Y el riesgo de incendio?', va: 'fuego' },
+   { dice: '¿Los consultaron?', va: 'consulta' }, { dice: '🔥 ¿No es egoísta negarles casa a otras familias?', va: 'egoista' },
+   { dice: '↔ Daniela dice que se conectarán a la sanitaria y no les quitarán agua.', va: 'rep', si: tiene('i_agua') },
+   { dice: '🤝 ¿Hay algo que no me haya contado?', va: 'secreto', si: confiaYNoSabe('rosa', 's_rosa') }, cerrar()],
+  {
+    agua: { arg: 'd_agua', texto: 'Este cerro es una esponja. El bosque frena la lluvia, el suelo la absorbe y la va soltando de a poco hacia la quebrada: de ahí sacamos agua para <b>300 familias</b>. Si talan y pavimentan arriba, cuando llueva el agua va a correr de golpe por las calles y no va a recargar nada.', opciones: [VOLVER, cerrar()] },
+    fuego: { arg: 'd_fuego', texto: 'Acuérdate de febrero de 2024, en Viña, Quilpué y Villa Alemana: el fuego entró justo donde las casas se meten en el bosque. Más casas en el borde del bosque son más personas que pueden iniciar un fuego… y más personas en peligro cuando llega.', opciones: [VOLVER, cerrar()] },
+    consulta: { arg: 'd_consulta', texto: 'Nos enteramos por las estacas. Un proyecto así debería pasar por evaluación ambiental, con participación ciudadana: que la comunidad pueda hacer observaciones <i>antes</i> de que se decida. Eso es lo que pedimos.', opciones: [VOLVER, cerrar()] },
+    egoista: { arg: 'd_alternativa', contra: 'c_egoista', texto: '…Es una pregunta dura, pero justa. Nadie aquí está contra la vivienda: mis nietos también necesitan casa. Pero hay terrenos ya intervenidos más abajo, cerca de la carretera. El agua de este cerro no se puede trasladar; las casas sí.', opciones: [VOLVER, cerrar()] },
+    rep: { replica: 'r_rosa', texto: 'Que no nos quiten agua de la llave no es lo mismo que no tocar la fuente. El problema está arriba: si pavimentan, el cerro deja de recargar la vertiente. Y la sanitaria tampoco tiene agua infinita: en sequía también raciona.', opciones: [VOLVER, cerrar()] },
+    secreto: { secreto: 's_rosa', prueba: 'p_padron', texto: 'Te voy a ser honesta, porque me escuchaste. En el registro del comité somos <b>182 familias</b>, no 300. Yo cuento a las parcelas que llegan en verano. Pero no quiero que eso le quite fuerza a lo del agua: 182 familias igual se quedan sin vertiente.', opciones: [VOLVER, cerrar()] }
+  });
 
-M.dialogos.aurelio = { nombre: 'Aurelio Contreras · Dirigente vecinal y brigadista', inicio: 'inicio', nodos: {
-  inicio: { texto: 'Aurelio Contreras, de la junta de vecinos. Llevo treinta años subiendo este cerro con la brigada. ¿Quieres saber por qué lo defendemos?',
-    opciones: [{ dice: '¿Qué especies están en juego?', va: 'especies' }, { dice: '¿Qué significa el bosque para ustedes?', va: 'comunidad' },
-               { dice: '¿No basta con plantar árboles en otro lado?', va: 'compensa' }, { dice: '🔥 ¿Ustedes no sacan leña del bosque también?', va: 'lena' }, cerrar()] },
-  menu: { texto: 'Dale, pregunta no más.',
-    opciones: [{ dice: '¿Qué especies están en juego?', va: 'especies' }, { dice: '¿Qué significa el bosque para ustedes?', va: 'comunidad' },
-               { dice: '¿No basta con plantar árboles en otro lado?', va: 'compensa' }, { dice: '🔥 ¿Ustedes no sacan leña del bosque también?', va: 'lena' }, cerrar()] },
-  especies: { arg: 'd_especies', texto: 'En la quebrada de umbría hay <b>bellotos del norte</b>: es Monumento Natural, no se puede cortar. Y en el palmar, <b>palmas chilenas</b>, una especie vulnerable que tarda más de sesenta años en dar coquitos. Dicen que la quebrada queda fuera del loteo, pero las calles y las casas quedarían pegadas a ella.', opciones: [VOLVER, cerrar()] },
-  comunidad: { arg: 'd_comunidad', texto: 'Aquí aprendieron a caminar los cabros chicos, aquí hacemos la fiesta del coquito, aquí está el refugio de la brigada. El bosque es lo que tenemos en común. Un condominio cerrado lo vuelve privado: las rejas cortan los senderos y los pasos de los animales.', opciones: [VOLVER, cerrar()] },
-  compensa: { arg: 'd_compensar', texto: 'Plantar tres arbolitos por cada quillay de cien años no es lo mismo. Un bosque no es una suma de árboles: es suelo, hongos, sombra, humedad, fauna. Y con esta sequía, muchos de los que se plantan en la ladera seca se mueren el primer verano.', opciones: [VOLVER, cerrar()] },
-  lena: { contra: 'c_lena', texto: 'Sí, sacamos leña, no lo voy a negar. Pero ramas y árboles secos, con plan de manejo, menos de lo que el bosque crece. Si sacáramos más, esto se volvería espinal, y lo sabemos. La diferencia es que nosotros queremos que el bosque siga aquí en cincuenta años.', opciones: [VOLVER, cerrar()] }
-} };
+M.dialogos.aurelio = armar('Aurelio Contreras · Dirigente vecinal y brigadista',
+  saludo('Aurelio Contreras, de la junta de vecinos. Llevo treinta años subiendo este cerro con la brigada. ¿Qué lo trae por aquí?',
+    'Quiero entender por qué defienden este bosque.', 'Vengo a reunir antecedentes para el tribunal.', 'Ustedes se oponen a todo, ¿no?',
+    'Eso me gusta. Siéntese, que hay harto que contar.',
+    'Está bien. Pregunte.',
+    'Treinta años apagando incendios en este cerro y viene usted a decirme eso. Pregunte, pero sepa con quién habla.'),
+  [{ dice: '¿Qué especies están en juego?', va: 'especies' }, { dice: '¿Qué significa el bosque para ustedes?', va: 'comunidad' },
+   { dice: '¿No basta con plantar árboles en otro lado?', va: 'compensa' }, { dice: '🔥 ¿Ustedes no sacan leña del bosque también?', va: 'lena' },
+   { dice: '↔ Matías dice que hay familias en campamentos que necesitan esas casas.', va: 'rep', si: tiene('i_vivienda') },
+   { dice: '🤝 ¿Ha visto algo raro últimamente en el cerro?', va: 'secreto', si: confiaYNoSabe('aurelio', 's_aurelio') }, cerrar()],
+  {
+    especies: { arg: 'd_especies', texto: 'En la quebrada de umbría hay <b>bellotos del norte</b>: es Monumento Natural, no se puede cortar. Y en el palmar, <b>palmas chilenas</b>, una especie vulnerable que tarda más de sesenta años en dar coquitos. Dicen que la quebrada queda fuera del loteo, pero las calles y las casas quedarían pegadas a ella.', opciones: [VOLVER, cerrar()] },
+    comunidad: { arg: 'd_comunidad', texto: 'Aquí aprendieron a caminar los cabros chicos, aquí hacemos la fiesta del coquito, aquí está el refugio de la brigada. El bosque es lo que tenemos en común. Un condominio cerrado lo vuelve privado: las rejas cortan los senderos y los pasos de los animales.', opciones: [VOLVER, cerrar()] },
+    compensa: { arg: 'd_compensar', texto: 'Plantar tres arbolitos por cada quillay de cien años no es lo mismo. Un bosque no es una suma de árboles: es suelo, hongos, sombra, humedad, fauna. Y con esta sequía, muchos de los que se plantan en la ladera seca se mueren el primer verano.', opciones: [VOLVER, cerrar()] },
+    lena: { contra: 'c_lena', texto: '(Se pone serio.) Sí, sacamos leña, no lo voy a negar. Ramas y árboles secos, con plan de manejo, menos de lo que el bosque crece. Si sacáramos más, esto se volvería espinal. La diferencia es que nosotros queremos que el bosque siga aquí en cincuenta años.', opciones: [VOLVER, cerrar()] },
+    rep: { replica: 'r_aurelio', texto: 'Y en eso tiene razón, no lo niego: mi hija arrienda una pieza. Pero 420 casas en el cerro no son para los campamentos: la mayoría se vende a precio de mercado. Que hagan vivienda social abajo, donde ya hay calles, micro y agua.', opciones: [VOLVER, cerrar()] },
+    secreto: { secreto: 's_aurelio', pista: 'p_tocon', texto: '(Baja la voz.) Le voy a contar algo que no le he dicho a nadie. Hace unas noches escuché motosierras en la quebrada. Al otro día faltaba un <b>belloto</b>. No sé quién fue y no quiero acusar sin pruebas. Vaya a mirar a la <b>orilla sur de la laguna</b>.', opciones: [VOLVER, cerrar()] }
+  });
 
-M.dialogos.matias = { nombre: 'Matías Ferrer · Gerente de proyecto, Altos del Quillay', inicio: 'inicio', nodos: {
-  inicio: { texto: 'Bienvenido a la sala de ventas. Matías Ferrer, gerente del proyecto. Sé que en la comunidad hay preocupación, y por eso te agradezco que vengas a escuchar nuestra versión.',
-    opciones: [{ dice: '¿Para qué hacen este proyecto?', va: 'vivienda' }, { dice: '¿Es legal construir aquí?', va: 'legal' },
-               { dice: '¿Qué gana la comuna?', va: 'comuna' }, { dice: '🔥 ¿Por qué no construir en un terreno sin bosque?', va: 'otro' }, cerrar()] },
-  menu: { texto: 'Adelante, sin problema.',
-    opciones: [{ dice: '¿Para qué hacen este proyecto?', va: 'vivienda' }, { dice: '¿Es legal construir aquí?', va: 'legal' },
-               { dice: '¿Qué gana la comuna?', va: 'comuna' }, { dice: '🔥 ¿Por qué no construir en un terreno sin bosque?', va: 'otro' }, cerrar()] },
-  vivienda: { arg: 'i_vivienda', texto: 'La Región de Valparaíso es la que tiene más familias viviendo en campamentos en todo Chile. Este proyecto son <b>420 casas</b>, y una parte está pensada para comprarse con subsidio habitacional. Las personas también necesitan un lugar donde vivir.', opciones: [VOLVER, cerrar()] },
-  legal: { arg: 'i_legal', texto: 'El terreno es privado y lo compramos de buena fe. El plan regulador permite uso habitacional en esta zona, y la Constitución protege el derecho de propiedad. Vamos a tramitar todos los permisos: el plan de manejo forestal ante CONAF y la evaluación ambiental que corresponda.', opciones: [VOLVER, cerrar()] },
-  comuna: { arg: 'i_empleo', texto: 'La obra va a dar trabajo a unas <b>600 personas durante tres años</b>, y después llegan almacenes, transporte, servicios. Las viviendas nuevas también aumentan los ingresos de la municipalidad: más plazas, más luminarias.', opciones: [VOLVER, cerrar()] },
-  otro: { arg: 'i_suelo', contra: 'c_otro', texto: 'Buena pregunta. El suelo plano y urbanizado ya está ocupado o es carísimo: si construimos allá, cada casa cuesta tanto que una familia con subsidio no la puede pagar. Los cerros son, muchas veces, el único lugar donde la vivienda alcanza a ser accesible.', opciones: [VOLVER, cerrar()] }
-} };
+M.dialogos.matias = armar('Matías Ferrer · Gerente de proyecto, Altos del Quillay',
+  saludo('Bienvenido a la sala de ventas. Matías Ferrer, gerente del proyecto. ¿En qué te puedo ayudar?',
+    'Quiero entender su proyecto con calma.', 'Necesito datos para el tribunal.', '¿Cuánto van a ganar destruyendo el bosque?',
+    'Se agradece. Casi nadie viene a escuchar nuestra versión.',
+    'Perfecto, para eso estamos.',
+    'Con todo respeto: la empresa cumple la ley y genera empleo. Pero adelante, pregunta.'),
+  [{ dice: '¿Para qué hacen este proyecto?', va: 'vivienda' }, { dice: '¿Es legal construir aquí?', va: 'legal' },
+   { dice: '¿Qué gana la comuna?', va: 'comuna' }, { dice: '🔥 ¿Por qué no construir en un terreno sin bosque?', va: 'otro' },
+   { dice: '↔ Rosa dice que sin bosque la quebrada deja de recargar.', va: 'rep', si: tiene('d_agua') },
+   { dice: '🤝 ¿Hay algo que deba saber antes de la audiencia?', va: 'secreto', si: confiaYNoSabe('matias', 's_matias') }, cerrar()],
+  {
+    vivienda: { arg: 'i_vivienda', texto: 'La Región de Valparaíso es la que tiene más familias viviendo en campamentos en todo Chile. Este proyecto son <b>420 casas</b>, y una parte está pensada para comprarse con subsidio habitacional. Las personas también necesitan un lugar donde vivir.', opciones: [VOLVER, cerrar()] },
+    legal: { arg: 'i_legal', texto: 'El terreno es privado y lo compramos de buena fe. El plan regulador permite uso habitacional en esta zona, y la Constitución protege el derecho de propiedad. Vamos a tramitar todos los permisos: el plan de manejo forestal ante CONAF y la evaluación ambiental que corresponda.', opciones: [VOLVER, cerrar()] },
+    comuna: { arg: 'i_empleo', texto: 'La obra va a dar trabajo a unas <b>600 personas durante tres años</b>, y después llegan almacenes, transporte, servicios. Las viviendas nuevas también aumentan los ingresos de la municipalidad: más plazas, más luminarias.', opciones: [VOLVER, cerrar()] },
+    otro: { arg: 'i_suelo', contra: 'c_otro', texto: '(Sonríe, algo incómodo.) El suelo plano y urbanizado ya está ocupado o es carísimo: si construimos allá, cada casa cuesta tanto que una familia con subsidio no la puede pagar. Los cerros son, muchas veces, el único lugar donde la vivienda alcanza a ser accesible.', opciones: [VOLVER, cerrar()] },
+    rep: { replica: 'r_matias', texto: 'Es una preocupación legítima, y por eso habrá áreas verdes y pavimentos permeables en parte de las calles. Pero no somos responsables de la sequía: la quebrada viene perdiendo agua hace quince años, con o sin nosotros.', opciones: [VOLVER, cerrar()] },
+    secreto: { secreto: 's_matias', texto: '(Mira hacia la oficina y baja la voz.) Entre nos, porque me caes bien: la gerencia va a querer «apoyar a tu colegio». Yo no estoy de acuerdo con eso. Tú decide bien.', opciones: [VOLVER, cerrar()] }
+  });
 
-M.dialogos.daniela = { nombre: 'Daniela Muñoz · Ingeniera ambiental del proyecto', inicio: 'inicio', nodos: {
-  inicio: { texto: 'Hola, soy Daniela, ingeniera ambiental del proyecto. Mi trabajo es que la obra haga el menor daño posible. ¿Qué quieres saber?',
-    opciones: [{ dice: '¿Qué pasa con la quebrada y los bellotos?', va: 'mitiga' }, { dice: '¿No aumenta el riesgo de incendio?', va: 'fuego' },
-               { dice: '¿De dónde sacarán el agua?', va: 'agua' }, { dice: '🔥 ¿Plantar árboles reemplaza un bosque de cien años?', va: 'reemplaza' }, cerrar()] },
-  menu: { texto: '¿Algo más?',
-    opciones: [{ dice: '¿Qué pasa con la quebrada y los bellotos?', va: 'mitiga' }, { dice: '¿No aumenta el riesgo de incendio?', va: 'fuego' },
-               { dice: '¿De dónde sacarán el agua?', va: 'agua' }, { dice: '🔥 ¿Plantar árboles reemplaza un bosque de cien años?', va: 'reemplaza' }, cerrar()] },
-  mitiga: { arg: 'i_mitiga', texto: 'La quebrada queda fuera del loteo, con una franja de protección: no se toca ningún belloto. Un <b>30 %</b> del terreno queda como área verde, y por cada árbol nativo que se corte vamos a plantar tres, con riego los primeros años.', opciones: [VOLVER, cerrar()] },
-  fuego: { arg: 'i_fuego', texto: 'Hoy este cerro no tiene caminos, ni grifos, ni vigilancia. Nosotros vamos a construir cortafuegos, calles por donde entren los bomberos y una red de grifos. Un terreno abandonado puede arder más que uno con manejo.', opciones: [VOLVER, cerrar()] },
-  agua: { arg: 'i_agua', texto: 'El condominio se conecta a la empresa sanitaria, no al comité de agua de la comunidad: no les vamos a quitar ni una gota. Y con alcantarillado se evitan los pozos negros que contaminan las napas.', opciones: [VOLVER, cerrar()] },
-  reemplaza: { contra: 'c_reemplaza', texto: 'Te voy a ser honesta: no es lo mismo. Un árbol plantado tarda décadas en cumplir las funciones de uno adulto, y varios no sobreviven. Por eso la buena práctica es primero <b>evitar</b> cortar, después <b>reducir</b> el daño y recién al final <b>compensar</b>.', opciones: [VOLVER, cerrar()] }
-} };
+M.dialogos.daniela = armar('Daniela Muñoz · Ingeniera ambiental del proyecto',
+  saludo('Hola, soy Daniela, ingeniera ambiental del proyecto. Mi trabajo es que la obra haga el menor daño posible.',
+    'Me interesa su mirada técnica.', 'Tengo preguntas concretas.', '¿Usted firma lo que le pidan, no?',
+    'Qué bueno. Pregunta lo que quieras, sin filtro.',
+    'Dale.',
+    'Mi firma es mi responsabilidad profesional: no la presto. Pregunta lo que necesites.'),
+  [{ dice: '¿Qué pasa con la quebrada y los bellotos?', va: 'mitiga' }, { dice: '¿No aumenta el riesgo de incendio?', va: 'fuego' },
+   { dice: '¿De dónde sacarán el agua?', va: 'agua' }, { dice: '🔥 ¿Plantar árboles reemplaza un bosque de cien años?', va: 'reemplaza' },
+   { dice: '↔ Aurelio dice que las casas quedarían pegadas a los bellotos.', va: 'rep', si: tiene('d_especies') },
+   { dice: '🤝 ¿Hay algo del proyecto que le preocupe a usted?', va: 'secreto', si: confiaYNoSabe('daniela', 's_daniela') }, cerrar()],
+  {
+    mitiga: { arg: 'i_mitiga', texto: 'La quebrada queda fuera del loteo, con una franja de protección: no se toca ningún belloto. Un <b>30 %</b> del terreno queda como área verde, y por cada árbol nativo que se corte vamos a plantar tres, con riego los primeros años.', opciones: [VOLVER, cerrar()] },
+    fuego: { arg: 'i_fuego', texto: 'Hoy este cerro no tiene caminos, ni grifos, ni vigilancia. Nosotros vamos a construir cortafuegos, calles por donde entren los bomberos y una red de grifos. Un terreno abandonado puede arder más que uno con manejo.', opciones: [VOLVER, cerrar()] },
+    agua: { arg: 'i_agua', texto: 'El condominio se conecta a la empresa sanitaria, no al comité de agua de la comunidad: no les vamos a quitar ni una gota. Y con alcantarillado se evitan los pozos negros que contaminan las napas.', opciones: [VOLVER, cerrar()] },
+    reemplaza: { contra: 'c_reemplaza', texto: 'Te voy a ser honesta: no es lo mismo. Un árbol plantado tarda décadas en cumplir las funciones de uno adulto, y varios no sobreviven. Por eso la buena práctica es primero <b>evitar</b> cortar, después <b>reducir</b> el daño y recién al final <b>compensar</b>.', opciones: [VOLVER, cerrar()] },
+    rep: { replica: 'r_daniela', texto: 'La franja de protección es de 50 metros desde el cauce: pegadas no, cerca sí. Y tiene un punto: con casas cerca aumentan el tránsito, los perros y los fuegos. Eso hay que manejarlo, y hoy el proyecto no lo resuelve del todo.', opciones: [VOLVER, cerrar()] },
+    secreto: { secreto: 's_daniela', prueba: 'p_informe', pista: 'p_estacas', texto: '(Duda un momento.) Te voy a mostrar algo, porque creo que te importa hacerlo bien. En el <b>plano interno</b>, el colector de aguas lluvia baja <b>por la quebrada</b>, no por fuera. Pedí corregirlo y todavía no me responden. Las estacas ya están puestas, <b>al este de la laguna</b>.', opciones: [VOLVER, cerrar()] }
+  });
 
 M.dialogos.ministra_cerrado = { nombre: 'Ministra Carmen Valdés · Tribunal Ambiental', inicio: 'a', nodos: { a: {
   texto: 'Buenas tardes. Antes de resolver hay que escuchar a <b>las dos partes</b>. Vuelve cuando hayas conversado con los dos dirigentes y con las dos personas de la inmobiliaria (al menos tres argumentos de cada lado).',
   opciones: [{ dice: 'Ver mi expediente', accion: 'misionExpediente' }, cerrar('Voy')] } } };
 
+function presionPendiente(lado, estados) { return function () { return estados.indexOf(est.presiones[lado]) >= 0; }; }
+var OPS_MINISTRA = [
+  { dice: '¿Qué derechos están en conflicto?', va: 'derechos' }, { dice: '¿Qué leyes se aplican?', va: 'leyes' },
+  { dice: '¿Cómo se escribe una sentencia?', va: 'como' },
+  { dice: '⚠️ Acepté una donación de la inmobiliaria', va: 'conflicto', si: presionPendiente('inmo', ['acepta']) },
+  { dice: '⚠️ Le prometí a la comunidad fallar a su favor', va: 'prejuicio', si: presionPendiente('comu', ['promete']) },
+  { dice: '📣 Quiero declarar las presiones que recibí', va: 'declarar', si: function () { return est.presiones.inmo === 'rechaza' || est.presiones.comu === 'calma'; } },
+  { dice: '✍️ Redactar la sentencia', accion: 'misionSentencia' }];
 M.dialogos.ministra = { nombre: 'Ministra Carmen Valdés · Tribunal Ambiental', inicio: 'inicio', nodos: {
-  inicio: { texto: 'Soy la ministra Carmen Valdés. Escuchaste a las dos partes: ahora vas a actuar como <b>juez o jueza redactora</b> de la sentencia. ¿Repasamos antes las reglas?',
-    opciones: [{ dice: '¿Qué derechos están en conflicto?', va: 'derechos' }, { dice: '¿Qué leyes se aplican?', va: 'leyes' },
-               { dice: '¿Cómo se escribe una sentencia?', va: 'como' }, { dice: '✍️ Redactar la sentencia', accion: 'misionSentencia' }] },
-  menu: { texto: '¿Algo más antes de redactar?',
-    opciones: [{ dice: '¿Qué derechos están en conflicto?', va: 'derechos' }, { dice: '¿Qué leyes se aplican?', va: 'leyes' },
-               { dice: '¿Cómo se escribe una sentencia?', va: 'como' }, { dice: '✍️ Redactar la sentencia', accion: 'misionSentencia' }] },
+  inicio: { texto: 'Soy la ministra Carmen Valdés. Escuchaste a las dos partes: ahora vas a actuar como <b>juez o jueza redactora</b> de la sentencia. ¿Repasamos antes las reglas?', opciones: OPS_MINISTRA },
+  menu: { texto: '¿Algo más antes de redactar?', opciones: OPS_MINISTRA },
   derechos: { texto: 'La Constitución asegura el derecho a vivir en un <b>medio ambiente libre de contaminación</b> (art. 19 n.º 8) y también protege el <b>derecho de propiedad</b> (art. 19 n.º 24). Ninguno es absoluto: el tribunal debe <i>ponderarlos</i>, es decir, ver cuánto pesa cada uno en este caso concreto.', opciones: [{ dice: 'Entiendo', va: 'menu' }] },
   leyes: { texto: 'La <b>Ley 19.300</b> creó el Sistema de Evaluación de Impacto Ambiental, donde ciertos proyectos se evalúan antes de construirse, con participación ciudadana. La <b>Ley 20.283</b> exige un plan de manejo aprobado por CONAF para cortar bosque nativo. Y el belloto del norte está declarado <b>Monumento Natural</b>.', opciones: [{ dice: 'Entiendo', va: 'menu' }] },
-  como: { texto: 'Tres partes. <b>VISTOS</b>: el resumen del caso. <b>CONSIDERANDO</b>: se pesan los argumentos, cuáles se acogen, cuáles se desestiman y por qué. <b>SE RESUELVE</b>: la decisión. Un buen fallo responde a los <i>mejores</i> argumentos de quien pierde, no a los peores.', opciones: [{ dice: 'Entiendo', va: 'menu' }] },
-  final: { texto: 'Tu sentencia quedó en el expediente de la causa. Recuerda: este tribunal no premia un veredicto, premia <b>escuchar y fundamentar</b>. Gracias por tu trabajo.',
+  como: { texto: 'Tres partes. <b>VISTOS</b>: el resumen del caso. <b>CONSIDERANDO</b>: se pesan los argumentos y las <b>pruebas</b>, cuáles se acogen, cuáles se desestiman y por qué. <b>SE RESUELVE</b>: la decisión. Las partes exageran a veces: un argumento con pruebas pesa más que uno sin ellas.', opciones: [{ dice: 'Entiendo', va: 'menu' }] },
+  conflicto: { texto: 'Eso es un <b>conflicto de interés</b>: quien juzga no puede recibir beneficios de una de las partes. Tu sentencia sería impugnable. Puedes devolverla y declararlo: quedará constancia en el expediente.', opciones: [
+    { dice: 'La devuelvo y lo declaro', accion: 'misionDevolver', va: 'bien' }, { dice: 'Me la quedo', va: 'menu' }] },
+  prejuicio: { texto: 'Prometer un resultado antes de pesar las pruebas es <b>prejuzgar</b>: un juez debe ser imparcial. Puedes retractarte y declararlo.', opciones: [
+    { dice: 'Me retracto y lo declaro', accion: 'misionRetractar', va: 'bien' }, { dice: 'Mantengo mi promesa', va: 'menu' }] },
+  declarar: { texto: 'Hiciste bien. Declarar las presiones protege tu <b>independencia</b> y la confianza de todos en el tribunal. Queda constancia en el expediente.', opciones: [{ dice: 'Gracias', accion: 'misionDeclarar', va: 'menu' }] },
+  bien: { texto: 'Queda constancia. Corregir a tiempo también es parte de juzgar bien.', opciones: [{ dice: 'Volver', va: 'menu' }] },
+  final: { texto: 'Tu sentencia quedó en el expediente de la causa. Recuerda: este tribunal no premia un veredicto, premia <b>escuchar, verificar y fundamentar</b>. Gracias por tu trabajo.',
     opciones: [{ dice: 'Ver mi sentencia', accion: 'misionVerSentencia' }, cerrar('Gracias, ministra')] }
 } };
 
@@ -279,42 +451,86 @@ M.acciones.misionIrPizarron = function () { irA('pizarron'); };
 M.acciones.misionExpediente = function () { abrirExpediente(); };
 M.acciones.misionSentencia  = function () { est.tribunal = true; guardar(); actualizarHUD(); abrirSentencia(); };
 M.acciones.misionVerSentencia = function () { mostrarSentenciaFinal(); };
+M.acciones.misionDevolver   = function () { est.presiones.inmo = 'devuelta'; sumar(3, '📣 Donación devuelta y declarada'); guardar(); };
+M.acciones.misionRetractar  = function () { est.presiones.comu = 'retracta'; sumar(3, '📣 Promesa retirada y declarada'); guardar(); };
+M.acciones.misionDeclarar   = function () {
+  if (est.presiones.inmo === 'rechaza') { est.presiones.inmo = 'declara'; sumar(2, null); }
+  if (est.presiones.comu === 'calma') { est.presiones.comu = 'declara'; sumar(2, null); }
+  toast('📣 Presiones declaradas: +probidad'); guardar();
+};
 
 /* ------------------------------------------------------------ envoltorio de MUNDO.hablar */
 var hablarMotor = MUNDO.hablar;
-var cierreHasta = 0;
+var cierreHasta = 0, ultimoDialogo = null, opsActuales = [], dialogoActual = null;
 var MI_DIALOGO = { rosa: 1, aurelio: 1, matias: 1, daniela: 1, ministra: 1 };
+var ES_NPC = { rosa: 1, aurelio: 1, matias: 1, daniela: 1 };
 function dialogoVisible() { var d = document.getElementById('dialogo'); return !!(d && d.classList.contains('visible')); }
 function overlayAbierto() { return !!document.querySelector('.mbq-capa.abierta'); }
+function cambiarConf(id, d) {
+  if (!ES_NPC[id] || !d) return;
+  var antes = conf(id);
+  est.conf[id] = Math.max(0, Math.min(100, antes + d));
+  if (Math.abs(d) >= 10) toast((d > 0 ? '🤝 ' : '💢 ') + NPC[id].nombre.split(' ')[0] + ': confianza ' + (d > 0 ? 'sube' : 'baja') + ' (' + est.conf[id] + ')');
+}
+function puntosConf(id) {
+  var c = conf(id), n = Math.round(c / 20);
+  return ' · Confianza ' + '●●●●●'.slice(0, n) + '○○○○○'.slice(0, 5 - n);
+}
 
 MUNDO.hablar = function (id, nodo) {
   if (MI_DIALOGO[id] && !nodo) {
     // la mirada (cursor fuse) re-dispara el clic: no reiniciar una conversación en curso
     if (dialogoVisible() || overlayAbierto() || Date.now() < cierreHasta) return;
-    if (!est.aceptada && id !== 'ministra') { hablarMotor('aun_no'); return; }
+    if (!est.aceptada) { hablarMotor('aun_no'); return; }
     if (id === 'ministra') {
-      if (!est.aceptada) { hablarMotor('aun_no'); return; }
       if (!(grupoListo('c') && grupoListo('i'))) { hablarMotor('ministra_cerrado'); return; }
       if (est.sentencia) { hablarMotor('ministra', 'final'); return; }
     }
+    if (ES_NPC[id] && est.hablados[id] && conf(id) < CONF_MINIMA) nodo = 'molesto';
+    else if (ES_NPC[id] && est.hablados[id]) nodo = 'menu';      // ya se saludaron: directo a conversar
   }
+  var D = M.dialogos[id]; if (!D) return hablarMotor(id, nodo);
+  var n = D.nodos[nodo || D.inicio]; if (!n) return hablarMotor(id, nodo);
+  if (n.textoF) n.texto = n.textoF();
+  ultimoDialogo = id; dialogoActual = id;
   hablarMotor(id, nodo);
-  var D = M.dialogos[id]; if (!D) return;
-  var n = D.nodos[nodo || D.inicio]; if (!n) return;
-  if (MI_DIALOGO[id] && !est.hablados[id]) { est.hablados[id] = true; sumar(id === 'ministra' ? 0 : 5, null); }
-  if (n.arg && !est.args[n.arg]) { est.args[n.arg] = Date.now(); sumar(2, '📁 Nuevo argumento: «' + ARGS[n.arg].t + '»'); }
-  if (n.contra && !est.contras[n.contra]) { est.contras[n.contra] = Date.now(); sumar(3, '🔥 Pregunta incisiva: +3'); }
+  // efectos del nodo (una sola vez cada uno)
+  if (MI_DIALOGO[id] && !est.hablados[id]) { est.hablados[id] = true; sumar(ES_NPC[id] ? 3 : 0, null); }
+  if (n.arg && !est.args[n.arg]) { est.args[n.arg] = Date.now(); cambiarConf(id, 4); sumar(1, '📁 Nuevo argumento: «' + ARGS[n.arg].t + '»'); }
+  if (n.contra && !est.contras[n.contra]) { est.contras[n.contra] = Date.now(); cambiarConf(id, -10); sumar(2, '🔥 Pregunta incisiva: +2 (cuesta confianza)'); }
+  if (n.replica && !est.replicas[n.replica]) { est.replicas[n.replica] = Date.now(); sumar(2, '↔ Réplica al expediente: +2'); }
+  if (n.secreto && !est.secretos[n.secreto]) { est.secretos[n.secreto] = Date.now(); sumar(2, '🤝 Te contó algo en confianza: +2'); }
+  if (n.prueba) ganarPrueba(n.prueba, true);
+  if (n.pista && !est.pistas[n.pista]) { est.pistas[n.pista] = Date.now(); toast('🔎 Nueva pista: ' + PRUEBAS[n.pista].donde); }
   guardar(); actualizarHUD(); refrescarMarcas();
-  // marca ✓ en las preguntas ya hechas
+  // nombre con confianza, opciones condicionales y ✓ en lo ya preguntado
+  var quien = document.querySelector('#dialogo .quien');
+  if (quien && ES_NPC[id]) quien.textContent = D.nombre.split(' · ')[0] + puntosConf(id);
   var bots = document.querySelectorAll('#dialogo .ops button');
-  (n.opciones || []).forEach(function (op, i) {
+  opsActuales = n.opciones || [];
+  opsActuales.forEach(function (op, i) {
+    if (!bots[i]) return;
+    if (op.si && !op.si()) { bots[i].style.display = 'none'; return; }
     var dest = op.va && D.nodos[op.va];
-    if (dest && bots[i] && ((dest.arg && est.args[dest.arg]) || (dest.contra && est.contras[dest.contra])))
-      bots[i].textContent = '✓ ' + op.dice.replace(/^🔥 /, '');
+    var hecho = dest && ((dest.arg && est.args[dest.arg]) || (dest.contra && est.contras[dest.contra]) || (dest.replica && est.replicas[dest.replica]));
+    if (hecho) bots[i].textContent = '✓ ' + op.dice.replace(/^(🔥|↔|🤝) /, '');
   });
 };
+// efectos de las opciones (tono → confianza): se aplican ANTES de que el motor navegue
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('#dialogo .ops button');
+  if (!b) return;
+  var i = Array.prototype.indexOf.call(b.parentNode.children, b), op = opsActuales[i];
+  if (!op) return;
+  if (op.conf) cambiarConf(dialogoActual, op.conf);
+  if (op.hacer) op.hacer();
+}, true);
 var callarMotor = MUNDO.callar;
-MUNDO.callar = function () { cierreHasta = Date.now() + 1800; callarMotor(); };
+MUNDO.callar = function () {
+  var estaba = dialogoVisible(), quien = ultimoDialogo;
+  cierreHasta = Date.now() + 1800; callarMotor();
+  if (estaba && quien) revisarPresiones(quien);
+};
 
 function sumar(p, aviso) {
   est.puntos = (est.puntos || 0) + p;
@@ -358,6 +574,7 @@ css.textContent = [
 '#mbq-toast{position:fixed;z-index:60;left:50%;top:calc(64px + env(safe-area-inset-top,0));transform:translate(-50%,-20px);opacity:0;pointer-events:none;',
 ' background:#12211f;color:#f2ece0;border:1px solid #e6b455;border-radius:12px;padding:9px 16px;font:600 13.5px system-ui,sans-serif;transition:.3s;max-width:90vw;text-align:center}',
 '#mbq-toast.ver{opacity:1;transform:translate(-50%,0)}',
+'@media (pointer:coarse),(max-width:600px){#mbq-toast{top:calc(122px + env(safe-area-inset-top,0));font-size:13px}}',
 '.mbq-capa{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(6,10,10,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}',
 '.mbq-capa.abierta{display:flex}',
 '.mbq-hoja{position:relative;width:min(760px,100%);max-height:calc(100vh - 28px);overflow:auto;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);font:15px/1.55 "Avenir Next","Segoe UI",system-ui,sans-serif}',
@@ -404,6 +621,17 @@ css.textContent = [
 '.mbq-medalla{display:flex;gap:14px;align-items:center;background:#12211f;color:#f2ece0;border-radius:12px;padding:14px 16px;margin:14px 0}',
 '.mbq-medalla .m{font-size:40px}.mbq-medalla b{display:block;font-size:17px;color:#e6b455}',
 '.mbq-fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}',
+'.mbq-duda{margin:6px 0 0;font-size:13px;color:#8a3a2a;font-weight:600}',
+'.mbq-confs{display:grid;gap:7px}.mbq-confs div{display:grid;grid-template-columns:150px 1fr 30px;gap:8px;align-items:center;font-size:13.5px}',
+'.mbq-confs i{height:9px;border-radius:9px;background:#e7e0cf;overflow:hidden}.mbq-confs b{display:block;height:100%}',
+'.mbq-confs em{font-style:normal;font-weight:700;font-size:12px;text-align:right}',
+'.mbq-msj h2{font-family:system-ui,sans-serif;font-size:19px}',
+'.mbq-burbuja{margin-top:12px;background:#fff;border:1px solid #e2d8c2;border-radius:4px 16px 16px 16px;padding:14px 16px;font-size:15.5px;line-height:1.55;box-shadow:0 2px 8px rgba(0,0,0,.08)}',
+'.mbq-aviso{margin:8px 0 0;font-size:13px;color:#2f6b45;font-weight:600}',
+'.mbq-op{text-align:left;border:1px solid #d9cfb8;background:#fff;border-radius:10px;padding:12px 14px;font-weight:700;font-size:15px;cursor:pointer}',
+'.mbq-op:hover{border-color:#2f6b45;background:#eef6ec}',
+'.mbq-check{display:flex;gap:9px;align-items:flex-start;border:1px solid #d9cfb8;border-radius:10px;padding:10px 12px;margin-bottom:7px;background:#fff;cursor:pointer;font-size:14px}',
+'.mbq-check.on{border-color:#2f6b45;background:#eef6ec}',
 '.mbq-envio{margin-top:16px;padding:12px;border-radius:10px;background:#eef6ec;border:1px solid #b9d6b2;display:grid;gap:6px}',
 '.mbq-envio button{background:#2f6b45;color:#fff;border:0;border-radius:9px;padding:11px;font-weight:800;font-size:15px}',
 '.mbq-envio span{font-size:13px;color:#2f4a3c}',
@@ -445,7 +673,8 @@ var NOTICIAS = [
   { sec: 'Agua', pin: '#2f89a8', r: '1.2deg', t: 'Tercer verano con agua por turnos', p: 'El APR Quebrada Alta reduce el horario de distribución: la vertiente bajó su caudal otra vez.' },
   { sec: 'Brigada', pin: '#e6b455', r: '-1.4deg', t: 'Se buscan voluntarios contra incendios', p: 'La brigada comunitaria entrena los sábados en el refugio. Vigilancia desde el mirador de diciembre a marzo.' },
   { sec: 'Fauna', pin: '#4a7c53', r: '.8deg', t: 'Zorro chilla visto cerca del fogón', p: 'Vecinos piden no dejarle comida: los zorros que se acostumbran a las personas terminan atropellados.' },
-  { sec: 'Cultura', pin: '#8a5ab0', r: '-.6deg', t: 'Fiesta del coquito en el palmar', p: 'Música, juegos y charla sobre la palma chilena, la palmera que crece más al sur del mundo.' }
+  { sec: 'Cultura', pin: '#8a5ab0', r: '-.6deg', t: 'Fiesta del coquito en el palmar', p: 'Música, juegos y charla sobre la palma chilena, la palmera que crece más al sur del mundo.' },
+  { sec: 'Vecinos', pin: '#c0392b', r: '1deg', t: 'Estacas raras cerca de la laguna', p: 'Paseantes vieron estacas con cinta naranja al este de la laguna. Nadie sabe quién las puso. 🔎' }
 ];
 function abrirPizarron() {
   var c = capa('mbq-pizarron', 'mbq-piz');
@@ -459,7 +688,7 @@ function abrirPizarron() {
   c.querySelector('.mbq-in').innerHTML = h;
   var b = c.querySelector('#mbq-tomar');
   if (b && !est.aceptada) b.onclick = function () {
-    est.aceptada = true; est.inicio = Date.now(); sumar(5, '⚖️ Caso ' + ROL + ' aceptado. Ve a la junta de vecinos.');
+    est.aceptada = true; est.inicio = Date.now(); sumar(2, '⚖️ Caso ' + ROL + ' aceptado. Ve a la junta de vecinos.');
     guardar(); actualizarHUD(); refrescarMarcas();
     b.disabled = true; b.textContent = '✓ Caso tomado: ' + ROL;
     setTimeout(function () { cerrarCapa(c); }, 900);
@@ -473,6 +702,8 @@ function tarjetaArg(k, conPond) {
   var col = a.lado === 'c' ? '#4a7c53' : '#1c5f78';
   if (!tiene) return '<div class="mbq-arg falta" style="--c:' + col + '"><small>' + esc(a.quien) + '</small><b>¿? Argumento sin descubrir</b></div>';
   var h = '<div class="mbq-arg" style="--c:' + col + '"><small>' + esc(a.quien) + '</small><b>' + esc(a.t) + '</b><p>' + esc(a.x) + '</p>';
+  var duda = pruebasContra(k);
+  if (duda.length) h += '<p class="mbq-duda">⚠️ Puesto en duda por: ' + duda.map(function (p) { return '«' + esc(PRUEBAS[p].t) + '»'; }).join(', ') + '</p>';
   if (conPond) {
     var v = (est.borrador && est.borrador.pond && est.borrador.pond[k]) || '';
     h += '<div class="mbq-pond" data-k="' + k + '">' +
@@ -496,7 +727,28 @@ function abrirExpediente() {
   Object.keys(CONTRAS).forEach(function (k) {
     h += '<li style="opacity:' + (est.contras[k] ? 1 : .45) + '">' + (est.contras[k] ? '✓ ' + esc(CONTRAS[k].t) : '¿? (a ' + esc(CONTRAS[k].quien) + ')') + '</li>';
   });
-  h += '</ul><div class="mbq-fila">' +
+  h += '</ul>';
+  h += '<h3>🤝 Confianza</h3><p style="font-size:13.5px;margin:0 0 8px;color:#6b6352">Escucharles la sube; las preguntas 🔥 y el tono desafiante la bajan. Con ' + CONF_SECRETO + ' o más te cuentan algo en confianza.</p><div class="mbq-confs">';
+  Object.keys(ES_NPC).forEach(function (id) {
+    var c2 = conf(id);
+    h += '<div><span>' + esc(NPC[id].nombre) + (est.secretos['s_' + id] ? ' 🤝' : '') + '</span><i><b style="width:' + c2 + '%;background:' + (c2 >= CONF_SECRETO ? '#2f6b45' : c2 < CONF_MINIMA ? '#a23b2a' : '#c9a24a') + '"></b></i><em>' + c2 + '</em></div>';
+  });
+  h += '</div><h3>↔ Réplicas</h3><p style="font-size:13.5px;margin:0 0 6px;color:#6b6352">Lo que respondió cada parte cuando le llevaste el argumento de la otra.</p><ul style="margin:0;padding-left:20px;font-size:14px">';
+  [['r_rosa', 'Rosa responde a Daniela (el agua de la sanitaria)'], ['r_aurelio', 'Aurelio responde a Matías (las familias en campamentos)'],
+   ['r_matias', 'Matías responde a Rosa (la recarga de la quebrada)'], ['r_daniela', 'Daniela responde a Aurelio (los bellotos)']].forEach(function (r) {
+    h += '<li style="opacity:' + (est.replicas[r[0]] ? 1 : .45) + '">' + (est.replicas[r[0]] ? '✓ ' : '¿? ') + esc(r[1]) + '</li>';
+  });
+  h += '</ul><h3>🔎 Pruebas (' + Object.keys(est.pruebas).length + '/' + N_PRUEBAS + ')</h3>';
+  Object.keys(PRUEBAS).forEach(function (k) {
+    var P = PRUEBAS[k], col = P.lado === 'c' ? '#4a7c53' : P.lado === 'i' ? '#1c5f78' : '#8a6a2c';
+    h += est.pruebas[k]
+      ? '<div class="mbq-arg" style="--c:' + col + '"><small>Prueba · ' + esc(P.donde) + '</small><b>' + esc(P.t) + '</b><p>' + esc(P.x) + '</p></div>'
+      : '<div class="mbq-arg falta" style="--c:' + col + '"><small>' + (est.pistas[k] ? '🔎 Pista: ' + esc(P.donde) : 'Prueba sin descubrir') + '</small><b>¿?</b></div>';
+  });
+  h += '<h3>⚖️ Presiones y probidad</h3><ul style="margin:0;padding-left:20px;font-size:14px">' +
+    '<li>Inmobiliaria: ' + esc(textoPresion('inmo')) + '</li><li>Comunidad: ' + esc(textoPresion('comu')) + '</li></ul>' +
+    (impugnable() ? '<p class="mbq-duda">⚠️ Tal como está, tu sentencia sería impugnable. Habla con la ministra antes de redactarla.</p>' : '');
+  h += '<div class="mbq-fila">' +
     (est.sentencia ? '<button id="mbq-ver-s">📜 Ver mi sentencia</button>' : '') +
     '<button id="mbq-reini" style="color:#a23b2a">↺ Reiniciar misión</button></div>';
   c.querySelector('.mbq-in').innerHTML = h;
@@ -547,6 +799,14 @@ function abrirSentencia() {
   Object.keys(ARGS).forEach(function (k) { if (ARGS[k].lado === 'i' && est.args[k]) h += tarjetaArg(k, true); });
   h += '<h3>Fundamentos</h3><p style="font-size:13.5px;margin:0 0 6px;color:#6b6352">Explica <b>por qué</b> pesan más unos argumentos que otros. Responde al mejor argumento de la parte que pierde.</p>' +
     '<textarea id="mbq-fund" placeholder="Que, considerando que…">' + esc(b.fundamentos) + '</textarea><div class="mbq-cont" id="mbq-fund-n"></div>' +
+    '<h3>Pruebas</h3>' + (Object.keys(est.pruebas).length
+      ? '<p style="font-size:13.5px;margin:0 0 6px;color:#6b6352">Marca las pruebas que consideras en tu fallo. Un argumento con pruebas pesa más que uno sin ellas.</p>' +
+        Object.keys(PRUEBAS).filter(function (k) { return est.pruebas[k]; }).map(function (k) {
+          var on = b.pruebas && b.pruebas[k];
+          return '<label class="mbq-check' + (on ? ' on' : '') + '"><input type="checkbox" data-prueba="' + k + '"' + (on ? ' checked' : '') + '><span><b>' + esc(PRUEBAS[k].t) + '</b><br><small>' + esc(PRUEBAS[k].x) + '</small></span></label>';
+        }).join('')
+      : '<p style="font-size:13.5px;margin:0;color:#8a3a2a">No encontraste pruebas. Puedes dictar igual, pero tu fallo se apoya solo en lo que dijeron las partes. 🔎 Hay cinco en el mapa o en confianza.</p>') +
+    (impugnable() ? '<p class="mbq-duda" style="margin-top:12px">⚠️ Aceptaste una presión: esta sentencia quedará marcada como impugnable. Puedes corregirlo hablando con la ministra.</p>' : '') +
     '<h3>Se resuelve</h3><div class="mbq-res">';
   Object.keys(RESOL).forEach(function (k) {
     h += '<label class="' + (b.resol === k ? 'on' : '') + '"><input type="radio" name="mbq-res" value="' + k + '"' + (b.resol === k ? ' checked' : '') + '><span><b>' + RESOL[k].t + '</b><br><small>' + RESOL[k].d + '</small></span></label>';
@@ -577,6 +837,12 @@ function abrirSentencia() {
     });
   });
   q('#mbq-fund').addEventListener('input', function (e) { b.fundamentos = e.target.value; refrescar(); });
+  c.querySelectorAll('input[data-prueba]').forEach(function (x) {
+    x.addEventListener('change', function () {
+      b.pruebas = b.pruebas || {}; b.pruebas[x.dataset.prueba] = x.checked;
+      x.closest('label').classList.toggle('on', x.checked); refrescar();
+    });
+  });
   q('#mbq-refl').addEventListener('input', function (e) { b.reflexion = e.target.value; refrescar(); });
   q('#mbq-cond').addEventListener('input', function (e) { b.condiciones = e.target.value; refrescar(); });
   c.querySelectorAll('input[name="mbq-res"]').forEach(function (r) {
@@ -608,10 +874,16 @@ function textoSentencia(s) {
              ' («' + ARGS[k].t + '», ' + ARGS[k].quien + ').');
     });
   });
+  Object.keys(s.pruebas || {}).forEach(function (k) {
+    if (s.pruebas[k] && PRUEBAS[k]) L.push(n++ + '. Que se tiene a la vista la prueba «' + PRUEBAS[k].t + '»: ' + PRUEBAS[k].x);
+  });
   L.push(n + '. Fundamentos: ' + s.fundamentos.trim());
   L.push('');
   L.push('SE RESUELVE: ' + RESOL[s.resol].t + '.');
   if (s.resol === 'condiciones') L.push('Condiciones: ' + s.condiciones.trim());
+  L.push('');
+  L.push('DECLARACIÓN DE PROBIDAD: frente a la inmobiliaria, quien redacta ' + textoPresion('inmo') + '; frente a la comunidad, ' + textoPresion('comu') + '.');
+  if (impugnable()) L.push('⚠️ SENTENCIA IMPUGNABLE: quien la redactó aceptó una presión de una de las partes.');
   L.push('');
   L.push('REFLEXIÓN PERSONAL: ' + s.reflexion.trim());
   return L.join('\n');
@@ -619,13 +891,15 @@ function textoSentencia(s) {
 function puntajeSentencia(s) {
   var ev = evaluar(s);
   var p = 0;
-  p += Math.min(ev.pc, 4) * 2 + Math.min(ev.pi, 4) * 2;        // hasta 16: ponderar ambas partes
-  p += Math.min(10, Math.round(palabras(s.fundamentos) / 12)); // hasta 10: fundamentos
-  p += Math.min(8, Math.round(palabras(s.reflexion) / 8));     // hasta 8: reflexión
-  p += s.resol ? 4 : 0;
+  p += Math.min(ev.pc, 3) + Math.min(ev.pi, 3);               // hasta 6: ponderar ambas partes
+  p += Math.min(8, Math.round(palabras(s.fundamentos) / 10));  // hasta 8: fundamentos
+  p += Math.min(6, Math.round(palabras(s.reflexion) / 8));     // hasta 6: reflexión
+  p += s.resol ? 2 : 0;
+  p += Object.keys(s.pruebas || {}).filter(function (k) { return s.pruebas[k]; }).length;   // hasta 5: pruebas usadas
   return p;
 }
 function rango(p) {
+  if (impugnable()) return { m: '⚠️', t: 'Sentencia impugnable', d: 'Aceptaste una presión de una de las partes: tu fallo puede ser anulado. La próxima vez, recházala o corrígelo con la ministra antes de redactar.' };
   if (p >= 85) return { m: '🏛️', t: 'Juez/a ambiental', d: 'Escuchaste a todas las partes, hiciste las preguntas difíciles y fundamentaste tu fallo.' };
   if (p >= 60) return { m: '⚖️', t: 'Relator/a del tribunal', d: 'Buen trabajo: te faltó poco para escuchar todo el caso.' };
   return { m: '📜', t: 'Aprendiz de relator/a', d: 'Dictaste sentencia. Si reinicias, busca los argumentos y preguntas que te faltaron.' };
@@ -662,7 +936,7 @@ function mostrarSentenciaFinal() {
     '<div class="kick">Sentencia dictada</div><h2>' + esc(RESOL[s.resol].t) + '</h2>' +
     '<div class="mbq-medalla"><span class="m">' + r.m + '</span><span><b>' + r.t + ' · ' + total + ' / 100 puntos de juicio</b>' + r.d + '</span></div>' +
     '<p style="font-size:13px;color:#6b6352;margin:0 0 10px">' + (s.enviada ? '✓ Enviada al profe (queda en tu cuenta o en la planilla del curso).' : '⚠️ No se pudo enviar ahora: copia el texto y entrégalo al profe.') +
-    ' El puntaje premia escuchar y fundamentar, no el veredicto.</p>' +
+    ' El puntaje premia escuchar, verificar y fundamentar, no el veredicto.</p>' +
     (usuarioSitio() ? '<p style="font-size:13px;color:#2f4a3c;margin:-4px 0 10px" id="mbq-nube">' + esc(textoNube()) + '</p>'
       : '<p style="font-size:13px;color:#6b6352;margin:-4px 0 10px">Si entras con tu cuenta y abres el Expediente, también le llega al profe tu expediente completo (sección Trabajos).</p>') +
     '<div class="mbq-doc">' + esc(s.texto) + '</div>' +
@@ -694,7 +968,7 @@ try {
 function crearHUD() {
   hud = el('div'); hud.id = 'mbq-hud'; if (minimizado) hud.classList.add('min');
   hud.innerHTML = '<div class="cab"><span>📜</span><b>El caso del bosque</b><span class="pts" id="mbq-pts">0</span><span class="fl" id="mbq-fl">▾</span></div><div class="obj" id="mbq-obj"></div>' +
-    '<div class="cuerpo"><div class="barra"><div id="mbq-barra"></div></div><ol id="mbq-pasos"></ol><div class="dist" id="mbq-dist"></div>' +
+    '<div class="cuerpo"><div class="barra"><div id="mbq-barra"></div></div><ol id="mbq-pasos"></ol><div class="dist" id="mbq-extra"></div><div class="dist" id="mbq-dist"></div>' +
     '<div class="bots" style="margin-top:8px"><button class="prim" id="mbq-ir">📍 Llévame</button><button id="mbq-exp">📁 Expediente</button></div></div>';
   document.body.appendChild(hud);
   hud.querySelector('.cab').onclick = function () {
@@ -730,6 +1004,8 @@ function actualizarHUD() {
   var actual = p === 'fin' ? { ic: '🏛️', t: 'Sentencia dictada' } : PASOS[idx];
   hud.querySelector('#mbq-obj').textContent = actual.ic + ' ' + actual.t + (actual.lado ? ' (' + cuenta(actual.lado) + '/3+)' : '');
   var vv = hud.querySelector('#mbq-ver'); if (vv) vv.onclick = function (e) { e.preventDefault(); mostrarSentenciaFinal(); };
+  hud.querySelector('#mbq-extra').textContent = '🔎 Pruebas ' + Object.keys(est.pruebas).length + '/' + N_PRUEBAS +
+    ' · 🤝 Confidencias ' + Object.keys(est.secretos).length + '/4 · ↔ Réplicas ' + Object.keys(est.replicas).length + '/4';
   var total = Object.keys(ARGS).length + 4 + 3;
   var hecho = Object.keys(est.args).length + Object.keys(est.contras).length + (est.aceptada ? 1 : 0) + (est.tribunal ? 1 : 0) + (est.sentencia ? 1 : 0);
   hud.querySelector('#mbq-barra').style.width = Math.round(100 * hecho / total) + '%';
@@ -880,6 +1156,7 @@ function construir() {
     construirInmobiliaria();
     construirTribunal();
     Object.keys(NPC).forEach(construirNpc);
+    construirPruebas();
     refrescarMarcas();
   });
 }
@@ -1042,6 +1319,91 @@ function construirNpc(id) {
   marcas[id] = { pos: new THREE.Vector3(p.x, y + (id === 'ministra' ? 4.6 : 2.95), p.z) };
 }
 
+/* ---- pruebas en el mapa: libro del APR, leña verde, estacas del colector, tocón de belloto */
+var PRUEBA_POS = {
+  p_padron:  null,                          // sobre la mesa de la junta (se calcula)
+  p_lena:    { x: -57, z: -79 },
+  p_estacas: { x: -11, z: 26 },
+  p_tocon:   { x: -34, z: 7.5 }
+};
+M.claros = (M.claros || []).concat([{ x: -11, z: 26, r: 5 }, { x: -57, z: -79, r: 4 }]);
+var pruebaEl = {}, pruebaMarca = {};
+function posPrueba(id) {
+  if (id === 'p_padron') {
+    var L = LUG.comunidad, g = L.giro * Math.PI / 180, dx = -0.3, dz = 0.1;
+    return { x: L.x + dx * Math.cos(g) + dz * Math.sin(g), z: L.z - dx * Math.sin(g) + dz * Math.cos(g), alto: 0.9, giro: L.giro };
+  }
+  var p = PRUEBA_POS[id]; return { x: p.x, z: p.z, alto: 0, giro: 0 };
+}
+function construirPruebas() {
+  Object.keys(PRUEBA_POS).forEach(function (id) {
+    var p = posPrueba(id), y = y0(p.x, p.z);
+    var g = new THREE.Group(); g.position.set(p.x, y + p.alto, p.z); g.rotation.y = p.giro * Math.PI / 180;
+    var hit = [1, 1, 1];
+    if (id === 'p_padron') {                       // libro de socios del APR
+      g.add(malla(new THREE.BoxGeometry(0.3, 0.06, 0.22), '#7a2a22', 0, 0.03, 0));
+      g.add(malla(new THREE.BoxGeometry(0.28, 0.05, 0.2), '#f2ece0', 0.005, 0.035, 0));
+      g.add(malla(new THREE.BoxGeometry(0.12, 0.005, 0.06), '#e6b455', 0, 0.064, 0));
+      hit = [0.6, 0.4, 0.5];
+    }
+    if (id === 'p_lena') {                         // leña verde, recién cortada
+      for (var i = 0; i < 9; i++) {
+        var t = malla(new THREE.CylinderGeometry(0.11, 0.12, 1.1, 7), i % 3 ? '#7a5a3a' : '#8a6a44', -0.5 + (i % 4) * 0.26, 0.12 + Math.floor(i / 4) * 0.22, (i % 2) * 0.1);
+        t.rotation.x = Math.PI / 2; g.add(t);
+        g.add(malla(new THREE.CylinderGeometry(0.1, 0.1, 0.01, 7), '#e4cf9c', -0.5 + (i % 4) * 0.26, 0.12 + Math.floor(i / 4) * 0.22, 0.56 + (i % 2) * 0.1));
+      }
+      [[-0.6, 0.5, -0.3], [0.4, 0.6, 0.2], [0, 0.75, -0.1]].forEach(function (h) { g.add(malla(new THREE.SphereGeometry(0.22, 6, 5), '#4f7a3c', h[0], h[1], h[2])); });
+      g.add(malla(new THREE.CylinderGeometry(0.28, 0.3, 0.5, 8), '#6f5a3c', 1.1, 0.25, 0.3));     // picadero
+      hit = [2.4, 1.4, 1.6];
+      MUNDO.chocaCaja(p.x, p.z, 1.6, 1.2, y, y + 1);
+    }
+    if (id === 'p_estacas') {                      // estacas del colector que bajan a la quebrada
+      for (var k = 0; k < 7; k++) {
+        g.add(malla(new THREE.BoxGeometry(0.06, 1, 0.06), '#d9c49a', -k * 1.6, 0.5, k * 0.9));
+        g.add(malla(new THREE.BoxGeometry(0.24, 0.07, 0.03), '#ff6a1a', -k * 1.6, 0.9, k * 0.9));
+      }
+      g.add(malla(new THREE.BoxGeometry(0.08, 1.5, 0.08), '#5a4632', 1.2, 0.75, -0.6));
+      var cartel = plano(texCanvas(function (c, W, H) {
+        c.fillStyle = '#f4efe2'; c.fillRect(0, 0, W, H); c.fillStyle = '#ff6a1a'; c.fillRect(0, 0, W, 26);
+        c.fillStyle = '#1b1b1b'; c.textAlign = 'center'; c.font = '900 50px system-ui'; c.fillText('COLECTOR A. LL.', W / 2, 98);
+        c.font = '700 34px system-ui'; c.fillText('Altos del Quillay S.A.', W / 2, 150); c.font = '500 26px system-ui'; c.fillText('Tramo quebrada · km 0+120', W / 2, 196);
+      }, 512, 230), 1.1, 0.5);
+      cartel.position.set(1.2, 1.3, -0.55); g.add(cartel);
+      hit = [12, 1.6, 7];
+    }
+    if (id === 'p_tocon') {                        // tocón de belloto recién cortado
+      g.add(malla(new THREE.CylinderGeometry(0.42, 0.5, 0.55, 9), '#5e4a32', 0, 0.27, 0));
+      g.add(malla(new THREE.CylinderGeometry(0.4, 0.4, 0.02, 9), '#e8d3a0', 0, 0.56, 0));
+      g.add(malla(new THREE.CylinderGeometry(0.9, 0.9, 0.03, 10), '#d8bf8a', 0, 0.01, 0));      // aserrín
+      var tr = malla(new THREE.CylinderGeometry(0.36, 0.4, 3.6, 8), '#5e4a32', 1.9, 0.4, 0.6); tr.rotation.z = Math.PI / 2; tr.rotation.y = 0.4; g.add(tr);
+      [[3.4, 0.7, 1.2], [3.1, 0.9, 0.2], [3.8, 0.6, 0.6]].forEach(function (h) { g.add(malla(new THREE.SphereGeometry(0.45, 6, 5), '#3f6a3a', h[0], h[1], h[2])); });
+      hit = [5, 1.6, 3];
+      MUNDO.chocaCilindro(p.x, p.z, 0.5, y, y + 0.6);
+    }
+    fundirGrupo(g);
+    raiz.object3D.add(g);
+    var e = entidad('punto', { mision: 'prueba', prueba: id });
+    conObj(e, function () {
+      var caja = new THREE.Mesh(new THREE.BoxGeometry(hit[0], hit[1], hit[2]), new THREE.MeshBasicMaterial({ visible: false }));
+      var cont = new THREE.Group(); cont.position.copy(g.position); cont.rotation.copy(g.rotation);
+      caja.position.set(id === 'p_estacas' ? -4.8 : id === 'p_tocon' ? 1.5 : id === 'p_lena' ? 0.3 : 0, hit[1] / 2, id === 'p_estacas' ? 2.7 : 0.2);
+      cont.add(caja); e.setObject3D('mesh', cont);
+    });
+    pruebaEl[id] = e;
+    var m = marcaSprite('🔎'); m.position.set(p.x, y + p.alto + 2.2, p.z); m.visible = false; m.userData.base = m.position.y;
+    raiz.object3D.add(m); pruebaMarca[id] = m;
+  });
+}
+// la lupa aparece de cerca (18 m) o si alguien te dio la pista; se va al guardar la prueba
+function vigilarPruebas(pos, t) {
+  Object.keys(pruebaMarca).forEach(function (id) {
+    var m = pruebaMarca[id], p = posPrueba(id);
+    var d = Math.hypot(pos.x - p.x, pos.z - p.z);
+    m.visible = est.aceptada && !est.pruebas[id] && (d < 18 || !!est.pistas[id]);
+    if (m.visible) m.position.y = m.userData.base + Math.sin(t * 2.4 + id.length) * 0.1;
+  });
+}
+
 // Marcas sobre los objetivos («!» pendiente, ✓ listo, 🔒 cerrado) y faro dorado en el objetivo actual
 var marcaObjs = {}, faro = null;
 function refrescarMarcas() {
@@ -1096,6 +1458,13 @@ function vigilar() {
   var pos = j.object3D.position, mejor = null, dmin = RADIO_HABLAR;
   var cands = [{ id: 'pizarron', x: LUG.pizarron.x, z: LUG.pizarron.z, txt: '📰 Leer el pizarrón' }];
   Object.keys(NPC).forEach(function (id) { var p = posNpc(id); cands.push({ id: id, x: p.x, z: p.z, txt: '💬 Hablar con ' + NPC[id].nombre.split(' ').slice(id === 'ministra' ? 1 : 0, id === 'ministra' ? 3 : 1).join(' ') }); });
+  // pruebas aún no guardadas: compiten por cercanía con las personas (gana la más cercana)
+  Object.keys(PRUEBA_POS).forEach(function (id) {
+    if (!est.aceptada || est.pruebas[id]) return;
+    var p = posPrueba(id);
+    if (id === 'p_estacas') { p = { x: p.x - 4.8, z: p.z + 2.7 }; }   // centro de la línea de estacas
+    cands.push({ id: id, x: p.x, z: p.z, txt: '🔎 Examinar' });
+  });
   cands.forEach(function (c) {
     // a la ministra se le habla desde el público (está detrás de la mesa)
     var d = Math.hypot(pos.x - c.x, pos.z - c.z) - (c.id === 'ministra' ? 4 : 0);
@@ -1105,7 +1474,7 @@ function vigilar() {
   if (b) {
     var ver = mejor && !overlayAbierto() && !dialogoVisible();
     b.style.display = ver ? 'block' : 'none';
-    if (ver && cercano !== mejor.id) { b.textContent = mejor.txt; }
+    if (ver && b.textContent !== mejor.txt) b.textContent = mejor.txt;   // siempre el nombre de quien está más cerca
     cercano = mejor ? mejor.id : null;
   }
   // distancia al objetivo
@@ -1119,6 +1488,7 @@ function vigilar() {
   }
   // el rótulo grande del lugar sirve de lejos; de cerca tapa los nombres de las personas
   rotulosLugar.forEach(function (o) { var L = LUG[o.lug]; o.s.visible = Math.hypot(pos.x - L.x, pos.z - L.z) > 11; });
+  vigilarPruebas(pos, performance.now() / 1000);
   // marcas que flotan
   var t = performance.now() / 1000;
   Object.keys(marcaObjs).forEach(function (k) { var s = marcaObjs[k]; if (s) s.position.y = s.userData.base + Math.sin(t * 2 + k.length) * 0.08; });
@@ -1126,12 +1496,14 @@ function vigilar() {
 function accionCercana() {
   if (!cercano) return;
   if (cercano === 'pizarron') abrirPizarron();
+  else if (PRUEBAS[cercano]) abrirPrueba(cercano);
   else { cierreHasta = 0; MUNDO.hablar(cercano); }
 }
 
 /* ------------------------------------------------------------ arranque */
 function clicEscena(ev) {
   var e = ev.detail && ev.detail.intersectedEl;
+  if (e && e.dataset && e.dataset.mision === 'prueba' && !overlayAbierto() && Date.now() >= cierreHasta && est.aceptada) { abrirPrueba(e.dataset.prueba); return; }
   if (e && e.dataset && e.dataset.mision === 'pizarron' && !overlayAbierto()) {
     if (Date.now() < cierreHasta) return;
     abrirPizarron();
@@ -1176,5 +1548,5 @@ function cuandoListo() {
 cuandoListo();
 
 // para depurar desde la consola
-MUNDO.mision = { estado: function () { return est; }, ir: irA, DIST_LLEGADA: DIST_LLEGADA, RADIO_HABLAR: RADIO_HABLAR, posNpc: posNpc, pizarron: abrirPizarron, expediente: abrirExpediente, sentencia: abrirSentencia };
+MUNDO.mision = { estado: function () { return est; }, ir: irA, prueba: abrirPrueba, presion: mostrarPresion, posPrueba: posPrueba, DIST_LLEGADA: DIST_LLEGADA, RADIO_HABLAR: RADIO_HABLAR, posNpc: posNpc, pizarron: abrirPizarron, expediente: abrirExpediente, sentencia: abrirSentencia };
 })();
