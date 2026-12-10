@@ -238,6 +238,12 @@ dialog.ancho{max-width:min(860px,calc(100vw - 32px))}
             <div class="lista-movs" id="listaPend"><div class="muted">—</div></div>
           </div>
           <div class="card porcanjear" style="margin-top:16px">
+            <h3 style="margin:0 0 4px">📝 Décimas y puntos por estudiante <span class="pill" id="nDec">0</span></h3>
+            <p class="muted" style="margin:0 0 8px;font-size:13px">Suma de lo que cada estudiante tiene «por usar» (compras, ruleta, cofres, regalos y poderes de los gatitos). Con <b>Usar…</b> descuentas solo las que aplicaste: si usa 2 de 5, quedan 3 pendientes. Las que son de otra asignatura (Miauricio, Gruñona, Ava, Calha) se muestran aparte.</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><input id="decBuscar" placeholder="Buscar por nombre…" style="flex:1;min-width:150px"><select id="decCurso"><option value="">Todos los cursos</option></select><button class="btn sm" id="decCopiar">📋 Copiar resumen</button></div>
+            <div class="tabla-wrap" style="max-height:480px"><table><thead><tr><th>Estudiante</th><th>Curso</th><th class="num" title="Décimas formativas">Form.</th><th class="num" title="Décimas sumativas">Sum.</th><th class="num" title="Puntos formativos">Ptos.</th><th></th></tr></thead><tbody id="decTabla"><tr><td colspan="6" class="muted">—</td></tr></tbody></table></div>
+          </div>
+          <div class="card porcanjear" style="margin-top:16px">
             <h3 style="margin:0 0 4px">🎡 Ruleta: lo que ganó cada jugador <span class="pill" id="nRul">—</span></h3>
             <p class="muted" style="margin:0 0 8px;font-size:13px">Últimos tiros de cada estudiante (dinero, gatitos, acciones, beneficios y castigos). Los beneficios que ganan también aparecen arriba, en «Compras por canjear», y las disertaciones en «🎤 Disertaciones pendientes». «Ver todos» lee todos los tiros de esa cuenta.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><input id="rulBuscar" placeholder="Buscar por nombre o curso…" style="flex:1;min-width:160px"><button class="btn sm" id="rulCargar">Cargar</button></div>
@@ -449,6 +455,16 @@ dialog.ancho{max-width:min(860px,calc(100vw - 32px))}
   <div class="muted" id="wSub"></div>
   <div class="tabla-wrap" style="max-height:62vh;margin-top:10px"><table><tbody id="wDet"></tbody></table></div>
   <div class="acc"><button class="btn p" data-cerrar>Cerrar</button></div>
+</dialog>
+
+<!-- Diálogo: usar décimas / puntos de un estudiante -->
+<dialog id="dDec" class="ancho">
+  <h3 id="dcTit">Usar décimas</h3>
+  <div class="muted" id="dcSub"></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 6px" id="dcRapido"></div>
+  <div class="tabla-wrap" style="max-height:46vh"><table style="table-layout:fixed"><colgroup><col style="width:50%"><col style="width:24%"><col style="width:11%"><col style="width:15%"></colgroup><thead><tr><th>Origen</th><th>Tipo</th><th class="num">Tiene</th><th class="num">Usar</th></tr></thead><tbody id="dcTabla"></tbody></table></div>
+  <label class="muted" style="display:block;margin-top:10px;font-size:13px">¿Dónde se aplicaron? <input id="dcNota" placeholder="ej.: Formativa de Biología 2° Medio A, 10/12" style="width:100%;margin-top:4px"></label>
+  <div class="acc"><button class="btn" data-cerrar>Cancelar</button><button class="btn p" id="dcAplicar">Marcar como usadas</button></div>
 </dialog>
 
 <!-- Diálogo: asignar cuenta existente -->
@@ -922,6 +938,7 @@ $('disCopiar').onclick = () => {
 };
 function pintarPendientes() {
   pintarDisertaciones();
+  pintarDecimas();
   const compras = pendientes.filter(m => m.item !== DISERT);
   $('nPend').textContent = compras.length;
   $('listaPend').innerHTML = compras.length ? compras.map(m => `
@@ -943,6 +960,124 @@ async function marcarUsada(id, item, nombre) {
   } catch (e) { toast('Error: ' + e.message); return false; }
 }
 $('listaDis').onclick = ev => $('listaPend').onclick(ev);
+
+/* ── Décimas y puntos por estudiante (suma de lo «por usar») ── */
+const CAT_DEC = { f: 'décimas formativas', s: 'décimas sumativas', p: 'puntos formativos' };
+// Lee cuántas décimas / puntos trae el texto de un beneficio. ramo: asignatura de otro profe (texto tras « · »).
+function decimasDe(item) {
+  const t = String(item || ''), n = re => { const m = t.match(re); return m ? +m[1] : 0; };
+  const r = { f: n(/(\d+) décimas? formativas?/i), s: n(/(\d+) décimas? sumativas?/i), p: n(/(\d+) puntos? formativos?/i), ramo: '' };
+  if ((r.f || r.s) && t.includes(' · ')) r.ramo = t.slice(t.lastIndexOf(' · ') + 3).trim();
+  return r;
+}
+function textoResto(r) {
+  const parte = (k, uno, varios) => r[k] ? (r[k] === 1 ? '1 ' + uno : r[k] + ' ' + varios) : '';
+  const l = [parte('f', 'décima formativa', 'décimas formativas'), parte('s', 'décima sumativa', 'décimas sumativas'), parte('p', 'punto formativo', 'puntos formativos')].filter(Boolean);
+  return 'Resto: ' + l.join(' y ') + (r.ramo ? ' · ' + r.ramo : '');
+}
+function resumenDecimas() {
+  const por = {};
+  pendientes.forEach(m => {
+    const d = decimasDe(m.item || m.motivo); if (!d.f && !d.s && !d.p) return;
+    const e = por[m.cuenta] = por[m.cuenta] || { cuenta: m.cuenta, nombre: m.nombre || '—', curso: m.curso || '—', f: 0, s: 0, p: 0, otros: {}, movs: [] };
+    e.movs.push(Object.assign({ d }, m));
+    if (d.ramo) { const o = e.otros[d.ramo] = e.otros[d.ramo] || { f: 0, s: 0 }; o.f += d.f; o.s += d.s; }
+    else { e.f += d.f; e.s += d.s; }
+    e.p += d.p;
+  });
+  return Object.values(por).sort((a, b) => String(a.curso).localeCompare(String(b.curso), 'es') || String(a.nombre).localeCompare(String(b.nombre), 'es'));
+}
+function pintarDecimas() {
+  if (!$('decTabla')) return;
+  const todos = resumenDecimas(), sel = $('decCurso'), actual = sel.value, q = $('decBuscar').value.trim().toLowerCase();
+  const cursos = [...new Set(todos.map(e => e.curso))].sort();
+  sel.innerHTML = '<option value="">Todos los cursos</option>' + cursos.map(c => `<option${c === actual ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  const l = todos.filter(e => (!sel.value || e.curso === sel.value) && (!q || e.nombre.toLowerCase().includes(q)));
+  $('nDec').textContent = todos.length;
+  const num = v => v ? `<b>${v}</b>` : '<span class="muted">0</span>';
+  $('decTabla').innerHTML = l.length ? l.map(e => {
+    const otros = Object.entries(e.otros).map(([r, o]) => `${[o.f ? o.f + ' form.' : '', o.s ? o.s + ' sum.' : ''].filter(Boolean).join(' + ')} en ${esc(r)}`).join('<br>');
+    return `<tr><td>${esc(e.nombre)}${otros ? `<br><small class="muted">+ ${otros}</small>` : ''}</td><td class="muted">${esc(e.curso)}</td><td class="num">${num(e.f)}</td><td class="num">${num(e.s)}</td><td class="num">${num(e.p)}</td><td><button class="btn sm p" data-dec="${esc(e.cuenta)}">Usar…</button></td></tr>`;
+  }).join('') : `<tr><td colspan="6" class="muted">${todos.length ? 'Sin resultados.' : 'Nadie tiene décimas ni puntos por usar.'}</td></tr>`;
+}
+$('decBuscar').oninput = $('decCurso').onchange = pintarDecimas;
+$('decCopiar').onclick = () => {
+  const c = $('decCurso').value, l = resumenDecimas().filter(e => !c || e.curso === c);
+  const txt = ['Curso\tEstudiante\tDécimas formativas\tDécimas sumativas\tPuntos formativos\tOtras asignaturas']
+    .concat(l.map(e => [e.curso, e.nombre, e.f, e.s, e.p, Object.entries(e.otros).map(([r, o]) => `${o.f} form. + ${o.s} sum. (${r})`).join('; ')].join('\t'))).join('\n');
+  if (l.length === 0) { toast('No hay nada que copiar'); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('✓ Resumen copiado (pégalo en una planilla)'), () => prompt('Copia el resumen:', txt));
+};
+let decActual = null;
+$('decTabla').onclick = ev => {
+  const b = ev.target.closest('[data-dec]'); if (!b) return;
+  const e = resumenDecimas().find(x => x.cuenta === b.dataset.dec); if (!e) return;
+  decActual = e;
+  $('dcTit').textContent = 'Usar décimas · ' + e.nombre;
+  $('dcSub').textContent = `${e.curso} · tiene ${e.f} formativas, ${e.s} sumativas y ${e.p} puntos formativos por usar${Object.keys(e.otros).length ? ' (más las de otras asignaturas)' : ''}.`;
+  const filas = [];
+  e.movs.forEach(m => ['f', 's', 'p'].forEach(k => { if (m.d[k]) filas.push({ id: m.id, k, n: m.d[k], m }); }));
+  $('dcTabla').innerHTML = filas.map((x, i) => `<tr><td style="white-space:normal;word-break:break-word">${esc(x.m.item || x.m.motivo)}<br><small class="muted">${fecha(x.m.fecha)}</small></td><td style="white-space:normal">${CAT_DEC[x.k]}${x.m.d.ramo ? `<br><small class="muted">${esc(x.m.d.ramo)}</small>` : ''}</td><td class="num">${x.n}</td>
+    <td class="num"><input type="number" min="0" max="${x.n}" value="0" data-fila="${i}" style="width:70px"></td></tr>`).join('');
+  $('dcTabla').filas = filas;
+  // atajo: «usar N» reparte desde la más antigua (sin tocar las de otras asignaturas)
+  $('dcRapido').innerHTML = ['f', 's', 'p'].filter(k => e[k]).map(k => `<span class="muted" style="font-size:13px">Usar</span><input type="number" min="0" max="${e[k]}" value="0" data-rap="${k}" style="width:64px"><span class="muted" style="font-size:13px">${CAT_DEC[k]}</span>`).join('<span style="width:10px"></span>');
+  $('dcNota').value = '';
+  $('dDec').showModal();
+};
+$('dcRapido').oninput = ev => {
+  const k = ev.target.dataset && ev.target.dataset.rap; if (!k) return;
+  let quedan = Math.max(0, +ev.target.value || 0);
+  const filas = $('dcTabla').filas || [];
+  filas.forEach((x, i) => {
+    if (x.k !== k) return;
+    const inp = $('dcTabla').querySelector(`[data-fila="${i}"]`);
+    const u = x.m.d.ramo ? 0 : Math.min(x.n, quedan); quedan -= u; inp.value = u;
+  });
+};
+$('dcAplicar').onclick = async () => {
+  const e = decActual, filas = $('dcTabla').filas || []; if (!e) return;
+  const uso = {};   // id → {f,s,p} a usar
+  filas.forEach((x, i) => {
+    const v = Math.min(x.n, Math.max(0, Math.floor(+$('dcTabla').querySelector(`[data-fila="${i}"]`).value || 0)));
+    if (v) (uso[x.id] = uso[x.id] || { f: 0, s: 0, p: 0 })[x.k] = v;
+  });
+  const ids = Object.keys(uso);
+  if (!ids.length) { toast('Indica cuántas usar'); return; }
+  const nota = $('dcNota').value.trim();
+  if (!nota) { toast('Anota dónde se aplicaron'); $('dcNota').focus(); return; }
+  const tot = { f: 0, s: 0, p: 0 }; ids.forEach(id => ['f', 's', 'p'].forEach(k => tot[k] += uso[id][k]));
+  const resumen = ['f', 's', 'p'].filter(k => tot[k]).map(k => tot[k] + ' ' + CAT_DEC[k]).join(', ');
+  if (!confirm(`¿Marcar como usadas ${resumen} de ${e.nombre}?\n${nota}`)) return;
+  const { F, db } = FB, profe = (DF.usuario() || {}).email || '';
+  $('dcAplicar').disabled = true;
+  try {
+    await F.runTransaction(db, async tx => {
+      const rc = F.doc(db, 'banco_cuentas', e.cuenta);
+      const refs = ids.map(id => F.doc(db, 'banco_movs', id));
+      const [sc, ...sm] = await Promise.all([tx.get(rc), ...refs.map(r => tx.get(r))]);
+      if (!sc.exists()) throw new Error('la cuenta ya no existe');
+      sm.forEach((s, i) => {
+        if (!s.exists() || s.data().canje !== 'pendiente') throw new Error('uno de los beneficios ya no está pendiente; vuelve a abrir');
+        const m = s.data(), d = decimasDe(m.item || m.motivo), u = uso[ids[i]];
+        const resto = { f: d.f - u.f, s: d.s - u.s, p: d.p - u.p, ramo: d.ramo };
+        const usadoTxt = ['f', 's', 'p'].filter(k => u[k]).map(k => u[k] + ' de ' + d[k] + ' ' + CAT_DEC[k]).join(', ');
+        tx.update(refs[i], { canje: 'usada', canjeNota: ('Usadas ' + usadoTxt + ' · ' + nota).slice(0, 200), canjeFecha: F.serverTimestamp(), canjeProfe: profe });
+        if (resto.f > 0 || resto.s > 0 || resto.p > 0) {
+          // lo que no se usó sigue «por usar» en un movimiento nuevo de $0 (no cambia el saldo)
+          tx.set(F.doc(F.collection(db, 'banco_movs')), {
+            cuenta: e.cuenta, numero: m.numero || '', nombre: m.nombre || e.nombre, curso: m.curso || '', monto: 0,
+            motivo: 'Lo que queda de: ' + String(m.item || m.motivo).slice(0, 150), tipo: 'canje-parcial', de: ids[i],
+            item: textoResto(resto), canje: 'pendiente', saldoDespues: sc.data().saldo || 0, profe, fecha: F.serverTimestamp()
+          });
+        }
+      });
+    });
+    toast('✓ Marcadas como usadas: ' + resumen);
+    $('dDec').close();
+  } catch (err) { toast('No se pudo: ' + err.message); }
+  $('dcAplicar').disabled = false;
+};
 $('listaPend').onclick = ev => {
   const idT = ev.target.dataset && ev.target.dataset.tema;
   if (idT) {
