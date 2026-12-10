@@ -2570,6 +2570,15 @@ function arranque(M) {
   var movil = !!(AFRAME.utils.device && AFRAME.utils.device.isMobile && AFRAME.utils.device.isMobile());
   var carga = M.carga != null ? M.carga : (movil ? 0.7 : 1);
   var ancho = M.ancho || 110;
+  var claros = M.claros || [];
+  function enClaro(x, z) {
+    for (var c = 0; c < claros.length; c++) {
+      var dx = x - claros[c].x, dz = z - claros[c].z;
+      if (dx * dx + dz * dz < claros[c].r * claros[c].r) return true;
+    }
+    return false;
+  }
+  MUNDO.enClaro = enClaro;
   var anchoVida = M.anchoVida || (ancho - 36);
 
   document.title = M.titulo;
@@ -2793,6 +2802,8 @@ function arranque(M) {
         // hueco: pasillo central despejado
         if (hueco) bx = (bx < 0 ? -1 : 1) * (hueco + Math.abs(bx) * (anchoVida / 2 - hueco) / (anchoVida / 2));
         var b = [bx, f.y, azar(z1 + 0.5, z0 - 0.5)];
+        // claros (M.claros = [{x, z, r}]): ahí no crece nada (laguna, casas, misiones…)
+        if (enClaro(b[0], b[2])) continue;
         giroActual = 0;
         if (defModelo) {
           var esc = defModelo.escala || [1, 1], anc = defModelo.ancho || [0.9, 1.1];

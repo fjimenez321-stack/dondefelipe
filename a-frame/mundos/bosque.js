@@ -462,7 +462,8 @@ window.MUNDOS.bosque = {
 
   // MISIÓN «El caso del bosque»: pizarrón de noticias, dirigentes, inmobiliaria,
   // tribunal y sentencia. Vive en su propio archivo y suma diálogos y acciones.
-  extras: ['mundos/mision-bosque.js?v=20261209'],
+  // entorno: laguna, palmas, villa, mirador y faena (piezas fundidas: pocas llamadas de dibujo)
+  extras: ['mundos/bosque-entorno.js?v=20261210', 'mundos/mision-bosque.js?v=20261210'],
   dialogos: {},
   acciones: {},
 
@@ -485,8 +486,8 @@ window.MUNDOS.bosque = {
                tinte: { Cuerpo: 0.22 }, colorPuerta: '#7a4e2e', celda: 120 }
   },
 
-  ancho: 150,
-  anchoVida: 116,
+  ancho: 240,      // mapa ampliado (dic 2026): la villa y la faena quedan lejos entre sí
+  anchoVida: 206,
   inicio: '0 1.7 64',
 
   vistas: {
@@ -502,9 +503,9 @@ window.MUNDOS.bosque = {
      esté el jugador. Caminar de la solana a la umbría se SIENTE: la luz cae y
      se enfría. Es el contenido de la clase convertido en experiencia. */
   luzZonas: [
-    { x: 0, z: 43, ancho: 150, largo: 18, ambiente: 1.0,  intensidad: 1.05, borde: 7 },
-    { x: 0, z: 22, ancho: 150, largo: 24, ambiente: 0.38, intensidad: 0.2,  borde: 9 },
-    { x: 0, z: -2, ancho: 150, largo: 24, ambiente: 1.12, intensidad: 1.3,  borde: 9 }
+    { x: 0, z: 43, ancho: 240, largo: 18, ambiente: 1.0,  intensidad: 1.05, borde: 7 },
+    { x: 0, z: 22, ancho: 240, largo: 24, ambiente: 0.38, intensidad: 0.2,  borde: 9 },
+    { x: 0, z: -2, ancho: 240, largo: 24, ambiente: 1.12, intensidad: 1.3,  borde: 9 }
   ],
 
   // Luces locales: interior del refugio y el fogón de la comunidad
@@ -522,6 +523,8 @@ window.MUNDOS.bosque = {
       texto: 'Estás en el bosque esclerófilo de la Cordillera de la Costa, en la Región de Valparaíso. Este recorrido es una guía de trabajo: en cada estación hay algo que observar, dibujar o responder. El hilo es una pregunta: ¿qué le está pasando a este bosque, y a la gente que vive de él?',
       vida: ['Sigue las estaciones numeradas', 'Fíjate en cuánta luz hay en cada tramo', 'Cada color de recuadro es un tipo de tarea distinta'],
       especies: [
+        { modelo: 'quillay', forma: 'quillay', n: 16, alto: 7.6, choca: { r: 0.4, alto: 5 } },
+        { modelo: 'peumo', forma: 'peumo', n: 14, alto: 6.8, choca: { r: 0.36, alto: 5 } },
         { forma: 'helecho', n: 26, color: '#3f6b34' },
         { forma: 'boldo', n: 10, color: '#6f8a5c', nombre: 'Boldo', choca: { r: 0.3, alto: 4 } },
         { forma: 'molle', n: 12, color: '#5f7d4c', nombre: 'Molle', choca: { r: 0.28, alto: 4 } },
@@ -536,6 +539,8 @@ window.MUNDOS.bosque = {
       vida: ['Palma chilena (<i>Jubaea chilensis</i>), emblema regional', 'Casi no hay renovales: faltan palmas jóvenes', 'Bajo las palmas crecen espino y colliguay'],
       reto: 'Cuenta cuántas palmas grandes ves y cuántas pequeñas. ¿Qué le pasará a este palmar en cien años si la proporción no cambia?',
       especies: [
+        { modelo: 'quillay', forma: 'quillay', n: 14, alto: 7.6, choca: { r: 0.4, alto: 5 } },
+        { modelo: 'peumo', forma: 'peumo', n: 8, alto: 6.8, choca: { r: 0.36, alto: 5 } },
         { forma: 'palma',     n: 26, color: '#5f7a44', nombre: 'Palma chilena', choca: { r: 0.5, alto: 12 } },
         { forma: 'espino',    n: 22, color: '#818c5e', nombre: 'Espino', choca: { r: 0.24, alto: 3.5 } },
         { forma: 'colliguay', n: 34, color: '#6b7f4a', nombre: 'Colliguay' },
@@ -554,7 +559,8 @@ window.MUNDOS.bosque = {
         { forma: 'belloto', n: 26, color: '#35603a', nombre: 'Belloto del norte', choca: { r: 0.4, alto: 7 } },
         { forma: 'boldo',   n: 24, color: '#4f6f42', nombre: 'Boldo', choca: { r: 0.32, alto: 4 } },
         { forma: 'maiten',  n: 14, color: '#456b3e', nombre: 'Maitén', choca: { r: 0.3, alto: 6 } },
-        { modelo: 'peumo', forma: 'peumo', n: 16, alto: 6.8, choca: { r: 0.36, alto: 5 } },   // el peumo es típico de quebradas húmedas
+        { modelo: 'peumo', forma: 'peumo', n: 34, alto: 6.8, choca: { r: 0.36, alto: 5 } },   // el peumo es típico de quebradas húmedas
+        { modelo: 'quillay', forma: 'quillay', n: 10, alto: 7.6, choca: { r: 0.4, alto: 5 } },
         { forma: 'maqui',   n: 30, color: '#3c5c38', nombre: 'Maqui' },
         { forma: 'helecho', n: 110, color: '#315a2c' },
         { forma: 'costra',  n: 40, color: '#4a5c3a', nombre: 'Musgo' },
@@ -571,8 +577,8 @@ window.MUNDOS.bosque = {
       reto: 'Toca (con cuidado) una hoja de litre y una de belloto. ¿Por qué la de la solana es gruesa y dura, y la de la quebrada delgada y blanda?',
       especies: [
         { forma: 'litreN',    n: 38, color: '#5c7040', nombre: 'Litre', choca: { r: 0.3, alto: 3.5 } },
-        { modelo: 'quillay', forma: 'quillay', n: 30, nombre: 'Quillay', alto: 7.6, choca: { r: 0.4, alto: 5 } },   // modelo .glb instanciado
-        { modelo: 'peumo', forma: 'peumo', n: 24, nombre: 'Peumo', alto: 6.8, choca: { r: 0.36, alto: 5 } },   // modelo .glb instanciado
+        { modelo: 'quillay', forma: 'quillay', n: 52, nombre: 'Quillay', alto: 7.6, choca: { r: 0.4, alto: 5 } },   // modelo .glb instanciado
+        { modelo: 'peumo', forma: 'peumo', n: 40, nombre: 'Peumo', alto: 6.8, choca: { r: 0.36, alto: 5 } },   // modelo .glb instanciado
         { forma: 'columna',   n: 30, color: '#55703f', nombre: 'Quisco', choca: { r: 0.3, alto: 3.5 } },
         { forma: 'roseta',    n: 26, color: '#7d8b6a', nombre: 'Chagual' },
         { forma: 'colliguay', n: 30, color: '#7b8a52', nombre: 'Colliguay' },
@@ -588,6 +594,8 @@ window.MUNDOS.bosque = {
       vida: ['Zorro chilla (<i>Lycalopex griseus</i>), carnívoro del matorral', 'Degú (<i>Octodon degus</i>), roedor endémico y social', 'Lagartijas que regulan su temperatura al sol', 'Espino y colliguay como refugio y alimento'],
       reto: 'El degú come plantas y el zorro come degús. Dibuja la cadena y agrega una flecha más: ¿qué pasa si se quema el matorral?',
       especies: [
+        { modelo: 'quillay', forma: 'quillay', n: 22, alto: 7.6, choca: { r: 0.4, alto: 5 } },
+        { modelo: 'peumo', forma: 'peumo', n: 18, alto: 6.8, choca: { r: 0.36, alto: 5 } },
         { forma: 'espino',    n: 30, color: '#818c5e', nombre: 'Espino', choca: { r: 0.24, alto: 3.5 } },
         { forma: 'colliguay', n: 40, color: '#7b8a52', nombre: 'Colliguay' },
         { forma: 'maqui',     n: 18, color: '#41613a', nombre: 'Maqui' },
@@ -600,10 +608,12 @@ window.MUNDOS.bosque = {
     },
     {
       id: 'comunidad', nombre: 'La comunidad humana', rango: 'Quienes viven del bosque',
-      z: [-34, -60], y: 0, color: '#7d6f4c', superficie: 'tierra',
+      z: [-34, -96], y: 0, color: '#7d6f4c', superficie: 'tierra',
       texto: 'Al borde del bosque vive gente que depende de él: agua de vertiente, leña, recolección de frutos y hierbas, apicultura. El cambio climático no es solo un problema de los árboles: cuando la vertiente baja su caudal o el bosque retrocede, son estas familias las que lo sienten primero. El refugio grande es el punto de encuentro de la comunidad.',
       vida: ['Pozos y vertientes que dependen de la recarga del bosque', 'Recolección de boldo, peumo, maqui y miel', 'La sequía obliga a comprar agua en camiones aljibe', 'El refugio se usa para reuniones y para brigadas de incendio'],
       especies: [
+        { modelo: 'quillay', forma: 'quillay', n: 34, alto: 7.6, choca: { r: 0.4, alto: 5 } },
+        { modelo: 'peumo', forma: 'peumo', n: 32, alto: 6.8, choca: { r: 0.36, alto: 5 } },
         { forma: 'seco',   n: 12, color: '#9a8f7a' },
         { forma: 'litreN', n: 10, color: '#5c7040' },
         { forma: 'hierba', n: 160, color: '#8a9455', nombre: 'Pastizal' },
