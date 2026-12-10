@@ -663,7 +663,8 @@ function mostrarSentenciaFinal() {
     '<div class="mbq-medalla"><span class="m">' + r.m + '</span><span><b>' + r.t + ' · ' + total + ' / 100 puntos de juicio</b>' + r.d + '</span></div>' +
     '<p style="font-size:13px;color:#6b6352;margin:0 0 10px">' + (s.enviada ? '✓ Enviada al profe (queda en tu cuenta o en la planilla del curso).' : '⚠️ No se pudo enviar ahora: copia el texto y entrégalo al profe.') +
     ' El puntaje premia escuchar y fundamentar, no el veredicto.</p>' +
-    '<p style="font-size:13px;color:#2f4a3c;margin:-4px 0 10px" id="mbq-nube">' + esc(textoNube()) + '</p>' +
+    (usuarioSitio() ? '<p style="font-size:13px;color:#2f4a3c;margin:-4px 0 10px" id="mbq-nube">' + esc(textoNube()) + '</p>'
+      : '<p style="font-size:13px;color:#6b6352;margin:-4px 0 10px">Si entras con tu cuenta y abres el Expediente, también le llega al profe tu expediente completo (sección Trabajos).</p>') +
     '<div class="mbq-doc">' + esc(s.texto) + '</div>' +
     '<div class="mbq-fila"><button id="mbq-copiar">📋 Copiar texto</button><button id="mbq-exp2">📁 Ver expediente</button></div>';
   c.querySelector('#mbq-copiar').onclick = function () {
@@ -859,7 +860,7 @@ function sueloEn(x, z) {
   return g.length ? g[0].point.y : null;
 }
 
-var raiz = null, marcas = {}, faros = {};
+var raiz = null, marcas = {}, faros = {}, rotulosLugar = [];
 function entidad(clase, datos) {
   var e = document.createElement('a-entity');
   if (clase) e.setAttribute('class', clase);
@@ -961,6 +962,7 @@ function construirComunidad() {
   // bidones de agua (el agua por turnos)
   [[-2.2, 0.6], [-2.5, 1.1], [2.3, 0.8]].forEach(function (p) { g.add(malla(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 10), '#4f8fb0', p[0], 0.3, p[1])); });
   var r = rotuloSprite('Junta de vecinos', 'Dirigentes de la comunidad', '#8fb96a'); r.position.set(0, 3.9, -1.6); g.add(r);
+  rotulosLugar.push({ s: r, lug: 'comunidad' });
   fundirGrupo(g);
 }
 
@@ -987,6 +989,7 @@ function construirInmobiliaria() {
   // conos
   [[-3, 1.4], [3.2, 1]].forEach(function (p) { g.add(malla(new THREE.ConeGeometry(0.18, 0.55, 8), '#ff6a1a', p[0], 0.28, p[1])); });
   var r = rotuloSprite('Sala de ventas', 'Inmobiliaria Altos del Quillay', '#5aa9c9'); r.position.set(0, 6.3, -1.6); g.add(r);
+  rotulosLugar.push({ s: r, lug: 'inmobiliaria' });
   var Li = LUG.inmobiliaria, gi = Li.giro * Math.PI / 180;
   MUNDO.chocaCaja(Li.x - 1.6 * Math.sin(gi), Li.z - 1.6 * Math.cos(gi), 4.4, 2.8, g.position.y, g.position.y + 3, Li.giro);
   fundirGrupo(g);
@@ -1012,6 +1015,7 @@ function construirTribunal() {
   var l = lienzo('TRIBUNAL AMBIENTAL', 'Audiencia pública · Causa ' + ROL, '#12211f', '#e6b455', 4.6, 1.15);
   l.position.set(0, 3.45, -1.7); g.add(l);
   var r = rotuloSprite('Audiencia del tribunal', 'Aquí se redacta la sentencia', '#e6b455'); r.position.set(0, 5.6, -0.6); g.add(r);
+  rotulosLugar.push({ s: r, lug: 'tribunal' });
   var Lt = LUG.tribunal, gt = Lt.giro * Math.PI / 180;
   MUNDO.chocaCaja(Lt.x - 0.1 * Math.sin(gt), Lt.z - 0.1 * Math.cos(gt), 2.8, 0.8, g.position.y, g.position.y + 1.2, Lt.giro);
   fundirGrupo(g);
@@ -1072,8 +1076,11 @@ function refrescarMarcas() {
 }
 
 /* ------------------------------------------------------------ viajar y cercanía */
+// distancia de llegada de «Llévame»: lo bastante cerca para que aparezca «Hablar»
+var DIST_LLEGADA = { pizarron: 4.2, tribunal: 6.5, inmobiliaria: 6.8, comunidad: 5 };
+var RADIO_HABLAR = 5;
 function irA(lugar) {
-  var L = LUG[lugar], v = vistaHacia(L.x, L.z, { pizarron: 4.2, tribunal: 6.5, inmobiliaria: 7.6, comunidad: 6.2 }[lugar] || 6, L.giro);
+  var L = LUG[lugar], v = vistaHacia(L.x, L.z, DIST_LLEGADA[lugar] || 6, L.giro);
   var j = MUNDO.jugador; if (!j) return;
   var pp = v.pos.split(' ').map(Number);
   var yy = y0(pp[0], pp[2]) + 1.7;
@@ -1086,7 +1093,7 @@ function irA(lugar) {
 var cercano = null;
 function vigilar() {
   var j = MUNDO.jugador; if (!j || !j.object3D) return;
-  var pos = j.object3D.position, mejor = null, dmin = 4.6;
+  var pos = j.object3D.position, mejor = null, dmin = RADIO_HABLAR;
   var cands = [{ id: 'pizarron', x: LUG.pizarron.x, z: LUG.pizarron.z, txt: '📰 Leer el pizarrón' }];
   Object.keys(NPC).forEach(function (id) { var p = posNpc(id); cands.push({ id: id, x: p.x, z: p.z, txt: '💬 Hablar con ' + NPC[id].nombre.split(' ').slice(id === 'ministra' ? 1 : 0, id === 'ministra' ? 3 : 1).join(' ') }); });
   cands.forEach(function (c) {
@@ -1110,6 +1117,8 @@ function vigilar() {
       dd.textContent = d > 6 ? '🧭 ' + L.nombre + ' a ' + d + ' m · sigue la columna de luz dorada' : '🧭 Llegaste: ' + L.nombre;
     } else dd.textContent = '';
   }
+  // el rótulo grande del lugar sirve de lejos; de cerca tapa los nombres de las personas
+  rotulosLugar.forEach(function (o) { var L = LUG[o.lug]; o.s.visible = Math.hypot(pos.x - L.x, pos.z - L.z) > 11; });
   // marcas que flotan
   var t = performance.now() / 1000;
   Object.keys(marcaObjs).forEach(function (k) { var s = marcaObjs[k]; if (s) s.position.y = s.userData.base + Math.sin(t * 2 + k.length) * 0.08; });
@@ -1167,5 +1176,5 @@ function cuandoListo() {
 cuandoListo();
 
 // para depurar desde la consola
-MUNDO.mision = { estado: function () { return est; }, ir: irA, pizarron: abrirPizarron, expediente: abrirExpediente, sentencia: abrirSentencia };
+MUNDO.mision = { estado: function () { return est; }, ir: irA, DIST_LLEGADA: DIST_LLEGADA, RADIO_HABLAR: RADIO_HABLAR, posNpc: posNpc, pizarron: abrirPizarron, expediente: abrirExpediente, sentencia: abrirSentencia };
 })();

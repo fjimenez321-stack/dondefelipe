@@ -33,7 +33,7 @@ var LUG = {
   laguna:       { x: -30, z: 20,  nombre: 'Laguna de la quebrada', a: 34, l: 20 },
   villa:        { x: -64, z: -76, nombre: 'Villa Quebrada Alta' },
   mirador:      { x: 30,  z: -26, nombre: 'Mirador de la brigada' },
-  faena:        { x: 100, z: -24, nombre: 'Loteo «Altos del Quillay»' }
+  faena:        { x: 95,  z: -24, nombre: 'Loteo «Altos del Quillay»' }
 };
 
 // Claros: el motor no siembra árboles aquí (mundo.js · enClaro)
@@ -51,7 +51,7 @@ M.vistas = M.vistas || {};
 M.vistas.laguna  = { etiqueta: 'Laguna de la quebrada', pos: '-30 1.9 38', pitch: -6, yaw: 0 };
 M.vistas.villa   = { etiqueta: 'Villa Quebrada Alta',   pos: '-48 1.9 -56', pitch: -2, yaw: 140 };
 M.vistas.mirador = { etiqueta: 'Mirador de la brigada', pos: '30 1.9 -18', pitch: 10, yaw: 180 };
-M.vistas.faena   = { etiqueta: 'Loteo de la inmobiliaria', pos: '80 1.9 -6', pitch: -4, yaw: -120 };
+M.vistas.faena   = { etiqueta: 'Loteo de la inmobiliaria', pos: '76 1.9 -8', pitch: -4, yaw: -110 };
 
 /* ------------------------------------------------------------ utilidades */
 var rayo = null;
@@ -74,6 +74,7 @@ var GEO = {
   cil: new THREE.CylinderGeometry(0.5, 0.5, 1, 8),
   cil6: new THREE.CylinderGeometry(0.5, 0.5, 1, 6),
   cono: new THREE.ConeGeometry(0.5, 1, 8),
+  cerro: new THREE.ConeGeometry(0.5, 1, 11, 2),
   cono4: new THREE.ConeGeometry(0.5, 1, 4),
   esfera: new THREE.SphereGeometry(0.5, 8, 6),
   roca: new THREE.DodecahedronGeometry(0.5, 0),
@@ -341,6 +342,37 @@ function construirFaena() {
   rr.position.set(P.x, y0(P.x, P.z) + 5.5, P.z); raiz.add(rr);
 }
 
+/* Horizonte: con el mapa ampliado el borde del terreno quedaba a la vista (franja
+   negra y cielo). Un suelo exterior y un anillo de cerros (una sola malla) lo cierran:
+   la niebla los funde con el cielo como una cordillera lejana.                     */
+function construirHorizonte() {
+  var A = (M.ancho || 240) / 2, zN = 72, zS = -98;
+  M.franjas.forEach(function (fr) { zN = Math.max(zN, fr.z[0] + 2); zS = Math.min(zS, fr.z[1] - 2); });
+  var suelo = new THREE.Mesh(new THREE.PlaneGeometry(900, 900),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#5c4d36'), roughness: 1 }));   // tono del terreno
+  suelo.rotation.x = -Math.PI / 2; suelo.position.set(0, -0.45, (zN + zS) / 2);
+  suelo.raycast = function () {}; raiz.add(suelo);
+  var f = new Fundidor(), tonos = ['#5d6a3e', '#4f5c36', '#6b6a44', '#55613b', '#706a4a'];
+  function cerro(x, z, r, h) {
+    f.base(x, -0.8, z, azar(0, 360));
+    f.p(GEO.cerro, tonos[Math.floor(azar(0, tonos.length))], 0, h / 2, 0, r * 2, h, r * 2 * azar(0.8, 1.2));
+  }
+  var paso = MOVIL ? 26 : 18;
+  for (var x = -A - 30; x <= A + 30; x += paso) {
+    cerro(x + azar(-5, 5), zS - azar(30, 44), azar(20, 32), azar(7, 16));
+    cerro(x + azar(-5, 5), zN + azar(30, 44), azar(20, 32), azar(6, 14));
+    if (!MOVIL) { cerro(x + azar(-8, 8), zS - azar(70, 95), azar(32, 48), azar(18, 34)); cerro(x + azar(-8, 8), zN + azar(65, 90), azar(30, 44), azar(14, 26)); }
+  }
+  for (var z = zS - 30; z <= zN + 30; z += paso) {
+    [-1, 1].forEach(function (lado) {
+      cerro(lado * (A + azar(30, 44)), z + azar(-5, 5), azar(20, 32), azar(7, 16));
+      if (!MOVIL) cerro(lado * (A + azar(70, 95)), z + azar(-8, 8), azar(32, 48), azar(18, 34));
+    });
+  }
+  var m = f.malla({ flatShading: true, roughness: 1 });
+  raiz.add(m);
+}
+
 /* ------------------------------------------------------------ arranque */
 var raiz = null, aguaAnim = null;
 function construir() {
@@ -349,6 +381,7 @@ function construir() {
   escena.appendChild(e);
   var listo = function () {
     raiz = e.object3D;
+    construirHorizonte();
     construirLaguna();
     construirPalmar();
     construirVilla();

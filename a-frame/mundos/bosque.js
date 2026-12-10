@@ -493,7 +493,7 @@ window.MUNDOS.bosque = {
   vistas: {
     inicio:  { etiqueta: 'Inicio del sendero',  pos: '0 1.7 64',   pitch: -2, yaw: 0 },
     palmar:  { etiqueta: 'El palmar',           pos: '6 1.7 44',   pitch: 4,  yaw: 10 },
-    umbria:  { etiqueta: 'Quebrada de umbría',  pos: '-20 1.7 22', pitch: 0,  yaw: -30 },
+    umbria:  { etiqueta: 'Quebrada de umbría',  pos: '-6 1.7 26',  pitch: 0,  yaw: -75 },   // fuera de la laguna nueva
     solana:  { etiqueta: 'Ladera de solana',    pos: '24 1.7 -2',  pitch: 2,  yaw: 40 },
     matorral:{ etiqueta: 'Matorral y fauna',    pos: '8 1.7 -24',  pitch: 0,  yaw: 150 },
     refugio: { etiqueta: 'El refugio',          pos: '-14 1.9 -36', pitch: 2, yaw: 180 }
