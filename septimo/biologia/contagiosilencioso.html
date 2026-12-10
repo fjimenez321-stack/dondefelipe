@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071226">
+<title>Contagio silencioso · 7° Básico · Sesión 11</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Sesión 11 de la Unidad 3 (7° Básico): Contagio silencioso. Presentación proyectable con la misma
+   paleta de Operación Barrera y Segunda Barrera (navy, verde agua, ámbar, coral y violeta).
+   Navegación: flechas o barra espaciadora; N = notas del profe; F = pantalla completa. */
+:root{
+  --ink:#071226; --panel:#0e1d3a; --panel-2:#152a52; --line:#27427a;
+  --text:#e8eefc; --mute:#9fb2d8; --teal:#2fd1c0; --amber:#ffb23f; --coral:#ff6279; --violet:#a58cff; --lime:#a6e36b;
+  --k1:#e21b3c; --k2:#1368ce; --k3:#d89e00; --k4:#26890c;
+  --f-display:'Chakra Petch','Trebuchet MS',sans-serif;
+  --f-body:'Atkinson Hyperlegible','Segoe UI',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--ink);color:var(--text);font-family:var(--f-body);line-height:1.45;overflow:hidden}
+h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em;text-wrap:balance;line-height:1.1}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+a{color:var(--teal)}
+.mono{font-family:var(--f-mono)}
+
+/* ---------- marco ---------- */
+.deck{position:fixed;inset:0 0 58px 0}
+.slide{position:absolute;inset:0;padding:clamp(18px,3.2vw,44px) clamp(18px,4.5vw,64px);display:flex;flex-direction:column;gap:clamp(10px,1.6vw,20px);
+  opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .35s,transform .35s;overflow-y:auto}
+.slide.on{opacity:1;pointer-events:auto;transform:none}
+.kicker{font-family:var(--f-mono);font-size:clamp(.72rem,1vw,.85rem);letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+.slide h2{font-size:clamp(1.7rem,4.2vw,3.4rem)}
+.lead{font-size:clamp(1.05rem,2.1vw,1.7rem);color:var(--mute);max-width:60ch}
+.grid{display:grid;gap:clamp(10px,1.4vw,18px)}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:760px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(12px,1.6vw,20px)}
+.card h3{font-size:clamp(1.1rem,2.1vw,1.75rem);margin-bottom:6px}
+.card p,.card li{font-size:clamp(1rem,1.75vw,1.45rem)}
+.card ul{padding-left:1.1em} .card li{margin:4px 0}
+.pill{display:inline-block;font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid currentColor}
+.banner{border-radius:12px;padding:12px 16px;font-size:clamp(1rem,1.8vw,1.45rem);background:rgba(47,209,192,.1);border:1px solid rgba(47,209,192,.35)}
+.banner.q{background:rgba(255,178,63,.1);border-color:rgba(255,178,63,.4)}
+.banner b{color:var(--teal)} .banner.q b{color:var(--amber)}
+.big{font-family:var(--f-display);font-size:clamp(2.4rem,7vw,5.5rem);line-height:1}
+.fuente{font-size:clamp(.78rem,1.1vw,.95rem);color:var(--mute)}
+.ic{font-size:clamp(1.7rem,3.6vw,3rem);line-height:1}
+
+/* portada */
+.hero{justify-content:center;gap:18px;background:radial-gradient(1000px 600px at 85% 30%,rgba(255,98,121,.16),transparent 60%),radial-gradient(800px 500px at 10% 90%,rgba(47,209,192,.12),transparent 60%)}
+.hero h1{font-size:clamp(2.6rem,7.5vw,6rem)}
+.hero .dots{display:flex;gap:10px;margin-top:8px}
+.hero .dots i{width:16px;height:16px;border-radius:50%;background:var(--panel-2);border:1px solid var(--line)}
+.hero .dots i.s{background:var(--amber);box-shadow:0 0 18px var(--amber)}
+.hero .dots i.c{background:var(--coral)}
+
+/* votación del hook */
+.vote{display:flex;gap:14px;flex-wrap:wrap}
+.vote button{flex:1;min-width:150px;border-radius:14px;padding:16px;background:var(--panel);border:2px solid var(--line);text-align:left}
+.vote button b{display:block;font-family:var(--f-display);font-size:clamp(1.3rem,2.4vw,2rem)}
+.vote button span{font-family:var(--f-mono);font-size:clamp(1.6rem,3vw,2.6rem);color:var(--amber)}
+
+/* línea de tiempo del contagio */
+.tl{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:6px}
+.tl .seg{padding:14px 14px 12px;border-top:6px solid var(--line)}
+.tl .seg:nth-child(1){border-color:var(--teal)} .tl .seg:nth-child(2){border-color:var(--amber)} .tl .seg:nth-child(3){border-color:var(--coral)}
+.tl h3{font-size:clamp(1.05rem,2vw,1.6rem)} .tl p{color:var(--mute);font-size:clamp(.95rem,1.65vw,1.35rem)}
+@media (max-width:760px){.tl{grid-template-columns:1fr}}
+
+/* tabla */
+table.cmp{width:100%;border-collapse:collapse;font-size:clamp(.9rem,1.65vw,1.35rem)}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+table.cmp thead th{font-family:var(--f-display);font-size:clamp(1.05rem,1.9vw,1.6rem)}
+table.cmp tbody th{color:var(--mute);font-weight:700;width:22%}
+
+/* simulación */
+.simwrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:clamp(12px,2vw,24px);align-items:start}
+@media (max-width:860px){.simwrap{grid-template-columns:1fr}}
+.curso{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(6px,1vw,12px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(10px,1.6vw,18px)}
+.est{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-size:clamp(.7rem,1.1vw,.95rem);background:var(--panel-2);border:2px solid var(--line);transition:background .3s,border-color .3s,transform .3s;position:relative}
+.est.inf{background:rgba(255,178,63,.25);border-color:var(--amber)}
+.est.sin{background:var(--coral);border-color:var(--coral);color:#071226;font-weight:700}
+.est.prot{border-style:dashed;border-color:var(--teal)}
+.est.cero::after{content:'★';position:absolute;top:-10px;right:-6px;color:var(--amber);font-size:1.1rem;text-shadow:0 0 8px #000}
+.est.nuevo{transform:scale(1.12)}
+.ctrl{display:flex;flex-direction:column;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:12px 16px;font-family:var(--f-display);font-weight:700;font-size:clamp(.95rem,1.4vw,1.15rem);background:var(--teal);color:#071226;min-height:48px}
+.btn.alt{background:var(--panel-2);color:var(--text);border:1px solid var(--line)}
+.btn.warn{background:var(--amber)}
+.btn:disabled{opacity:.4;cursor:default}
+.toggle{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:clamp(.92rem,1.3vw,1.08rem)}
+.toggle input{width:22px;height:22px;accent-color:var(--teal)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-family:var(--f-mono);font-size:clamp(1.4rem,2.6vw,2.1rem)}
+.stat span{font-size:.78rem;color:var(--mute)}
+.leyenda{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;color:var(--mute)}
+.leyenda i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:5px;border:2px solid var(--line);background:var(--panel-2)}
+.leyenda i.inf{background:rgba(255,178,63,.25);border-color:var(--amber)} .leyenda i.sin{background:var(--coral);border-color:var(--coral)} .leyenda i.prot{border-style:dashed;border-color:var(--teal)}
+.msg{font-size:clamp(1rem,1.6vw,1.3rem);min-height:2.6em}
+
+/* quiz tipo Kahoot */
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.qtop .mono{color:var(--mute)}
+.qbar{height:8px;border-radius:4px;background:var(--panel-2);overflow:hidden;flex:1;min-width:160px}
+.qbar i{display:block;height:100%;width:100%;background:var(--amber);transition:width 1s linear}
+.qtxt{font-family:var(--f-display);font-size:clamp(1.35rem,3vw,2.3rem);text-align:center;margin:6px auto;max-width:28ch}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.2vw,14px)}
+@media (max-width:640px){.ops{grid-template-columns:1fr}}
+.op{display:flex;align-items:center;gap:14px;border-radius:12px;padding:clamp(12px,1.8vw,22px);min-height:clamp(64px,9vh,110px);font-size:clamp(1rem,1.75vw,1.45rem);font-weight:700;color:#fff;text-align:left;transition:opacity .25s,transform .15s}
+.op:hover{transform:translateY(-2px)}
+.op .sh{font-size:clamp(1.2rem,2vw,1.8rem);flex:none;width:1.4em;text-align:center}
+.op.k1{background:var(--k1)} .op.k2{background:var(--k2)} .op.k3{background:var(--k3)} .op.k4{background:var(--k4)}
+.ops.rev .op{opacity:.35} .ops.rev .op.ok{opacity:1;outline:4px solid #fff;outline-offset:2px}
+.ops.rev .op.mal{opacity:.6}
+.expl{border-radius:12px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);font-size:clamp(1rem,1.8vw,1.45rem)}
+.expl b{color:var(--teal)}
+.final{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.final .big{color:var(--amber)}
+
+/* semáforo */
+.sem .card{border-width:2px}
+.sem .v{border-color:var(--lime)} .sem .a{border-color:var(--amber)} .sem .r{border-color:var(--coral)}
+.sem .card h3{display:flex;gap:10px;align-items:center}
+.sem .card h3 i{width:22px;height:22px;border-radius:50%;display:inline-block}
+
+/* barra inferior */
+.nav{position:fixed;left:0;right:0;bottom:0;height:58px;display:flex;align-items:center;gap:10px;padding:0 14px;background:rgba(7,18,38,.92);border-top:1px solid var(--line);z-index:20}
+.nav .b{border-radius:10px;padding:8px 12px;border:1px solid var(--line);background:var(--panel);font-family:var(--f-display);font-weight:600;font-size:.9rem;min-height:40px}
+.nav .sp{flex:1}
+.nav .prog{flex:1;height:4px;border-radius:2px;background:var(--panel-2);overflow:hidden;max-width:420px}
+.nav .prog i{display:block;height:100%;background:var(--teal);width:0;transition:width .3s}
+.nav .lbl{font-family:var(--f-mono);font-size:.8rem;color:var(--mute);white-space:nowrap}
+.nav a.b{text-decoration:none;color:var(--text)}
+@media (max-width:640px){.nav .hide-s{display:none}}
+.notas{position:fixed;left:14px;right:14px;bottom:66px;max-height:42vh;overflow:auto;background:#0b1830;border:1px solid var(--amber);border-radius:12px;padding:14px 16px;z-index:25;font-size:.98rem}
+.notas b{color:var(--amber);font-family:var(--f-display)}
+.notas .t{font-family:var(--f-mono);font-size:.78rem;color:var(--mute);margin-left:6px}
+</style>
+</head>
+<body>
+<script src="../../firebase/df.js?v=20261104e"></script>
+<main class="deck" id="deck" aria-live="polite"></main>
+<aside class="notas" id="notas" hidden aria-label="Notas para el profe"></aside>
+<nav class="nav" aria-label="Navegación de la presentación">
+  <a class="b hide-s" href="../../index.html" title="Volver a El Mundo de Felipe">‹ EMF</a>
+  <button class="b" id="prev" aria-label="Diapositiva anterior">←</button>
+  <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+  <span class="lbl" id="lbl">1 / 1</span>
+  <span class="sp"></span>
+  <button class="b" id="btnNotas" aria-pressed="false" title="Tecla N">Notas</button>
+  <button class="b hide-s" id="btnFull" title="Tecla F">Pantalla completa</button>
+  <button class="b" id="next" aria-label="Diapositiva siguiente">→</button>
+</nav>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* =====================================================================
+   DIAPOSITIVAS. Cada una: html (contenido), notas (para el profe) y t (tiempo sugerido).
+   ===================================================================== */
+const SLIDES = [
+  { t: '1 min', notas: 'Portada. Sesión 11 de la Unidad 3, ajustada al cierre de año: sin actividades prácticas. Clase corta, cadena de contagio en pantalla y quiz de cierre del bloque de barreras defensivas (OA4 · IE 18).',
+    html: `<div class="slide hero">
+      <div class="kicker">7° Básico · Biología · Unidad 3 · Sesión 11</div>
+      <h1>Contagio<br>silencioso</h1>
+      <p class="lead">Gripe, VPH y VIH: microbios que pasan de persona en persona sin que nadie se dé cuenta.</p>
+      <div class="dots" aria-hidden="true"><i></i><i class="s"></i><i></i><i></i><i class="s"></i><i></i><i class="c"></i><i></i><i class="s"></i><i></i></div>
+      <p class="fuente">OA4 · IE 18 · Prof. Felipe Jiménez</p></div>` },
+
+  { t: '5 min', notas: 'Hook. Lee la pregunta y pide que levanten la mano. Anota los votos con los botones (cada clic suma uno; clic derecho o mantener presionado resta). No reveles la respuesta todavía: la idea es que «sí, cualquiera de nosotros» es la respuesta correcta.',
+    html: `<div class="slide">
+      <div class="kicker">Para empezar</div>
+      <h2>¿Alguien aquí podría estar contagiando algo ahora mismo, sin saberlo?</h2>
+      <p class="lead">Levanten la mano. Sin pensarlo mucho.</p>
+      <div class="vote" id="vote">
+        <button data-v="0"><b>Sí</b><span>0</span></button>
+        <button data-v="1"><b>No</b><span>0</span></button>
+        <button data-v="2"><b>No sé</b><span>0</span></button>
+      </div>
+      <div class="banner q"><b>Pista:</b> ¿te has sentido bien un día y enfermo al siguiente? ¿Qué pasó el día anterior?</div></div>` },
+
+  { t: '4 min', notas: 'Idea central. Muchos microbios se contagian antes de que aparezcan los síntomas, o en personas que nunca los tienen (portadores asintomáticos). Por eso «me siento bien» no significa «no contagio». Dato de la gripe: se puede contagiar desde un día antes de los síntomas, que aparecen unos dos días después del contagio (CDC).',
+    html: `<div class="slide">
+      <div class="kicker">La idea clave</div>
+      <h2>«Me siento bien» no es lo mismo que «no contagio»</h2>
+      <div class="tl">
+        <div class="seg"><h3>1 · Me contagio</h3><p>El microbio entra. Todavía no siento nada.</p></div>
+        <div class="seg"><h3>2 · Incubación</h3><p>El microbio se multiplica. Puedo contagiar a otros sin saberlo.</p></div>
+        <div class="seg"><h3>3 · Síntomas</h3><p>Recién ahora me doy cuenta. Pero ya pasé por muchos lugares.</p></div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>Periodo de incubación</h3><p>El tiempo entre el contagio y los primeros síntomas.</p></div>
+        <div class="card"><h3>Portador asintomático</h3><p>Una persona que tiene el microbio y puede transmitirlo, pero no tiene síntomas.</p></div>
+      </div>
+      <div class="banner"><b>Gripe:</b> se puede contagiar desde un día antes de tener síntomas. <span class="fuente">Fuente: CDC.</span></div></div>` },
+
+  { t: '4 min', notas: 'Gripe (influenza). Virus respiratorio. Se transmite sobre todo por gotitas al toser, estornudar o hablar; con menos frecuencia, al tocar superficies y luego la boca, la nariz o los ojos. La vacuna se pone cada año porque el virus cambia. Un estudio de hogares de los CDC encontró que el 8 % de las personas con influenza confirmada no tenía síntomas.',
+    html: `<div class="slide">
+      <div class="kicker">Caso 1 · Virus respiratorio</div>
+      <h2>Gripe (influenza)</h2>
+      <div class="grid g3">
+        <div class="card"><div class="ic">💨</div><h3>Cómo se contagia</h3><p>Gotitas al toser, estornudar o hablar. A veces, por tocar superficies y luego la cara.</p></div>
+        <div class="card"><div class="ic">🤫</div><h3>Por qué es silenciosa</h3><p>Se contagia desde un día antes de los síntomas. Algunas personas nunca los tienen.</p></div>
+        <div class="card"><div class="ic">🛡️</div><h3>Cómo se previene</h3><p>Vacuna cada año, taparse al toser, lavarse las manos y quedarse en casa si estás enfermo.</p></div>
+      </div>
+      <div class="banner"><b>¿Por qué una vacuna cada año?</b> Porque el virus de la gripe cambia: la memoria del año pasado puede no reconocerlo.</div>
+      <p class="fuente">Fuente: CDC, «Cómo se propaga la influenza».</p></div>` },
+
+  { t: '4 min', notas: 'VPH (virus del papiloma humano). Se transmite por contacto sexual. La mayoría de las infecciones no da síntomas y el cuerpo las elimina, pero algunos tipos pueden causar cáncer años después (cuello del útero, ano, pene, boca). En Chile la vacuna es gratuita y obligatoria: desde 2024, con la vacuna nonavalente, se aplica una sola dosis en 4° básico, a niñas y niños (ChileAtiende / Minsal). Probablemente muchos estudiantes ya la recibieron. Trátalo con naturalidad y sin detalles innecesarios.',
+    html: `<div class="slide">
+      <div class="kicker">Caso 2 · Infección de transmisión sexual</div>
+      <h2>VPH · Virus del papiloma humano</h2>
+      <div class="grid g3">
+        <div class="card"><div class="ic">🔗</div><h3>Cómo se contagia</h3><p>Por contacto sexual.</p></div>
+        <div class="card"><div class="ic">🤫</div><h3>Por qué es silencioso</h3><p>La mayoría de las personas no tiene síntomas. Algunos tipos pueden causar cáncer muchos años después.</p></div>
+        <div class="card"><div class="ic">💉</div><h3>Cómo se previene</h3><p>Una vacuna que se pone en el colegio, en 4° básico, a niñas y niños. Además, el preservativo.</p></div>
+      </div>
+      <div class="banner"><b>¿Te acuerdas?</b> Muchos de ustedes ya recibieron esta vacuna en el colegio. Es gratis y protege antes de cualquier contacto con el virus.</div>
+      <p class="fuente">Fuente: ChileAtiende y Minsal, vacuna contra el VPH (dosis única en 4° básico desde 2024).</p></div>` },
+
+  { t: '4 min', notas: 'VIH. Ataca a los linfocitos T colaboradores (CD4), que coordinan la tercera barrera. Puede pasar años sin síntomas, por eso la única forma de saber es hacerse el examen. No se transmite por abrazos, besos ni por compartir vasos. Con tratamiento antirretroviral se puede vivir muchos años y, si el virus queda indetectable, no se transmite por vía sexual. Ya lo vieron en el Congreso de inmunólogos: aquí basta con recordarlo.',
+    html: `<div class="slide">
+      <div class="kicker">Caso 3 · El virus que ataca a la defensa</div>
+      <h2>VIH · Virus de inmunodeficiencia humana</h2>
+      <div class="grid g3">
+        <div class="card"><div class="ic">🩸</div><h3>Cómo se contagia</h3><p>Por sangre, por relaciones sexuales sin protección y de madre a hijo en el embarazo, el parto o la lactancia.</p></div>
+        <div class="card"><div class="ic">🤫</div><h3>Por qué es silencioso</h3><p>Puede pasar años sin síntomas. La única forma de saberlo es hacerse el examen.</p></div>
+        <div class="card"><div class="ic">🛡️</div><h3>Cómo se previene</h3><p>Preservativo, examen y tratamiento. Con tratamiento, el virus puede quedar indetectable.</p></div>
+      </div>
+      <div class="banner q"><b>No se transmite</b> por abrazos, besos, compartir vasos ni útiles escolares.</div></div>` },
+
+  { t: '3 min', notas: 'Resumen comparativo. Pide que copien la tabla en el cuaderno, o solo la fila «Cómo se previene» si hay poco tiempo.',
+    html: `<div class="slide">
+      <div class="kicker">Resumen</div>
+      <h2>Tres contagios silenciosos</h2>
+      <div class="card" style="padding:0;overflow:auto"><table class="cmp">
+        <thead><tr><th></th><th style="color:var(--teal)">Gripe</th><th style="color:var(--violet)">VPH</th><th style="color:var(--coral)">VIH</th></tr></thead>
+        <tbody>
+          <tr><th>Cómo se contagia</th><td>Gotitas al toser, estornudar o hablar</td><td>Contacto sexual</td><td>Sangre, relaciones sexuales sin protección, de madre a hijo</td></tr>
+          <tr><th>Por qué es silencioso</th><td>Contagia un día antes de los síntomas</td><td>Casi nunca da síntomas</td><td>Años sin síntomas</td></tr>
+          <tr><th>Cómo se previene</th><td>Vacuna anual, taparse al toser, lavado de manos</td><td>Vacuna en 4° básico y preservativo</td><td>Preservativo, examen y tratamiento</td></tr>
+        </tbody></table></div>
+      <div class="banner"><b>En tu cuaderno:</b> copia al menos la fila «Cómo se previene».</div></div>` },
+
+  { t: '3 min', notas: 'Conexión con lo que ya saben: la vacuna entrega un antígeno y deja linfocitos de memoria (tercera barrera). El VIH es distinto: ataca justamente a los linfocitos T colaboradores, los «directores de orquesta» de la tercera barrera.',
+    html: `<div class="slide">
+      <div class="kicker">Conectemos con la tercera barrera</div>
+      <h2>Vacunas y VIH: dos caras de la misma barrera</h2>
+      <div class="grid g2">
+        <div class="card" style="border-color:var(--teal)"><div class="ic">💉</div><h3>Una vacuna</h3><p>Entrega un antígeno sin causar la enfermedad grave. Quedan <b>linfocitos de memoria</b>: si el microbio llega, la respuesta es rápida y fuerte.</p></div>
+        <div class="card" style="border-color:var(--coral)"><div class="ic">🎯</div><h3>El VIH</h3><p>Ataca a los <b>linfocitos T colaboradores (CD4)</b>, que coordinan toda la tercera barrera. Sin ellos, el cuerpo no organiza bien su defensa.</p></div>
+      </div>
+      <div class="banner q"><b>Pregunta:</b> ¿por qué una vacuna protege también a quienes no se la pusieron?</div></div>` },
+
+  { t: '10 min', notas: 'Cadena de contagio (reemplaza la simulación con vasos). 32 estudiantes; uno es el paciente cero y nadie sabe quién es. Cada «día», cada persona contagiosa conversa con 2 compañeros al azar y puede contagiarlos. Los síntomas aparecen 2 días después del contagio: hasta entonces la persona contagia sin saberlo. Ronda 1: avanza 5 o 6 días SIN prevención y pregunta cuántos creen que están contagiados; después presiona «Revelar contagios». Ronda 2: reinicia, activa «Con prevención» y repite: la cadena crece más lento. Al final, revela al paciente cero (estrella).',
+    html: `<div class="slide">
+      <div class="kicker">Modelo · Cadena de contagio</div>
+      <h2>Un curso, un paciente cero, nadie lo sabe</h2>
+      <div class="simwrap">
+        <div>
+          <div class="curso" id="curso" aria-label="Curso simulado de 32 estudiantes"></div>
+          <div class="leyenda" style="margin-top:10px"><span><i></i>Sano</span><span><i class="inf"></i>Contagiado sin síntomas (oculto)</span><span><i class="sin"></i>Con síntomas</span><span><i class="prot"></i>Vacunado</span></div>
+        </div>
+        <div class="ctrl">
+          <div class="stats"><div class="stat"><b id="sDia">0</b><span>día</span></div><div class="stat"><b id="sSin">0</b><span>con síntomas</span></div><div class="stat"><b id="sReal">?</b><span>contagiados</span></div></div>
+          <label class="toggle"><input type="checkbox" id="prev2"> Con prevención: vacuna, taparse al toser, lavado de manos</label>
+          <button class="btn" id="bDia">Siguiente día →</button>
+          <button class="btn warn" id="bRev">Revelar contagios</button>
+          <button class="btn alt" id="bReset">Reiniciar</button>
+          <p class="msg" id="simMsg">Presiona «Siguiente día». Hay un paciente cero, pero nadie sabe quién es.</p>
+        </div>
+      </div></div>` },
+
+  { t: '4 min', notas: 'Discusión breve. Pide 3 o 4 respuestas. Buenas respuestas: taparse al toser con el antebrazo, lavarse las manos, vacunarse, quedarse en casa si estás enfermo, usar preservativo, hacerse el examen. La idea: muchas medidas protegen a otros además de a uno mismo.',
+    html: `<div class="slide">
+      <div class="kicker">Para conversar</div>
+      <h2>¿Qué cambió la cadena de contagio?</h2>
+      <div class="grid g3">
+        <div class="card"><div class="ic">🤧</div><h3>Taparse al toser</h3><p>Con el antebrazo, no con la mano.</p></div>
+        <div class="card"><div class="ic">🧼</div><h3>Lavarse las manos</h3><p>Antes de comer y después del baño.</p></div>
+        <div class="card"><div class="ic">💉</div><h3>Vacunarse</h3><p>Protege a quien se vacuna y corta la cadena para los demás.</p></div>
+      </div>
+      <div class="banner q"><b>Pregunta:</b> ¿qué medida cuesta poco y protege a otros además de a ti?</div></div>` },
+
+  { t: '25 min', quiz: true, notas: 'Quiz de cierre del bloque de Barreras defensivas (reemplaza al Kahoot). 12 preguntas, 20 segundos cada una. Proyectado: los estudiantes responden levantando la mano o con tarjetas de colores, y tú presionas la opción con más votos para ver la explicación. En el celular, cada estudiante puede jugarlo solo y guardar su resultado en su cuenta al final.',
+    html: `<div class="slide" id="quizSlide">
+      <div class="kicker">Quiz de cierre · Barreras defensivas</div>
+      <div id="quiz"></div></div>` },
+
+  { t: '5 min', notas: 'Opcional, solo si esta es la última clase del año con el curso: Semáforo de metacognición de la unidad (estaba planificado para la sesión 13). Cada estudiante anota en el cuaderno su color para cada bloque y, si marca amarillo o rojo, un compromiso de estudio.',
+    html: `<div class="slide sem">
+      <div class="kicker">Opcional · Si es nuestra última clase del año</div>
+      <h2>Semáforo de la unidad</h2>
+      <p class="lead">Anota en tu cuaderno un color para cada bloque: microorganismos, biotecnología y barreras defensivas.</p>
+      <div class="grid g3">
+        <div class="card v"><h3><i style="background:var(--lime)"></i>Verde</h3><p>Lo domino y podría explicárselo a otro.</p></div>
+        <div class="card a"><h3><i style="background:var(--amber)"></i>Amarillo</h3><p>Lo entiendo, pero necesito practicar.</p></div>
+        <div class="card r"><h3><i style="background:var(--coral)"></i>Rojo</h3><p>Necesito que lo revisemos.</p></div>
+      </div>
+      <div class="banner"><b>Si marcaste amarillo o rojo:</b> escribe un compromiso concreto, por ejemplo: «repasar la tabla de las tres barreras».</div></div>` },
+
+  { t: '3 min', notas: 'Cierre. Pregunta de bitácora. Agradece el año.',
+    html: `<div class="slide hero">
+      <div class="kicker">Bitácora de Aprendizaje Científico</div>
+      <h2 style="font-size:clamp(1.8rem,4.5vw,3.4rem)">¿Qué medida de prevención cuesta poco y protege a otros además de a ti?</h2>
+      <p class="lead">Escríbela en tu bitácora y explica qué parte de la cadena de contagio corta.</p>
+      <div class="dots" aria-hidden="true"><i class="s"></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i><i></i></div></div>` }
+];
+
+/* =====================================================================
+   NAVEGACIÓN
+   ===================================================================== */
+const deck = $('deck');
+deck.innerHTML = SLIDES.map(s => s.html).join('');
+const els = [...deck.querySelectorAll('.slide')];
+let cur = 0;
+try { const h = parseInt(location.hash.replace('#', ''), 10); if (h >= 1 && h <= els.length) cur = h - 1; } catch (e) {}
+function goTo(i){
+  cur = Math.max(0, Math.min(els.length - 1, i));
+  els.forEach((e, k) => { e.classList.toggle('on', k === cur); e.setAttribute('aria-hidden', k === cur ? 'false' : 'true'); });
+  $('lbl').textContent = (cur + 1) + ' / ' + els.length;
+  $('progBar').style.width = ((cur + 1) / els.length * 100) + '%';
+  $('prev').disabled = cur === 0; $('next').disabled = cur === els.length - 1;
+  const s = SLIDES[cur];
+  $('notas').innerHTML = `<b>Notas para el profe</b><span class="t">${esc(s.t || '')}</span><p style="margin-top:6px">${esc(s.notas || '')}</p>`;
+  try { history.replaceState(null, '', '#' + (cur + 1)); } catch (e) {}
+  if (s.quiz) Quiz.entrar(); else Quiz.salir();
+}
+$('prev').onclick = () => goTo(cur - 1);
+$('next').onclick = () => goTo(cur + 1);
+$('btnNotas').onclick = () => { const n = $('notas'); n.hidden = !n.hidden; $('btnNotas').setAttribute('aria-pressed', String(!n.hidden)); };
+$('btnFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.target.closest('button'))) { e.preventDefault(); goTo(cur + 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(cur - 1); }
+  else if (e.key === 'n' || e.key === 'N') $('btnNotas').click();
+  else if (e.key === 'f' || e.key === 'F') $('btnFull').click();
+});
+
+/* votación del hook: clic suma, clic derecho resta */
+document.querySelectorAll('#vote button').forEach(b => {
+  const span = b.querySelector('span'); let n = 0;
+  const pon = v => { n = Math.max(0, v); span.textContent = n; };
+  b.addEventListener('click', () => pon(n + 1));
+  b.addEventListener('contextmenu', e => { e.preventDefault(); pon(n - 1); });
+});
+
+/* =====================================================================
+   CADENA DE CONTAGIO
+   Modelo simple: cada persona contagiosa conversa con 2 compañeros al azar por día.
+   Sin prevención contagia con 50 % de probabilidad; con prevención, 15 % (y un cuarto del curso está vacunado).
+   Los síntomas aparecen 2 días después del contagio.
+   ===================================================================== */
+const Sim = (() => {
+  const N = 32, CONTACTOS = 2, INCUB = 2;
+  let est, dia, revelado;
+  const curso = $('curso');
+  curso.innerHTML = Array.from({ length: N }, (_, i) => `<div class="est" data-i="${i}">${i + 1}</div>`).join('');
+  const nodos = [...curso.children];
+  function reset(){
+    const prevOn = $('prev2').checked;
+    est = Array.from({ length: N }, () => ({ inf: -1, vac: false }));
+    if (prevOn) { const idx = [...Array(N).keys()].sort(() => Math.random() - .5).slice(0, 8); idx.forEach(i => est[i].vac = true); }
+    let cero; do { cero = Math.floor(Math.random() * N); } while (est[cero].vac);
+    est[cero].inf = 0; est[cero].cero = true;
+    dia = 0; revelado = false;
+    $('simMsg').textContent = prevOn ? 'Con prevención: 8 compañeros están vacunados y todos se tapan al toser. Presiona «Siguiente día».' : 'Presiona «Siguiente día». Hay un paciente cero, pero nadie sabe quién es.';
+    pinta();
+  }
+  function paso(){
+    const p = $('prev2').checked ? 0.15 : 0.5;
+    const nuevos = [];
+    est.forEach((e, i) => {
+      if (e.inf < 0 || e.inf >= dia + 1) return;            // solo contagia quien ya estaba contagiado antes de hoy
+      for (let c = 0; c < CONTACTOS; c++) {
+        const j = Math.floor(Math.random() * N);
+        if (j === i || est[j].inf >= 0 || est[j].vac) continue;
+        if (Math.random() < p) { est[j].inf = dia + 1; nuevos.push(j); }
+      }
+    });
+    dia++;
+    pinta(nuevos);
+    const sin = est.filter(e => e.inf >= 0 && dia - e.inf >= INCUB).length;
+    const real = est.filter(e => e.inf >= 0).length;
+    $('simMsg').textContent = sin === 0 ? `Día ${dia}: nadie tiene síntomas todavía. ¿Cuántos crees que ya están contagiados?`
+      : `Día ${dia}: ${sin} con síntomas. ${revelado ? `En realidad hay ${real} contagiados.` : '¿Cuántos más crees que están contagiados sin saberlo?'}`;
+    if (real >= N - est.filter(e => e.vac).length) $('simMsg').textContent += ' Ya no queda nadie más a quien contagiar.';
+  }
+  function pinta(nuevos = []){
+    nodos.forEach((n, i) => {
+      const e = est[i], sint = e.inf >= 0 && dia - e.inf >= INCUB;
+      n.className = 'est' + (e.vac ? ' prot' : '') + (sint ? ' sin' : (revelado && e.inf >= 0 ? ' inf' : '')) + (revelado && e.cero ? ' cero' : '') + (nuevos.includes(i) && revelado ? ' nuevo' : '');
+      n.setAttribute('aria-label', 'Estudiante ' + (i + 1) + (sint ? ', con síntomas' : (revelado && e.inf >= 0 ? ', contagiado sin síntomas' : '')) + (e.vac ? ', vacunado' : ''));
+    });
+    $('sDia').textContent = dia;
+    $('sSin').textContent = est.filter(e => e.inf >= 0 && dia - e.inf >= INCUB).length;
+    $('sReal').textContent = revelado ? est.filter(e => e.inf >= 0).length : '?';
+    $('bRev').textContent = revelado ? 'Ocultar contagios' : 'Revelar contagios';
+    setTimeout(() => nodos.forEach(n => n.classList.remove('nuevo')), 500);
+  }
+  $('bDia').onclick = paso;
+  $('bRev').onclick = () => { revelado = !revelado; pinta(); if (revelado) { const real = est.filter(e => e.inf >= 0).length, sin = +$('sSin').textContent; $('simMsg').textContent = `Hay ${real} contagiados, pero solo ${sin} lo saben. La estrella es el paciente cero.`; } };
+  $('bReset').onclick = reset;
+  $('prev2').onchange = reset;
+  reset();
+  return { reset };
+})();
+
+/* =====================================================================
+   QUIZ DE CIERRE (estilo Kahoot). Las respuestas correctas se reparten 3 por letra
+   y la correcta nunca es la alternativa más larga.
+   ===================================================================== */
+const PREG = [
+  { q: '¿Cuál de estas es parte de la primera barrera?', o: ['Los linfocitos B', 'Los anticuerpos', 'La fiebre', 'La piel'], c: 3, e: 'La primera barrera impide la entrada: piel, mucosas, lágrimas, saliva y ácido del estómago.' },
+  { q: 'En la inflamación, ¿qué células llegan primero a comerse a los microbios?', o: ['Neutrófilos', 'Linfocitos T', 'Glóbulos rojos', 'Plaquetas'], c: 0, e: 'Los neutrófilos llegan primero y fagocitan a los microbios; después llegan los macrófagos.' },
+  { q: '¿Qué hace especial a la tercera barrera?', o: ['Es igual para todos los microbios', 'Solo actúa en la piel', 'Es específica y recuerda', 'No usa células'], c: 2, e: 'Reconoce a cada microbio (es específica) y deja linfocitos de memoria.' },
+  { q: '¿Qué le entrega una vacuna al cuerpo?', o: ['Antibióticos para siempre', 'Un antígeno sin la enfermedad', 'Glóbulos rojos nuevos y sanos', 'Anticuerpos de otra persona adulta'], c: 1, e: 'Entrega un antígeno (un microbio debilitado, muerto o una parte de él) para que se forme memoria.' },
+  { q: 'Martina es alérgica al maní. ¿Por qué no reaccionó la primera vez que lo comió?', o: ['Porque el maní era distinto', 'Porque no tenía linfocitos', 'Porque la alergia se contagia', 'Fue la sensibilización'], c: 3, e: 'En el primer encuentro el cuerpo fabrica los anticuerpos sin dar síntomas: es la sensibilización.' },
+  { q: 'En una enfermedad autoinmune, el sistema inmune ataca…', o: ['a un virus', 'a algo inofensivo de afuera', 'al propio cuerpo', 'a un órgano donado'], c: 2, e: 'Autoinmunidad: los linfocitos atacan un tejido del propio cuerpo, como si fuera un microbio.' },
+  { q: '¿Para qué toma inmunosupresores una persona con un trasplante?', o: ['Frenan la tercera barrera', 'Para curar resfríos', 'Para fabricar insulina', 'Para tener más anticuerpos y defensas'], c: 0, e: 'Frenan a la tercera barrera para que no ataque el órgano donado. Por eso hay que cuidarse más de las infecciones.' },
+  { q: '¿Desde cuándo puede contagiar la gripe una persona?', o: ['Solo cuando tiene fiebre', 'Desde un día antes', 'Solo después de una semana enferma', 'Nunca, si se siente bien'], c: 1, e: 'Se puede contagiar desde un día antes de tener síntomas: por eso es un contagio silencioso.' },
+  { q: '¿Por qué decimos que el VPH es un contagio silencioso?', o: ['Porque nunca causa nada', 'Porque se transmite por el aire', 'Porque solo afecta a los adultos mayores', 'Casi nunca da síntomas'], c: 3, e: 'La mayoría de las personas con VPH no tiene síntomas, pero algunos tipos pueden causar cáncer años después.' },
+  { q: '¿Qué células ataca el VIH?', o: ['Glóbulos rojos', 'Neutrófilos', 'Linfocitos T CD4', 'Células de la piel'], c: 2, e: 'El VIH destruye a los linfocitos T colaboradores (CD4), que coordinan la tercera barrera.' },
+  { q: '¿Cómo NO se transmite el VIH?', o: ['Con un abrazo', 'Por sangre', 'Por relaciones sexuales sin protección', 'De madre a hijo en el embarazo'], c: 0, e: 'El VIH no se transmite por abrazos, besos ni por compartir vasos o útiles.' },
+  { q: 'En la cadena de contagio, ¿qué pasó cuando el curso usó prevención?', o: ['Se contagiaron todos más rápido', 'Creció más lento', 'El paciente cero se curó solo', 'No cambió absolutamente nada'], c: 1, e: 'Con vacunas y medidas simples, cada persona contagia a menos compañeros y la cadena crece más lento.' }
+];
+const FORMAS = ['▲', '◆', '●', '■'];
+const Quiz = (() => {
+  const box = $('quiz');
+  let i = 0, ok = 0, t = null, seg = 20, resp = false, activo = false, empezado = false;
+  function inicio(){
+    box.innerHTML = `<div class="final" style="margin-top:4vh">
+      <div class="big">12</div><h2>preguntas de cierre</h2>
+      <p class="lead" style="text-align:center">Barreras, vacunas, alergias y contagios silenciosos. 20 segundos por pregunta.</p>
+      <button class="btn" id="qGo" style="min-width:220px">Empezar</button>
+      <p class="fuente">En la sala: respondan con la mano o con tarjetas de colores. En el celular: juégalo solo y guarda tu resultado.</p></div>`;
+    $('qGo').onclick = () => { empezado = true; i = 0; ok = 0; pregunta(); };
+  }
+  function pregunta(){
+    resp = false; seg = 20;
+    const p = PREG[i];
+    box.innerHTML = `<div class="qtop"><span class="mono">Pregunta ${i + 1} de ${PREG.length}</span><div class="qbar"><i id="qT"></i></div><span class="mono" id="qS">20 s</span></div>
+      <div class="qtxt">${esc(p.q)}</div>
+      <div class="ops" id="qOps">${p.o.map((o, k) => `<button class="op k${k + 1}" data-k="${k}"><span class="sh" aria-hidden="true">${FORMAS[k]}</span>${esc(o)}</button>`).join('')}</div>
+      <div id="qE"></div>`;
+    box.querySelectorAll('.op').forEach(b => b.onclick = () => responder(+b.dataset.k));
+    clearInterval(t);
+    requestAnimationFrame(() => { const bar = $('qT'); if (bar) bar.style.width = '100%'; });
+    t = setInterval(() => {
+      seg--; const bar = $('qT'), s = $('qS');
+      if (bar) bar.style.width = (seg / 20 * 100) + '%';
+      if (s) s.textContent = seg + ' s';
+      if (seg <= 0) { clearInterval(t); if (!resp) responder(-1); }
+    }, 1000);
+  }
+  function responder(k){
+    if (resp) return; resp = true; clearInterval(t);
+    const p = PREG[i], bien = k === p.c; if (bien) ok++;
+    const ops = $('qOps'); ops.classList.add('rev');
+    ops.querySelectorAll('.op').forEach((b, j) => { b.disabled = true; if (j === p.c) b.classList.add('ok'); else if (j === k) b.classList.add('mal'); });
+    $('qE').innerHTML = `<div class="expl" style="margin-top:12px"><b>${k < 0 ? '¡Se acabó el tiempo!' : bien ? '¡Correcto!' : 'No era esa.'}</b> ${esc(p.e)}</div>
+      <div style="text-align:center;margin-top:12px"><button class="btn" id="qNext">${i === PREG.length - 1 ? 'Ver resultado' : 'Siguiente pregunta →'}</button></div>`;
+    $('qNext').onclick = () => { i++; if (i < PREG.length) pregunta(); else final(); };
+    $('qNext').focus();
+  }
+  function final(){
+    const msg = ok >= 10 ? '¡Excelente! Dominas las barreras defensivas.' : ok >= 7 ? 'Muy bien. Repasa las preguntas que fallaste.' : 'Vale la pena repasar la unidad: revisa la tabla de las tres barreras.';
+    box.innerHTML = `<div class="final" style="margin-top:3vh"><div class="big">${ok} / ${PREG.length}</div><h2>${esc(msg)}</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" id="qAgain">Jugar de nuevo</button></div><div id="qDF" style="width:min(520px,100%)"></div></div>`;
+    $('qAgain').onclick = () => { i = 0; ok = 0; pregunta(); };
+    try { if (window.DF && DF.ofrecer) DF.ofrecer({ tipo: 'resultado', sim: 'contagio-silencioso', titulo: 'Contagio silencioso · Quiz de cierre', texto: ok + ' de ' + PREG.length, datos: { correctas: ok, total: PREG.length }, contenedor: $('qDF') }); } catch (e) {}
+  }
+  return {
+    entrar(){
+      if (activo) return; activo = true;
+      if (!empezado) inicio();
+      else if (!resp && box.querySelector('.op')) pregunta();   // pregunta a medias: vuelve a empezar su cronómetro
+    },
+    salir(){ activo = false; clearInterval(t); }
+  };
+})();
+goTo(cur);
+})();
+</script>
+</body>
+</html>
