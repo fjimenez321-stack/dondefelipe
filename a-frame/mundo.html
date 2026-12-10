@@ -448,6 +448,16 @@ window.addEventListener('error', function (e) {
           MUNDO.iniciar(window.MUNDOS[id]);
           // (MUNDO.informe con llamadas de dibujo queda solo para la consola: no se muestra)
         };
+        // Celulares: pantallas de densidad 3 dibujan 9 veces más píxeles que lo que se nota.
+        // Se limita la densidad a 1,25: el cambio de nitidez casi no se ve y el juego anda mucho más fluido.
+        var limitarPixeles = function () {
+          var r = escena.renderer;
+          if (!r || !(AFRAME.utils.device.isMobile && AFRAME.utils.device.isMobile())) return;
+          // el tope de 1600 px de A-Frame se calcula con la densidad real (3×) y dejaba la imagen a ~1×:
+          // se quita el tope y se fija la densidad en 1,25 (nítido y liviano)
+          if (r.getPixelRatio() > 1.25) { escena.maxCanvasSize = { width: -1, height: -1 }; r.setPixelRatio(1.25); window.dispatchEvent(new Event('resize')); }
+        };
+        if (escena.renderer) limitarPixeles(); else escena.addEventListener('renderstart', limitarPixeles);
         var cuandoEscena = function () {
           if (escena.hasLoaded) { arrancar(); }
           else { escena.addEventListener('loaded', arrancar); }

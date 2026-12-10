@@ -34,7 +34,65 @@ var est = (function () {
   try { var e = JSON.parse(localStorage.getItem(CLAVE)); if (e && e.args) return e; } catch (e) {}
   return estadoNuevo();
 })();
-function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch (e) {} }
+function guardar() {
+  try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch (e) {}
+  programarSubida();
+}
+
+/* ---- Expediente → panel del profe (pestaña Trabajos, clave «mision-bosque»)
+   Con sesión iniciada se sube solo (unos segundos después de cada avance) y
+   también con el botón «Enviar expediente al profe».                         */
+var CLAVE_TRABAJO = 'mision-bosque';
+var nube = { estado: '', hora: 0 }, subidaT = null;
+function usuarioSitio() { try { return window.DF && DF.usuario ? DF.usuario() : null; } catch (e) { return null; } }
+function programarSubida() {
+  clearTimeout(subidaT);
+  if (!usuarioSitio() || !est.aceptada) return;
+  subidaT = setTimeout(function () { subirTrabajo(); }, 3000);
+}
+function datosTrabajo() {
+  var lst = function (lado) {
+    return Object.keys(ARGS).filter(function (k) { return ARGS[k].lado === lado && est.args[k]; })
+      .map(function (k) { return '• ' + ARGS[k].t + ' (' + ARGS[k].quien + ')'; }).join('\n') || '—';
+  };
+  var P = paso(), idx = { pizarron: 0, comunidad: 1, inmobiliaria: 2, tribunal: 3, sentencia: 4, fin: 5 }[P];
+  var nombres = ['Leyendo el pizarrón', 'Escuchando a los dirigentes', 'Escuchando a la inmobiliaria', 'Camino a la audiencia', 'Redactando la sentencia', 'Sentencia dictada'];
+  var d = [
+    { k: 'Puntos de juicio', v: String(Math.min(100, est.puntos || 0)) + ' / 100' },
+    { k: 'Personas escuchadas', v: ['rosa', 'aurelio', 'matias', 'daniela'].filter(function (x) { return est.hablados[x]; }).map(function (x) { return NPC[x].nombre; }).join(', ') || '—' },
+    // claves fijas (sin contadores): así el CSV del panel junta a todo el curso en las mismas columnas
+    { k: 'Argumentos de la comunidad', v: cuenta('c') + '/' + N_C + '\n' + lst('c') },
+    { k: 'Argumentos de la inmobiliaria', v: cuenta('i') + '/' + N_I + '\n' + lst('i') },
+    { k: 'Preguntas incisivas', v: Object.keys(est.contras).length + '/4\n' + (Object.keys(est.contras).map(function (k) { return '• ' + CONTRAS[k].t; }).join('\n') || '—') }
+  ];
+  var s = est.sentencia || est.borrador, borr = est.sentencia ? '' : ' (borrador)';
+  if (s) {
+    var pond = Object.keys(s.pond || {}).filter(function (k) { return s.pond[k] && ARGS[k]; })
+      .map(function (k) { return (s.pond[k] === 'a' ? 'ACOGE: ' : 'DESESTIMA: ') + ARGS[k].t + ' (' + (ARGS[k].lado === 'c' ? 'comunidad' : 'inmobiliaria') + ')'; });
+    if (s.resol) d.push({ k: 'Resolución' + borr, v: RESOL[s.resol].t });
+    if (pond.length) d.push({ k: 'Considerandos' + borr, v: pond.join('\n') });
+    if (s.fundamentos) d.push({ k: 'Fundamentos' + borr, v: s.fundamentos });
+    if (s.resol === 'condiciones' && s.condiciones) d.push({ k: 'Condiciones' + borr, v: s.condiciones });
+    if (s.reflexion) d.push({ k: 'Reflexión personal' + borr, v: s.reflexion });
+  }
+  return { titulo: 'Misión 3D · El caso del bosque (causa ' + ROL + ')', avance: (idx >= 5 ? '5' : idx) + ' de 5 · ' + nombres[idx], detalle: d };
+}
+function subirTrabajo() {
+  clearTimeout(subidaT);
+  if (!usuarioSitio()) { nube.estado = 'sin-cuenta'; pintarNube(); return Promise.resolve(false); }
+  nube.estado = 'subiendo'; pintarNube();
+  return DF.guardarProgreso(CLAVE_TRABAJO, datosTrabajo())
+    .then(function () { nube.estado = 'ok'; nube.hora = Date.now(); pintarNube(); return true; })
+    .catch(function (e) { nube.estado = 'error'; nube.error = (e && e.message) || ''; pintarNube(); return false; });
+}
+function textoNube() {
+  if (!usuarioSitio()) return '🔒 Entra con tu cuenta para que tu expediente llegue al profe (sección Trabajos).';
+  if (nube.estado === 'subiendo') return '⏳ Enviando expediente…';
+  if (nube.estado === 'ok') return '✓ Expediente enviado al profe · ' + new Date(nube.hora).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) + ' · se actualiza solo a medida que avanzas';
+  if (nube.estado === 'error') return '⚠️ No se pudo enviar (' + nube.error.slice(0, 80) + '). Revisa tu conexión y vuelve a intentar.';
+  return 'Tu expediente se envía solo al profe a medida que avanzas.';
+}
+function pintarNube() { var n = document.getElementById('mbq-nube'); if (n) n.textContent = textoNube(); }
 
 /* ------------------------------------------------------------ argumentos */
 var ARGS = {
@@ -95,20 +153,21 @@ function paso() {
 }
 
 /* ------------------------------------------------------------ lugares */
-var LUG = {
-  pizarron:     { x: 3,   z: 55,  giro: 0,   nombre: 'Pizarrón de noticias' },
-  comunidad:    { x: -10, z: -30, giro: 10,  nombre: 'Junta de vecinos' },
-  inmobiliaria: { x: 28,  z: 2,   giro: -40, nombre: 'Sala de ventas' },
-  tribunal:     { x: -20, z: 40,  giro: 40,  nombre: 'Audiencia del Tribunal Ambiental' }
+var LUG = MUNDO.bq ? MUNDO.bq.LUG : {   // definidos en bosque-entorno.js (mismo mapa)
+  pizarron: { x: 3, z: 55, giro: 0, nombre: 'Pizarrón de noticias' },
+  tribunal: { x: -46, z: 44, giro: 40, nombre: 'Audiencia del Tribunal Ambiental' },
+  comunidad: { x: -62, z: -72, giro: 30, nombre: 'Junta de vecinos' },
+  inmobiliaria: { x: 86, z: -2, giro: -55, nombre: 'Sala de ventas' }
 };
+var MOVIL = !!(MUNDO.bq && MUNDO.bq.MOVIL);
 var NPC = {
   rosa:    { lug: 'comunidad',    dx: -1.6, dz: 1.2, nombre: 'Rosa Lagos',        rol: 'Presidenta del APR Quebrada Alta',
              ropa: '#9c3b4a', pantalon: '#3a3f52', piel: '#c99a78', pelo: '#2b211c', extra: 'moño', lado: 'c' },
   aurelio: { lug: 'comunidad',    dx: 1.6,  dz: 1.0, nombre: 'Aurelio Contreras', rol: 'Dirigente vecinal y brigadista',
              ropa: '#b86a2a', pantalon: '#4a4234', piel: '#a87a5a', pelo: '#bdb6aa', extra: 'jockey', lado: 'c' },
-  matias:  { lug: 'inmobiliaria', dx: -1.4, dz: 2.2, nombre: 'Matías Ferrer',     rol: 'Gerente de proyecto · Altos del Quillay',
+  matias:  { lug: 'inmobiliaria', dx: -1.6, dz: 3.4, nombre: 'Matías Ferrer',     rol: 'Gerente de proyecto · Altos del Quillay',
              ropa: '#25324a', pantalon: '#1e2230', piel: '#d6ab8a', pelo: '#3a2a1e', extra: 'corbata', lado: 'i' },
-  daniela: { lug: 'inmobiliaria', dx: 1.6,  dz: 2.0, nombre: 'Daniela Muñoz',     rol: 'Ingeniera ambiental del proyecto',
+  daniela: { lug: 'inmobiliaria', dx: 1.8,  dz: 3.2, nombre: 'Daniela Muñoz',     rol: 'Ingeniera ambiental del proyecto',
              ropa: '#e9eef2', pantalon: '#35405a', piel: '#c48f6c', pelo: '#1d1612', extra: 'casco', lado: 'i' },
   ministra:{ lug: 'tribunal',     dx: 0,    dz: -0.6, nombre: 'Ministra Carmen Valdés', rol: 'Tribunal Ambiental',
              ropa: '#16161c', pantalon: '#16161c', piel: '#d2a282', pelo: '#5b5550', extra: 'toga', lado: 't' }
@@ -270,11 +329,15 @@ css.textContent = [
 ' backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(230,180,85,.45);border-radius:14px;',
 ' box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden;transition:transform .25s}',
 '#mbq-hud .cab{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;background:linear-gradient(90deg,rgba(230,180,85,.22),transparent)}',
-'#mbq-hud .cab b{flex:1;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#e6b455}',
+'#mbq-hud .cab b{flex:1;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#e6b455;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
 '#mbq-hud .cab .pts{font-weight:800;font-variant-numeric:tabular-nums;color:#f2ece0;background:rgba(230,180,85,.25);padding:2px 8px;border-radius:999px;font-size:12px}',
 '#mbq-hud .cab .fl{opacity:.7;font-size:11px}',
 '#mbq-hud .cuerpo{padding:4px 12px 12px}',
 '#mbq-hud.min .cuerpo{display:none}',
+'#mbq-hud .obj{display:none;font-size:12px;font-weight:600;color:#f2ece0;padding:0 12px 9px;margin-top:-3px}',
+'#mbq-hud.min .obj{display:block}',
+'#mbq-hud .cuerpo{max-height:calc(100vh - 150px);overflow:auto}',
+'@media (pointer:coarse),(max-height:520px){#mbq-hud{width:min(240px,calc(100vw - 12px));font-size:12px;right:6px;top:calc(52px + env(safe-area-inset-top,0))}#mbq-hud .cab{padding:7px 10px}#mbq-hud .cab b{font-size:11px}#mbq-accion{bottom:calc(24px + env(safe-area-inset-bottom,0));padding:14px 24px;font-size:16px}}',
 '#mbq-hud ol{list-style:none;margin:6px 0 8px;padding:0;display:grid;gap:5px}',
 '#mbq-hud li{display:flex;gap:8px;align-items:flex-start;opacity:.55}',
 '#mbq-hud li.hecho{opacity:.75}#mbq-hud li.hecho span.t{text-decoration:line-through}',
@@ -341,6 +404,9 @@ css.textContent = [
 '.mbq-medalla{display:flex;gap:14px;align-items:center;background:#12211f;color:#f2ece0;border-radius:12px;padding:14px 16px;margin:14px 0}',
 '.mbq-medalla .m{font-size:40px}.mbq-medalla b{display:block;font-size:17px;color:#e6b455}',
 '.mbq-fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}',
+'.mbq-envio{margin-top:16px;padding:12px;border-radius:10px;background:#eef6ec;border:1px solid #b9d6b2;display:grid;gap:6px}',
+'.mbq-envio button{background:#2f6b45;color:#fff;border:0;border-radius:9px;padding:11px;font-weight:800;font-size:15px}',
+'.mbq-envio span{font-size:13px;color:#2f4a3c}',
 '.mbq-fila button{flex:1;min-width:140px;border:1px solid #cfc4aa;background:#fff;border-radius:9px;padding:10px;font-weight:700}',
 '@media (max-width:560px){.mbq-papel{padding:18px 15px 22px}.mbq-piz{padding:12px;border-width:8px}#mbq-hud{right:6px;width:min(250px,calc(100vw - 12px));font-size:12px}}'
 ].join('\n');
@@ -356,7 +422,7 @@ function toast(txt) {
   if (!t) { t = el('div'); t.id = 'mbq-toast'; document.body.appendChild(t); }
   t.textContent = txt; t.classList.add('ver');
   clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('ver'); }, 2600);
-  if (MUNDO.sonido) try { MUNDO.sonido('ficha'); } catch (e) {}
+  if (MUNDO.sonido && !MOVIL) try { MUNDO.sonido('ficha'); } catch (e) {}
 }
 function capa(id, claseHoja) {
   var c = document.getElementById(id);
@@ -421,6 +487,7 @@ function abrirExpediente() {
   var h = '<div class="kick">Expediente · Causa ' + ROL + '</div><h2>' + esc(CAUSA) + '</h2>' +
     '<p style="margin:8px 0 0;color:#6b6352;font-size:13.5px">Puntos de juicio: <b>' + (est.puntos || 0) + '</b> · ' +
     'Comunidad ' + cuenta('c') + '/' + N_C + ' · Inmobiliaria ' + cuenta('i') + '/' + N_I + ' · Preguntas incisivas ' + Object.keys(est.contras).length + '/4</p>' +
+    '<div class="mbq-envio"><button id="mbq-enviar-exp">📤 Enviar expediente al profe</button><span id="mbq-nube">' + esc(textoNube()) + '</span></div>' +
     '<h3>🏘️ Argumentos de la comunidad</h3>';
   Object.keys(ARGS).forEach(function (k) { if (ARGS[k].lado === 'c') h += tarjetaArg(k, false); });
   h += '<h3>🏗️ Argumentos de la inmobiliaria</h3>';
@@ -434,6 +501,10 @@ function abrirExpediente() {
     '<button id="mbq-reini" style="color:#a23b2a">↺ Reiniciar misión</button></div>';
   c.querySelector('.mbq-in').innerHTML = h;
   var vs = c.querySelector('#mbq-ver-s'); if (vs) vs.onclick = function () { cerrarCapa(c); mostrarSentenciaFinal(); };
+  c.querySelector('#mbq-enviar-exp').onclick = function () {
+    if (usuarioSitio()) { subirTrabajo(); return; }
+    if (window.DF && DF.entrar) DF.entrar().then(function () { setTimeout(subirTrabajo, 600); }).catch(function () {});
+  };
   c.querySelector('#mbq-reini').onclick = function () {
     if (!confirm('¿Reiniciar la misión? Se borra el expediente de este dispositivo (la sentencia enviada al profe se conserva).')) return;
     est = estadoNuevo(); guardar(); actualizarHUD(); refrescarMarcas(); cerrarCapa(c);
@@ -569,7 +640,7 @@ function dictar(b, boton) {
   function fin(enviada) {
     s.enviada = enviada;
     est.sentencia = s; est.puntos = (est.puntos || 0) + s.puntosSentencia;
-    guardar(); actualizarHUD(); refrescarMarcas();
+    guardar(); actualizarHUD(); refrescarMarcas(); subirTrabajo();
     cerrarCapa(document.getElementById('mbq-sentencia'));
     mostrarSentenciaFinal();
   }
@@ -592,6 +663,7 @@ function mostrarSentenciaFinal() {
     '<div class="mbq-medalla"><span class="m">' + r.m + '</span><span><b>' + r.t + ' · ' + total + ' / 100 puntos de juicio</b>' + r.d + '</span></div>' +
     '<p style="font-size:13px;color:#6b6352;margin:0 0 10px">' + (s.enviada ? '✓ Enviada al profe (queda en tu cuenta o en la planilla del curso).' : '⚠️ No se pudo enviar ahora: copia el texto y entrégalo al profe.') +
     ' El puntaje premia escuchar y fundamentar, no el veredicto.</p>' +
+    '<p style="font-size:13px;color:#2f4a3c;margin:-4px 0 10px" id="mbq-nube">' + esc(textoNube()) + '</p>' +
     '<div class="mbq-doc">' + esc(s.texto) + '</div>' +
     '<div class="mbq-fila"><button id="mbq-copiar">📋 Copiar texto</button><button id="mbq-exp2">📁 Ver expediente</button></div>';
   c.querySelector('#mbq-copiar').onclick = function () {
@@ -614,11 +686,13 @@ var PASOS = [
 var hud = null, minimizado = false;
 try {
   var pref = localStorage.getItem(CLAVE + '_min');
-  minimizado = pref == null ? window.innerWidth < 560 : pref === '1';   // en el celular parte plegado
+  // en el celular (o pantalla baja) parte plegado: solo se ve el objetivo actual
+  var tactil = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+  minimizado = pref == null ? (tactil || window.innerHeight < 520 || window.innerWidth < 560) : pref === '1';
 } catch (e) {}
 function crearHUD() {
   hud = el('div'); hud.id = 'mbq-hud'; if (minimizado) hud.classList.add('min');
-  hud.innerHTML = '<div class="cab"><span>📜</span><b>El caso del bosque</b><span class="pts" id="mbq-pts">0</span><span class="fl" id="mbq-fl">▾</span></div>' +
+  hud.innerHTML = '<div class="cab"><span>📜</span><b>El caso del bosque</b><span class="pts" id="mbq-pts">0</span><span class="fl" id="mbq-fl">▾</span></div><div class="obj" id="mbq-obj"></div>' +
     '<div class="cuerpo"><div class="barra"><div id="mbq-barra"></div></div><ol id="mbq-pasos"></ol><div class="dist" id="mbq-dist"></div>' +
     '<div class="bots" style="margin-top:8px"><button class="prim" id="mbq-ir">📍 Llévame</button><button id="mbq-exp">📁 Expediente</button></div></div>';
   document.body.appendChild(hud);
@@ -628,6 +702,7 @@ function crearHUD() {
     actualizarHUD();
   };
   hud.querySelector('#mbq-exp').onclick = function () { abrirExpediente(); };
+  hud.querySelector('#mbq-obj').onclick = function (e) { e.stopPropagation(); hud.querySelector('#mbq-ir').click(); };
   hud.querySelector('#mbq-ir').onclick = function () {
     var p = paso(); if (p === 'fin') { mostrarSentenciaFinal(); return; }
     var P = PASOS.filter(function (x) { return x.id === p; })[0];
@@ -651,6 +726,8 @@ function actualizarHUD() {
   });
   if (p === 'fin') h += '<li class="ahora"><i>🏛️</i><span>Sentencia dictada · <a href="#" id="mbq-ver" style="color:#e6b455">verla</a></span></li>';
   hud.querySelector('#mbq-pasos').innerHTML = h;
+  var actual = p === 'fin' ? { ic: '🏛️', t: 'Sentencia dictada' } : PASOS[idx];
+  hud.querySelector('#mbq-obj').textContent = actual.ic + ' ' + actual.t + (actual.lado ? ' (' + cuenta(actual.lado) + '/3+)' : '');
   var vv = hud.querySelector('#mbq-ver'); if (vv) vv.onclick = function (e) { e.preventDefault(); mostrarSentenciaFinal(); };
   var total = Object.keys(ARGS).length + 4 + 3;
   var hecho = Object.keys(est.args).length + Object.keys(est.contras).length + (est.aceptada ? 1 : 0) + (est.tribunal ? 1 : 0) + (est.sentencia ? 1 : 0);
@@ -659,22 +736,28 @@ function actualizarHUD() {
 }
 
 /* ------------------------------------------------------------ escena 3D */
+/* RENDIMIENTO: cada pieza (caja, cilindro…) se crea suelta para ubicarla fácil, pero
+   al terminar un grupo se FUNDE en una sola malla con color por vértice (fundirGrupo).
+   Antes la misión sumaba ~150 llamadas de dibujo; ahora, ~25.                         */
 var COLOR = function (c) { return new THREE.Color(c); };
-function mat(c, opts) {
-  var m = new THREE.MeshStandardMaterial(Object.assign({ color: COLOR(c), roughness: 0.85, metalness: 0, flatShading: true }, opts || {}));
-  return m;
+var MAT_PIEZA = new THREE.MeshBasicMaterial({ visible: false });
+function malla(geo, color, x, y, z) {
+  var m = new THREE.Mesh(geo, MAT_PIEZA); m.position.set(x || 0, y || 0, z || 0);
+  m.userData.fundir = color; return m;
 }
-function malla(geo, color, x, y, z, opts) {
-  var m = new THREE.Mesh(geo, mat(color, opts)); m.position.set(x || 0, y || 0, z || 0); return m;
+function fundirGrupo(g) {
+  var f = new MUNDO.bq.Fundidor(), quitar = [];
+  g.children.forEach(function (c) {
+    if (!c.userData.fundir) return;
+    c.updateMatrix();
+    f.partes.push({ g: c.geometry, c: COLOR(c.userData.fundir), m: c.matrix.clone() });
+    quitar.push(c);
+  });
+  quitar.forEach(function (c) { g.remove(c); });
+  if (f.partes.length) g.add(f.malla());
+  return g;
 }
-function texCanvas(dibujar, w, h) {
-  var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  dibujar(cv.getContext('2d'), w, h);
-  var t = new THREE.CanvasTexture(cv);
-  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
+function texCanvas(dibujar, w, h) { return MUNDO.bq.texCanvas(dibujar, w, h); }
 function envolver(g, texto, x, y, ancho, alto) {
   var pal = String(texto).split(' '), linea = '', yy = y;
   for (var i = 0; i < pal.length; i++) {
@@ -707,16 +790,17 @@ function rotuloSprite(t1, t2, color) {
   s.raycast = function () {};   // el raycaster de A-Frame no da cámara: un sprite tocable rompe el cuadro
   return s;
 }
+var marcaTex = {};   // una textura por tipo de marca, compartida
 // Marca de misión sobre la cabeza: «!» (pendiente), «✓» (listo), candado
 function marcaSprite(tipo) {
-  var tex = texCanvas(function (g, w, h) {
+  var tex = marcaTex[tipo] || (marcaTex[tipo] = texCanvas(function (g, w, h) {
     var col = tipo === '!' ? '#e6b455' : tipo === '✓' ? '#8fb96a' : '#8a8f99';
     g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 6, 0, 6.2832); g.fillStyle = 'rgba(14,24,22,.85)'; g.fill();
     g.lineWidth = 10; g.strokeStyle = col; g.stroke();
     g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '900 ' + (tipo === '🔒' ? 80 : 120) + 'px system-ui,sans-serif';
     g.fillText(tipo, w / 2, h / 2 + 6);
-  }, 200, 200);
+  }, 200, 200));
   var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
   s.scale.set(0.75, 0.75, 1);
   s.raycast = function () {};
@@ -753,7 +837,7 @@ function persona(cfg) {
   if (cfg.extra === 'casco') {
     g.add(malla(new THREE.SphereGeometry(0.2, 10, 6, 0, 6.2832, 0, 1.45), '#f2c230', 0, 1.79, 0));
     g.add(malla(new THREE.CylinderGeometry(0.25, 0.25, 0.02, 12), '#f2c230', 0, 1.8, 0.03));
-    g.add(malla(new THREE.BoxGeometry(0.5, 0.06, 0.02), '#ff7a1a', 0, 1.25, 0.23, { emissive: COLOR('#ff7a1a'), emissiveIntensity: 0.3 })); // chaleco
+    g.add(malla(new THREE.BoxGeometry(0.5, 0.06, 0.02), '#ff7a1a', 0, 1.25, 0.23)); // chaleco
   }
   if (cfg.extra === 'jockey') {
     g.add(malla(new THREE.SphereGeometry(0.19, 10, 6, 0, 6.2832, 0, 1.3), '#2f6b45', 0, 1.77, 0));
@@ -761,8 +845,7 @@ function persona(cfg) {
   }
   if (cfg.extra === 'corbata') g.add(malla(new THREE.BoxGeometry(0.06, 0.34, 0.02), '#a23b2a', 0, 1.25, 0.23));
   if (cfg.extra === 'moño') g.add(malla(new THREE.SphereGeometry(0.09, 8, 6), cfg.pelo, 0, 1.86, -0.14));
-  g.traverse(function (o) { if (o.isMesh) { o.castShadow = false; } });
-  return g;
+  return fundirGrupo(g);
 }
 
 // Altura del suelo bajo (x, z): rayo hacia abajo contra las mallas .suelo
@@ -843,6 +926,8 @@ function construirPizarron() {
   }, 1024, 480);
   var tablero = plano(tex, 3.6, 1.69); tablero.position.set(0, 1.85, 0.09); g.add(tablero);
   g.add(malla(new THREE.BoxGeometry(3.7, 1.8, 0.1), '#5a3c22', 0, 1.85, 0));
+  fundirGrupo(g);
+  MUNDO.chocaCaja(L.x, L.z, 4, 0.6, g.position.y, g.position.y + 3, L.giro);
   // entidad clickeable
   var e = entidad('punto', { mision: 'pizarron' });
   conObj(e, function () {
@@ -874,17 +959,18 @@ function construirComunidad() {
   g.add(malla(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 8), '#c94b3a', -0.5, 1.01, 0));
   g.add(malla(new THREE.BoxGeometry(0.4, 0.02, 0.3), '#f2ece0', 0.3, 0.87, 0));   // hoja de firmas
   // bidones de agua (el agua por turnos)
-  [[-2.2, 0.6], [-2.5, 1.1], [2.3, 0.8]].forEach(function (p) { g.add(malla(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 10), '#4f8fb0', p[0], 0.3, p[1], { roughness: 0.4 })); });
+  [[-2.2, 0.6], [-2.5, 1.1], [2.3, 0.8]].forEach(function (p) { g.add(malla(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 10), '#4f8fb0', p[0], 0.3, p[1])); });
   var r = rotuloSprite('Junta de vecinos', 'Dirigentes de la comunidad', '#8fb96a'); r.position.set(0, 3.9, -1.6); g.add(r);
+  fundirGrupo(g);
 }
 
 function construirInmobiliaria() {
   var g = grupoEn('inmobiliaria');
   // caseta de ventas
-  g.add(malla(new THREE.BoxGeometry(4.2, 2.6, 2.6), '#f1f3f5', 0, 1.3, -1.6, { roughness: 0.5 }));
+  g.add(malla(new THREE.BoxGeometry(4.2, 2.6, 2.6), '#f1f3f5', 0, 1.3, -1.6));
   g.add(malla(new THREE.BoxGeometry(4.4, 0.12, 2.9), '#25324a', 0, 2.66, -1.55));
   g.add(malla(new THREE.BoxGeometry(4.22, 0.25, 2.62), '#1c5f78', 0, 2.2, -1.6));
-  g.add(malla(new THREE.BoxGeometry(1.6, 1.1, 0.04), '#9fc3d6', -0.9, 1.45, -0.29, { roughness: 0.1, metalness: 0.2 }));
+  g.add(malla(new THREE.BoxGeometry(1.6, 1.1, 0.04), '#9fc3d6', -0.9, 1.45, -0.29));
   g.add(malla(new THREE.BoxGeometry(0.9, 2, 0.04), '#25324a', 1.2, 1, -0.29));
   // letrero grande en altura
   var l = plano(texCanvas(function (c, W, H) {
@@ -897,15 +983,13 @@ function construirInmobiliaria() {
     c.fillStyle = '#e6b455'; c.font = '900 46px system-ui'; c.textAlign = 'right'; c.fillText('¡VENTA EN VERDE!', W - 50, 70);
   }, 1024, 260), 4.4, 1.12);
   l.position.set(0, 3.45, -0.22); g.add(l);
-  // estacas con cinta (loteo marcado)
-  for (var i = 0; i < 10; i++) {
-    var x = -6 + i * 1.6 + Math.sin(i) * 0.3, z = 4 + Math.cos(i * 1.7) * 0.6;
-    g.add(malla(new THREE.BoxGeometry(0.05, 0.9, 0.05), '#d9c49a', x, 0.45, z));
-    g.add(malla(new THREE.BoxGeometry(0.2, 0.06, 0.02), '#ff6a1a', x, 0.85, z, { emissive: COLOR('#ff6a1a'), emissiveIntensity: 0.25 }));
-  }
+  // (el loteo estacado está en bosque-entorno.js: «faena»)
   // conos
   [[-3, 1.4], [3.2, 1]].forEach(function (p) { g.add(malla(new THREE.ConeGeometry(0.18, 0.55, 8), '#ff6a1a', p[0], 0.28, p[1])); });
-  var r = rotuloSprite('Sala de ventas', 'Inmobiliaria Altos del Quillay', '#5aa9c9'); r.position.set(0, 4.75, -1.6); g.add(r);
+  var r = rotuloSprite('Sala de ventas', 'Inmobiliaria Altos del Quillay', '#5aa9c9'); r.position.set(0, 6.3, -1.6); g.add(r);
+  var Li = LUG.inmobiliaria, gi = Li.giro * Math.PI / 180;
+  MUNDO.chocaCaja(Li.x - 1.6 * Math.sin(gi), Li.z - 1.6 * Math.cos(gi), 4.4, 2.8, g.position.y, g.position.y + 3, Li.giro);
+  fundirGrupo(g);
 }
 
 function construirTribunal() {
@@ -928,6 +1012,9 @@ function construirTribunal() {
   var l = lienzo('TRIBUNAL AMBIENTAL', 'Audiencia pública · Causa ' + ROL, '#12211f', '#e6b455', 4.6, 1.15);
   l.position.set(0, 3.45, -1.7); g.add(l);
   var r = rotuloSprite('Audiencia del tribunal', 'Aquí se redacta la sentencia', '#e6b455'); r.position.set(0, 5.6, -0.6); g.add(r);
+  var Lt = LUG.tribunal, gt = Lt.giro * Math.PI / 180;
+  MUNDO.chocaCaja(Lt.x - 0.1 * Math.sin(gt), Lt.z - 0.1 * Math.cos(gt), 2.8, 0.8, g.position.y, g.position.y + 1.2, Lt.giro);
+  fundirGrupo(g);
 }
 
 var npcEl = {};
@@ -947,15 +1034,6 @@ function construirNpc(id) {
     var r = rotuloSprite(n.nombre, n.rol,
       n.lado === 'c' ? '#8fb96a' : n.lado === 'i' ? '#5aa9c9' : '#e6b455');
     r.position.set(0, 2.3, 0); r.scale.set(1.75, 0.38, 1); e.setObject3D('rotulo', r);
-    // respiración: sube y baja un poco
-    var t0 = Math.random() * 6;
-    (function anim() {
-      if (!e.parentNode) return;
-      var t = performance.now() / 1000 + t0;
-      cuerpo.scale.y = 1 + Math.sin(t * 1.8) * 0.012;
-      cuerpo.rotation.z = Math.sin(t * 0.7) * 0.02;
-      requestAnimationFrame(anim);
-    })();
   });
   marcas[id] = { pos: new THREE.Vector3(p.x, y + (id === 'ministra' ? 4.6 : 2.95), p.z) };
 }
@@ -995,7 +1073,7 @@ function refrescarMarcas() {
 
 /* ------------------------------------------------------------ viajar y cercanía */
 function irA(lugar) {
-  var L = LUG[lugar], v = vistaHacia(L.x, L.z, lugar === 'pizarron' ? 4.2 : lugar === 'tribunal' ? 6.5 : 5, L.giro);
+  var L = LUG[lugar], v = vistaHacia(L.x, L.z, { pizarron: 4.2, tribunal: 6.5, inmobiliaria: 7.6, comunidad: 6.2 }[lugar] || 6, L.giro);
   var j = MUNDO.jugador; if (!j) return;
   var pp = v.pos.split(' ').map(Number);
   var yy = y0(pp[0], pp[2]) + 1.7;
@@ -1078,8 +1156,9 @@ function esperarTerreno(intentos) {
     if ((e.key === 'e' || e.key === 'E') && cercano) accionCercana();
     if (e.key === 'Escape') document.querySelectorAll('.mbq-capa.abierta').forEach(cerrarCapa);
   });
-  setInterval(vigilar, 120);
+  setInterval(vigilar, MOVIL ? 220 : 140);
   if (!est.aceptada) setTimeout(function () { toast('📰 Hay noticias en el pizarrón del sendero: ¡léelas!'); }, 2500);
+  if (window.DF && DF.alCambiarUsuario) try { DF.alCambiarUsuario(function (u) { if (u && est.aceptada) programarSubida(); pintarNube(); }); } catch (e) {}
 }
 function cuandoListo() {
   if (MUNDO.jugador) esperarTerreno(0);
