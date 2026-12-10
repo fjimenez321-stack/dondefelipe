@@ -1466,11 +1466,14 @@ function vigilar() {
     if (id === 'p_estacas') { p = { x: p.x - 4.8, z: p.z + 2.7 }; }   // centro de la línea de estacas
     cands.push({ id: id, x: p.x, z: p.z, txt: '🔎 Examinar' });
   });
+  // otros módulos (misiones secundarias) suman sus objetos: fn(pos) → [{ id, x, z, txt, accion }]
+  (MUNDO.mision.cercanos || []).forEach(function (fn) { try { cands = cands.concat(fn(pos) || []); } catch (e) {} });
   cands.forEach(function (c) {
     // a la ministra se le habla desde el público (está detrás de la mesa)
     var d = Math.hypot(pos.x - c.x, pos.z - c.z) - (c.id === 'ministra' ? 4 : 0);
     if (d < dmin) { dmin = d; mejor = c; }
   });
+  accionExtra = mejor && mejor.accion ? mejor.accion : null;
   var b = document.getElementById('mbq-accion');
   if (b) {
     var ver = mejor && !overlayAbierto() && !dialogoVisible();
@@ -1494,8 +1497,10 @@ function vigilar() {
   var t = performance.now() / 1000;
   Object.keys(marcaObjs).forEach(function (k) { var s = marcaObjs[k]; if (s) s.position.y = s.userData.base + Math.sin(t * 2 + k.length) * 0.08; });
 }
+var accionExtra = null;
 function accionCercana() {
   if (!cercano) return;
+  if (accionExtra) { cierreHasta = 0; accionExtra(); return; }
   if (cercano === 'pizarron') abrirPizarron();
   else if (PRUEBAS[cercano]) abrirPrueba(cercano);
   else { cierreHasta = 0; MUNDO.hablar(cercano); }
@@ -1504,6 +1509,9 @@ function accionCercana() {
 /* ------------------------------------------------------------ arranque */
 function clicEscena(ev) {
   var e = ev.detail && ev.detail.intersectedEl;
+  if (e && e.dataset && e.dataset.mision && MUNDO.mision.clics && MUNDO.mision.clics[e.dataset.mision] && !overlayAbierto() && Date.now() >= cierreHasta) {
+    MUNDO.mision.clics[e.dataset.mision](e); return;
+  }
   if (e && e.dataset && e.dataset.mision === 'prueba' && !overlayAbierto() && Date.now() >= cierreHasta && est.aceptada) { abrirPrueba(e.dataset.prueba); return; }
   if (e && e.dataset && e.dataset.mision === 'pizarron' && !overlayAbierto()) {
     if (Date.now() < cierreHasta) return;
@@ -1520,7 +1528,7 @@ function filtroMirada(ev) {
   if (!cur || !cur.components || !cur.components.cursor || !obj || !obj.dataset) return;
   var d = cur.components.cursor.data;
   var mirada = d.fuse && d.rayOrigin !== 'mouse';
-  var mio = obj.dataset.mision || MI_DIALOGO[obj.dataset.dialogo];
+  var mio = obj.dataset.mision || MI_DIALOGO[obj.dataset.dialogo] || (MUNDO.mision.guardaMirada || {})[obj.dataset.dialogo];
   if (mirada && mio && !ev.currentTarget.is('vr-mode')) ev.stopPropagation();
 }
 function esperarTerreno(intentos) {
@@ -1549,5 +1557,9 @@ function cuandoListo() {
 cuandoListo();
 
 // para depurar desde la consola
-MUNDO.mision = { estado: function () { return est; }, ir: irA, prueba: abrirPrueba, presion: mostrarPresion, posPrueba: posPrueba, DIST_LLEGADA: DIST_LLEGADA, RADIO_HABLAR: RADIO_HABLAR, posNpc: posNpc, pizarron: abrirPizarron, expediente: abrirExpediente, sentencia: abrirSentencia };
+MUNDO.mision = { cercanos: [], clics: {}, guardaMirada: {},
+  util: { persona: persona, malla: malla, fundirGrupo: fundirGrupo, rotuloSprite: rotuloSprite, marcaSprite: marcaSprite, texCanvas: texCanvas,
+          plano: plano, envolver: envolver, y0: y0, T: T, conObj: conObj, entidad: entidad, capa: capa, abrirCapa: abrirCapa, cerrarCapa: cerrarCapa,
+          toast: toast, esc: esc, raiz: function () { return raiz; }, overlayAbierto: overlayAbierto, dialogoVisible: dialogoVisible, usuarioSitio: usuarioSitio },
+  estado: function () { return est; }, ir: irA, prueba: abrirPrueba, presion: mostrarPresion, posPrueba: posPrueba, DIST_LLEGADA: DIST_LLEGADA, RADIO_HABLAR: RADIO_HABLAR, posNpc: posNpc, pizarron: abrirPizarron, expediente: abrirExpediente, sentencia: abrirSentencia };
 })();

@@ -463,7 +463,7 @@ window.MUNDOS.bosque = {
   // MISIÓN «El caso del bosque»: pizarrón de noticias, dirigentes, inmobiliaria,
   // tribunal y sentencia. Vive en su propio archivo y suma diálogos y acciones.
   // entorno: laguna, palmas, villa, mirador y faena (piezas fundidas: pocas llamadas de dibujo)
-  extras: ['texturas/texturas.js?v=20261210', 'mundos/bosque-entorno.js?v=20261210b', 'mundos/mision-bosque.js?v=20261210b'],
+  extras: ['texturas/texturas.js?v=20261210', 'mundos/bosque-entorno.js?v=20261210b', 'mundos/mision-bosque.js?v=20261210c', 'mundos/misiones-bosque.js?v=20261210'],
   dialogos: {},
   acciones: {},
 
