@@ -185,6 +185,34 @@
   .velo p{color:#9AA3B5;font-size:.85rem;max-width:36ch}
   .velo .cuenta{font-family:"IBM Plex Mono",monospace;color:#E0A458;font-size:1.1rem}
 
+  /* ---------- Proyección ---------- */
+  .proyeccion{
+    margin-top:.7rem;padding-top:.6rem;border-top:1px dashed var(--linea);
+    display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;
+    font-family:"IBM Plex Mono",monospace;font-size:.7rem;color:var(--tenue);
+  }
+  .proyeccion b{display:block;color:var(--tinta);font-size:.86rem;font-weight:500;font-variant-numeric:tabular-nums}
+  .proyeccion.oculta{display:none}
+
+  /* ---------- Módulo «presencia» ---------- */
+  .presencia-caja{
+    margin-top:.9rem;border:1px solid var(--linea);border-radius:var(--radio);
+    background:var(--panel);padding:1rem 1.1rem;display:grid;gap:.6rem;
+  }
+  .presencia-caja p{font-size:.88rem;color:var(--tenue)}
+  .presencia-caja .fila{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+  .presencia-caja select{width:auto;padding:.5rem .7rem}
+  .registro-presencia{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--salvia)}
+  .velo .btn-salir{
+    background:transparent;color:#9AA3B5;border:1px solid #3A4458;
+    font-size:.8rem;padding:.45rem .9rem;
+  }
+  .btn-borrar{
+    background:transparent;border:none;color:var(--tenue);
+    font-size:.72rem;text-decoration:underline;padding:.3rem 0;margin-top:.8rem;
+  }
+  .btn-borrar.armado{color:var(--rojo);font-weight:600}
+
   footer{
     margin-top:2.6rem;color:var(--tenue);
     font-size:.74rem;font-family:"IBM Plex Mono",monospace;
@@ -206,6 +234,11 @@
     <div class="rotulo">Deuda total acumulada</div>
     <div class="cifra"><span id="total">0,00</span> <span class="unidad">min de vida</span></div>
     <div class="nota-interes">El interés corre mientras miras esta cifra. Así funciona el tiempo.</div>
+    <div class="proyeccion oculta" id="proyeccion" aria-live="off">
+      <div>en 1 hora<b id="p-hora">0,00</b></div>
+      <div>mañana<b id="p-dia">0,00</b></div>
+      <div>en 1 semana<b id="p-semana">0,00</b></div>
+    </div>
   </section>
 
   <h2 class="seccion-titulo">Registrar un préstamo</h2>
@@ -232,11 +265,31 @@
   <button class="btn-fantasma" id="btn-balance" type="button">Consultar balance</button>
   <div class="resumen" id="resumen"></div>
 
+  <h2 class="seccion-titulo">Módulo «presencia»</h2>
+  <div class="presencia-caja">
+    <p>Reconstrucción parcial. Deja el teléfono quieto, con esta pantalla abierta, y vive el rato
+    sin él. Si lo tocas o cambias de aplicación, el módulo se interrumpe. Si llegas al final,
+    el interés de tus deudas activas queda <em>congelado</em> por todo ese tiempo.</p>
+    <div class="fila">
+      <select id="presencia-min" aria-label="Duración">
+        <option value="5">5 minutos</option>
+        <option value="10" selected>10 minutos</option>
+        <option value="20">20 minutos</option>
+        <option value="30">30 minutos</option>
+      </select>
+      <button class="btn-fantasma" id="btn-presencia" type="button">Ejecutar «presencia»</button>
+    </div>
+    <div class="registro-presencia" id="registro-presencia"></div>
+  </div>
+
+  <button class="btn-borrar" id="btn-borrar" type="button">Cerrar el libro (borrar todo de este dispositivo)</button>
+
   <footer>
-    v0.2 · Nota del traductor: el original incluía un módulo que el siglo XXI
-    aún no sabe ejecutar — se llamaba «presencia». Las comillas de «saldada»
+    v0.3 · Nota del traductor: el original incluía un módulo que el siglo XXI
+    aún no sabe ejecutar — se llamaba «presencia». Logramos reconstruir una parte:
+    detiene el interés, pero no borra el capital. Las comillas de «saldada»
     también son del original: ninguna deuda de tiempo se paga del todo;
-    a lo más, deja de crecer.
+    a lo más, deja de crecer. El libro se guarda solo en este dispositivo.
   </footer>
 </div>
 
@@ -248,6 +301,14 @@
   <p class="cuenta" id="cuenta">12</p>
 </div>
 
+<div class="velo" id="velo-presencia" role="dialog" aria-modal="true">
+  <div class="circulo" aria-hidden="true"></div>
+  <h2 id="frase-presencia">Deja el teléfono. El libro espera.</h2>
+  <p id="estado-presencia">No toques la pantalla. No cambies de aplicación.</p>
+  <p class="cuenta" id="cuenta-presencia">10:00</p>
+  <button class="btn-salir" id="btn-salir-presencia" type="button">Interrumpir</button>
+</div>
+
 <script>
 /* =========================================================
    MODELO — interés compuesto continuo: 1,6% por hora.
@@ -257,15 +318,19 @@ const TASA_HORA = 0.016;
 let deudas = [];
 let proximaNegativa = Math.random() < 0.25;
 
-/* --- Persistencia opcional (GitHub Pages) -------------------
-   Descomenta estas funciones y las llamadas marcadas con (*).
-
-function guardar(){ localStorage.setItem('deudasInvisibles', JSON.stringify(deudas)); }
-function cargar(){
-  const d = localStorage.getItem('deudasInvisibles');
-  if (d) deudas = JSON.parse(d);
+/* --- Persistencia local (solo en este dispositivo) --------- */
+const CLAVE = 'deudasInvisibles';
+let presencias = [];   // sesiones completadas: {inicio, fin}
+function guardar(){
+  try { localStorage.setItem(CLAVE, JSON.stringify({ deudas, presencias })); } catch(e){}
 }
------------------------------------------------------------- */
+function cargar(){
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE) || 'null');
+    if (Array.isArray(d)) deudas = d;                 // formato antiguo
+    else if (d){ deudas = d.deudas || []; presencias = d.presencias || []; }
+  } catch(e){ deudas = []; presencias = []; }
+}
 
 /* ============== ACREEDORES: EXTRACCIÓN ==============
    El libro lee la frase y deduce a quién le debes.
@@ -320,8 +385,26 @@ function alAzar(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 /* ============== UTILIDADES ============== */
 function valorActual(d){
   if (d.saldada) return d.valorFinal;
-  const horas = (Date.now() - d.creada) / 3600000;
-  return d.minutos * Math.exp(TASA_HORA * horas);
+  return valorEn(d, Date.now());
+}
+/* Horas que corrieron para una deuda hasta 't', descontando
+   las sesiones de «presencia» completadas (el interés se congela). */
+function horasCorridas(d, t){
+  let ms = t - d.creada;
+  for (const p of presencias){
+    const a = Math.max(p.inicio, d.creada), b = Math.min(p.fin, t);
+    if (b > a) ms -= (b - a);
+  }
+  return Math.max(0, ms) / 3600000;
+}
+function valorEn(d, t){
+  return d.minutos * Math.exp(TASA_HORA * horasCorridas(d, t));
+}
+/* Proyección: lo que valdría si no se paga nada */
+function proyectar(horasExtra){
+  const ahora = Date.now();
+  return deudas.filter(d => !d.saldada)
+    .reduce((acc, d) => acc + d.minutos * Math.exp(TASA_HORA * (horasCorridas(d, ahora) + horasExtra)), 0);
 }
 function fmt(n){ return n.toLocaleString('es-CL',{minimumFractionDigits:2, maximumFractionDigits:2}); }
 function escapar(s){
@@ -346,7 +429,7 @@ document.getElementById('btn-anotar').addEventListener('click', () => {
     saldada: false,
     valorFinal: null
   });
-  // guardar(); (*)
+  guardar();
   campoQue.value = '';
   document.getElementById('minutos').value = 30;
   const eco = document.getElementById('eco');
@@ -363,7 +446,7 @@ function ciclarAcreedor(id){
   const i = LISTA_CICLO.indexOf(d.acreedor);
   d.acreedor = LISTA_CICLO[(i + 1) % LISTA_CICLO.length];
   d.acreedorClaro = true;
-  // guardar(); (*)
+  guardar();
   pintarLibro();
 }
 
@@ -380,7 +463,7 @@ function confirmarPago(id){
   d.valorFinal = valorActual(d);   // primero congelar el valor
   d.saldada = true;                // recién entonces declararla pagada
   d.pago = (campo && campo.value.trim()) || 'pago sin registro';
-  // guardar(); (*)
+  guardar();
   pintarLibro();
 }
 
@@ -421,6 +504,13 @@ setInterval(() => {
     if (el) el.textContent = fmt(v) + ' min';
   });
   document.getElementById('total').textContent = fmt(total);
+  const activas = deudas.some(d => !d.saldada);
+  document.getElementById('proyeccion').classList.toggle('oculta', !activas);
+  if (activas){
+    document.getElementById('p-hora').textContent = fmt(proyectar(1));
+    document.getElementById('p-dia').textContent = fmt(proyectar(24));
+    document.getElementById('p-semana').textContent = fmt(proyectar(168));
+  }
 }, 1000);
 
 /* ============== BALANCE Y LA NEGATIVA ============== */
@@ -460,8 +550,125 @@ function negarse(){
   }, 1000);
 }
 
-/* cargar(); (*) — para GitHub Pages */
+/* ============== MÓDULO «PRESENCIA» ==============
+   Funciona como un cronómetro de no-uso: si la pantalla se toca
+   o la página se oculta (cambio de app), se interrumpe.
+   Completo, registra el tramo y el interés no corre en él. */
+const FRASES_PRESENCIA = [
+  "Deja el teléfono. El libro espera.",
+  "Mira a alguien a los ojos.",
+  "Escucha qué suena a tu alrededor.",
+  "Nada que registrar. Solo estar.",
+  "El futuro no cobra mientras estás aquí."
+];
+let sesion = null;
+let candado = null;   // Wake Lock: evita que el teléfono apague la pantalla
+async function mantenerPantalla(){
+  try { if ('wakeLock' in navigator) candado = await navigator.wakeLock.request('screen'); }
+  catch(e){ candado = null; }
+}
+function soltarPantalla(){
+  try { if (candado) candado.release(); } catch(e){}
+  candado = null;
+}
+const veloP = document.getElementById('velo-presencia');
+
+function iniciarPresencia(){
+  if (sesion) return;
+  const min = parseInt(document.getElementById('presencia-min').value, 10) || 10;
+  sesion = { inicio: Date.now(), dur: min * 60000, armado: false, timer: null };
+  document.getElementById('frase-presencia').textContent = alAzar(FRASES_PRESENCIA);
+  document.getElementById('estado-presencia').textContent = 'No toques la pantalla. No cambies de aplicación.';
+  veloP.classList.add('activo');
+  mantenerPantalla();
+  if (!('wakeLock' in navigator)){
+    document.getElementById('estado-presencia').textContent =
+      'No toques la pantalla. Si tu teléfono la apaga solo, sube el tiempo de bloqueo antes de empezar.';
+  }
+  // pequeño margen para soltar el dedo sin romper la sesión
+  setTimeout(() => { if (sesion) sesion.armado = true; }, 1500);
+  pintarCuentaPresencia();
+  sesion.timer = setInterval(pintarCuentaPresencia, 1000);
+}
+
+function pintarCuentaPresencia(){
+  if (!sesion) return;
+  const resta = sesion.inicio + sesion.dur - Date.now();
+  if (resta <= 0){ completarPresencia(); return; }
+  const m = Math.floor(resta / 60000), s = Math.floor((resta % 60000) / 1000);
+  document.getElementById('cuenta-presencia').textContent = m + ':' + String(s).padStart(2, '0');
+}
+
+function completarPresencia(){
+  const fin = sesion.inicio + sesion.dur;
+  const min = Math.round(sesion.dur / 60000);
+  presencias.push({ inicio: sesion.inicio, fin });
+  guardar();
+  terminarSesion();
+  mostrarRegistroPresencia('Módulo ejecutado: ' + min + ' min de presencia. El interés no corrió en ese tramo.');
+}
+
+function interrumpirPresencia(motivo){
+  if (!sesion) return;
+  terminarSesion();
+  mostrarRegistroPresencia('Módulo interrumpido' + (motivo ? ' (' + motivo + ')' : '') + '. El interés siguió corriendo.');
+}
+
+function terminarSesion(){
+  clearInterval(sesion.timer);
+  sesion = null;
+  soltarPantalla();
+  veloP.classList.remove('activo');
+}
+
+function mostrarRegistroPresencia(txt){
+  const total = presencias.reduce((a, p) => a + (p.fin - p.inicio), 0) / 60000;
+  document.getElementById('registro-presencia').textContent =
+    txt + ' · Presencia acumulada: ' + Math.round(total) + ' min.';
+}
+
+document.getElementById('btn-presencia').addEventListener('click', iniciarPresencia);
+document.getElementById('btn-salir-presencia').addEventListener('click', e => {
+  e.stopPropagation();
+  interrumpirPresencia('lo detuviste');
+});
+['pointerdown', 'keydown', 'wheel'].forEach(ev => {
+  veloP.addEventListener(ev, e => {
+    if (e.target.id === 'btn-salir-presencia') return;
+    if (sesion && sesion.armado) interrumpirPresencia('tocaste la pantalla');
+  });
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && sesion) interrumpirPresencia('saliste de la página');
+});
+
+/* ============== CERRAR EL LIBRO ============== */
+let borrarArmado = null;
+document.getElementById('btn-borrar').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!borrarArmado){
+    b.classList.add('armado');
+    b.textContent = 'Toca otra vez para borrar todo';
+    borrarArmado = setTimeout(() => {
+      borrarArmado = null;
+      b.classList.remove('armado');
+      b.textContent = 'Cerrar el libro (borrar todo de este dispositivo)';
+    }, 4000);
+    return;
+  }
+  clearTimeout(borrarArmado); borrarArmado = null;
+  deudas = []; presencias = [];
+  try { localStorage.removeItem(CLAVE); } catch(err){}
+  b.classList.remove('armado');
+  b.textContent = 'Cerrar el libro (borrar todo de este dispositivo)';
+  document.getElementById('resumen').innerHTML = '';
+  document.getElementById('registro-presencia').textContent = '';
+  pintarLibro();
+});
+
+cargar();
 pintarLibro();
+if (presencias.length) mostrarRegistroPresencia('Bienvenido de vuelta');
 </script>
 </body>
 </html>
