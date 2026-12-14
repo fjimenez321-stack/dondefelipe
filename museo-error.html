@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#08080c">
+<title>Museo del Error · El Mundo de Felipe</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{--bg:#08080c;--slab:#111118;--slab2:#181822;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+--ink:#f2f1ec;--mute:#9b9aab;--acid:#ffd60a;--cyan:#1fdd6c;--pink:#ff2b3d;--brass:#e9b949;
+--ff-d:'Big Shoulders Display',Impact,'Arial Narrow',sans-serif;--ff:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 var(--ff)}
+a{color:var(--cyan)}
+.wrap{max-width:880px;margin:0 auto;padding:14px 14px 70px}
+.crumb{color:var(--mute);text-decoration:none;font-size:14px}
+h1{font:900 clamp(38px,10vw,64px)/.9 var(--ff-d);text-transform:uppercase;margin:14px 0 6px}
+h1 span{color:var(--pink)}
+.sub{color:var(--mute);margin:0 0 6px;font-size:15px;max-width:56ch}
+.placa{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;
+  background:var(--slab);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;color:var(--mute)}
+.placa b{color:var(--ink)}
+.barra{flex:1 1 140px;height:6px;border-radius:99px;background:var(--slab2);overflow:hidden}
+.barra>i{display:block;height:100%;width:0;background:var(--brass);transition:width .6s}
+.cuenta-info{font-size:13px}
+.cuenta-info button{background:none;border:0;color:var(--cyan);font:inherit;cursor:pointer;text-decoration:underline;padding:0}
+.insignia{display:inline-flex;gap:6px;align-items:center;color:var(--brass);font-weight:800}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tab{border:1px solid var(--line2);background:var(--slab2);color:var(--ink);border-radius:999px;padding:8px 14px;
+  font:800 13px var(--ff);letter-spacing:.6px;text-transform:uppercase;cursor:pointer}
+.tab.on{background:var(--acid);color:#141a00;border-color:var(--acid)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--line2);background:transparent;color:var(--mute);border-radius:999px;padding:5px 11px;font:700 12px var(--ff);cursor:pointer}
+.chip.on{color:var(--ink);border-color:var(--ink)}
+.sala-desc{color:var(--mute);font-size:14px;margin:12px 0 0;font-style:italic}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:14px}
+.ficha{position:relative;text-align:left;cursor:pointer;background:var(--slab);border:1px solid var(--line);
+  border-radius:18px;padding:14px;color:var(--ink);font:inherit;display:flex;flex-direction:column;gap:6px;
+  transition:transform .2s,border-color .2s}
+.ficha:hover{transform:translateY(-3px);border-color:var(--line2)}
+.ficha .em{font-size:34px;line-height:1}
+.ficha b{font:800 21px/1 var(--ff-d);text-transform:uppercase;letter-spacing:.3px}
+.ficha small{color:var(--mute);font-size:12.5px}
+.ficha .tag{position:absolute;top:12px;right:12px;font:800 10px var(--ff);letter-spacing:1px;text-transform:uppercase;
+  padding:3px 8px;border-radius:99px}
+.tag.cayo{background:rgba(255,43,61,.14);color:#ff7380}
+.tag.ignorada{background:rgba(31,221,108,.13);color:var(--cyan)}
+.ficha.vista::after{content:"✓ visitada";position:absolute;bottom:12px;right:12px;font-size:11px;color:var(--brass);font-weight:700}
+
+/* ---------- Sala de lectura ---------- */
+.sala{position:fixed;inset:0;background:var(--bg);z-index:50;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sala-in{max-width:680px;margin:0 auto;padding:16px 16px 60px}
+.sala-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.x{background:var(--slab2);border:1px solid var(--line2);color:var(--ink);border-radius:999px;width:40px;height:40px;font-size:18px;cursor:pointer}
+.sala .em{font-size:54px;line-height:1;margin-top:10px}
+.sala h2{font:900 clamp(32px,8vw,46px)/.95 var(--ff-d);text-transform:uppercase;margin:8px 0 4px}
+.sala .quien{color:var(--mute);font-size:14px}
+.bloque{background:var(--slab);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:12px}
+.bloque h3{margin:0 0 6px;font:800 12px var(--ff);letter-spacing:1.2px;text-transform:uppercase;color:var(--mute)}
+.bloque p{margin:0}
+.bloque.idea{border-left:4px solid var(--acid)}
+.bloque.derribo{border-left:4px solid var(--pink)}
+.bloque.derribo.ign{border-left-color:var(--cyan)}
+.bloque.leccion{border-left:4px solid var(--brass);background:linear-gradient(180deg,#1a1710,#111118)}
+.bloque.leccion p{font-size:17px}
+.voto{text-align:center;padding:18px 16px}
+.voto p{font:800 22px/1.1 var(--ff-d);text-transform:uppercase;margin:0 0 12px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line2);background:var(--slab2);
+  color:var(--ink);border-radius:999px;padding:11px 18px;font:700 15px var(--ff);cursor:pointer}
+.btn.si{background:var(--cyan);color:#001a10;border-color:var(--cyan);font-weight:800}
+.btn.no{background:var(--pink);color:#fff;border-color:var(--pink);font-weight:800}
+.voto .eco{color:var(--brass);font:italic 500 16px/1.45 var(--ff);text-transform:none;margin:14px 0 0}
+.revelar{animation:sube .5s ease both}
+@keyframes sube{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.revelar{animation:none}}
+.nav-fichas{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.nota{color:var(--mute);font-size:12.5px;margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="crumb" href="index.html"><i class="fa-solid fa-arrow-left"></i> El Mundo de Felipe</a>
+  <h1>Museo del <span>Error</span></h1>
+  <p class="sub">La ciencia avanza equivocándose. Aquí están algunas de sus mejores equivocaciones:
+  ideas que casi todos creían y resultaron falsas, e ideas correctas que nadie quiso escuchar.
+  Antes de saber cómo terminó cada historia, decide: <b>¿tú le habrías creído?</b></p>
+
+  <div class="placa">
+    <span><b id="n-vistas">0</b> de <b id="n-total">0</b> fichas visitadas</span>
+    <div class="barra"><i id="barra"></i></div>
+    <span id="insignia" class="insignia" hidden><i class="fa-solid fa-medal"></i> Curador/a del Museo</span>
+  </div>
+  <p class="cuenta-info" id="cuenta-info"></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-sala="todas" type="button">Todas</button>
+    <button class="tab" data-sala="cayo" type="button">Ideas que cayeron</button>
+    <button class="tab" data-sala="ignorada" type="button">Ideas que nadie escuchó</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <p class="sala-desc" id="sala-desc"></p>
+
+  <div class="grid" id="grid"><p class="sub">Abriendo el museo…</p></div>
+
+  <p class="nota">Las fechas son aproximadas cuando el cambio de idea fue lento. ¿Encontraste un error
+  en el Museo del Error? Avísale al profe: sería la ficha perfecta.</p>
+</div>
+
+<div class="sala" id="sala" hidden role="dialog" aria-modal="true" aria-labelledby="s-titulo">
+  <div class="sala-in" id="sala-in"></div>
+</div>
+
+<script src="firebase/df.js?v=20261104e"></script>
+<script>
+(function () {
+  'use strict';
+  var CLAVE = 'museoError';
+  var datos = null, filtroSala = 'todas', filtroArea = 'todas';
+  var estado = cargarLocal();          // { vistas: [ids], votos: { id: 'si'|'no' } }
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function cargarLocal() {
+    try {
+      var e = JSON.parse(localStorage.getItem(CLAVE) || 'null');
+      if (e && Array.isArray(e.vistas)) return { vistas: e.vistas, votos: e.votos || {} };
+    } catch (err) {}
+    return { vistas: [], votos: {} };
+  }
+  function guardar() {
+    try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch (err) {}
+    respaldar();
+  }
+  // Si hay sesión iniciada, el avance también queda en la cuenta (progreso/museo-error).
+  function respaldar() {
+    if (!window.DF || !DF.usuario || !DF.usuario()) return;
+    DF.guardarProgreso('museo-error', { version: 1, vistas: estado.vistas, votos: estado.votos })
+      .catch(function () {});
+  }
+  function unir(remoto) {
+    if (!remoto || !Array.isArray(remoto.vistas)) return;
+    remoto.vistas.forEach(function (id) { if (estado.vistas.indexOf(id) < 0) estado.vistas.push(id); });
+    Object.keys(remoto.votos || {}).forEach(function (id) { if (!estado.votos[id]) estado.votos[id] = remoto.votos[id]; });
+    try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch (err) {}
+  }
+
+  /* ---------- Portada ---------- */
+  function pintarFiltros() {
+    var areas = ['todas'];
+    datos.fichas.forEach(function (f) { if (areas.indexOf(f.area) < 0) areas.push(f.area); });
+    $('chips').innerHTML = areas.map(function (a) {
+      return '<button class="chip' + (a === filtroArea ? ' on' : '') + '" data-area="' + esc(a) + '" type="button">' +
+        (a === 'todas' ? 'Todas las áreas' : esc(a)) + '</button>';
+    }).join('');
+    $('sala-desc').textContent = filtroSala === 'todas' ? '' : datos.salas[filtroSala].desc;
+  }
+  function visibles() {
+    return datos.fichas.filter(function (f) {
+      return (filtroSala === 'todas' || f.sala === filtroSala) && (filtroArea === 'todas' || f.area === filtroArea);
+    });
+  }
+  function pintarGrid() {
+    var lista = visibles();
+    $('grid').innerHTML = lista.length ? lista.map(function (f) {
+      return '<button class="ficha' + (estado.vistas.indexOf(f.id) >= 0 ? ' vista' : '') + '" data-id="' + esc(f.id) + '" type="button">' +
+        '<span class="tag ' + f.sala + '">' + (f.sala === 'cayo' ? 'Cayó' : 'Ignorada') + '</span>' +
+        '<span class="em" aria-hidden="true">' + esc(f.emoji) + '</span>' +
+        '<b>' + esc(f.titulo) + '</b>' +
+        '<small>' + esc(f.quien) + ' · ' + esc(f.epoca) + '</small></button>';
+    }).join('') : '<p class="sub">No hay fichas con ese filtro.</p>';
+    pintarAvance();
+  }
+  function pintarAvance() {
+    var total = datos.fichas.length;
+    var n = estado.vistas.filter(function (id) { return datos.fichas.some(function (f) { return f.id === id; }); }).length;
+    $('n-vistas').textContent = n;
+    $('n-total').textContent = total;
+    $('barra').style.width = (total ? (n / total) * 100 : 0) + '%';
+    $('insignia').hidden = n < total;
+  }
+
+  /* ---------- Sala de lectura ---------- */
+  var ECOS = {
+    cayo: {
+      si: 'Igual que casi todos en su época. Tenías buenas razones: eso es lo inquietante.',
+      no: 'Hoy es fácil decirlo. ¿Qué evidencia te habría hecho dudar en ese momento?'
+    },
+    ignorada: {
+      si: 'Habrías estado del lado correcto… aunque en ese momento faltaban pruebas.',
+      no: 'Como la mayoría de los expertos. Con lo que se sabía entonces, dudar era razonable.'
+    }
+  };
+  var abierta = null;
+
+  function abrir(id, sinHistorial) {
+    var f = datos.fichas.filter(function (x) { return x.id === id; })[0];
+    if (!f) return;
+    abierta = f;
+    var ign = f.sala === 'ignorada';
+    var voto = estado.votos[f.id];
+    var html =
+      '<div class="sala-top"><span class="tag ' + f.sala + '" style="position:static;padding:4px 10px;border-radius:99px;font:800 11px var(--ff);letter-spacing:1px;text-transform:uppercase">' +
+        esc(datos.salas[f.sala].nombre) + ' · ' + esc(f.area) + '</span>' +
+        '<button class="x" id="cerrar" type="button" aria-label="Volver al museo">✕</button></div>' +
+      '<div class="em" aria-hidden="true">' + esc(f.emoji) + '</div>' +
+      '<h2 id="s-titulo">' + esc(f.titulo) + '</h2>' +
+      '<div class="quien">' + esc(f.quien) + ' · ' + esc(f.epoca) + '</div>' +
+      '<div class="bloque idea"><h3>' + (ign ? 'Lo que propuso' : 'Lo que se creía') + '</h3><p>' + esc(f.idea) + '</p></div>' +
+      '<div class="bloque"><h3>' + (ign ? '¿Por qué no le creyeron?' : '¿Por qué era razonable creerlo?') + '</h3><p>' + esc(f.razonable) + '</p></div>' +
+      '<div class="bloque voto" id="voto">' +
+        '<p>' + (ign ? '¿Tú le habrías creído en ese momento?' : '¿Tú le habrías creído?') + '</p>' +
+        '<div class="btns"><button class="btn si" data-voto="si" type="button">Sí, le habría creído</button>' +
+        '<button class="btn no" data-voto="no" type="button">No, habría dudado</button></div>' +
+        '<p class="eco" id="eco" hidden></p></div>' +
+      '<div id="final" hidden>' +
+        '<div class="bloque derribo' + (ign ? ' ign' : '') + '"><h3>' + (ign ? 'Cómo se le dio la razón' : 'Qué lo derribó') + '</h3><p>' + esc(f.derribo) + '</p></div>' +
+        '<div class="bloque leccion"><h3>Lo que nos deja</h3><p>' + esc(f.leccion) + '</p></div>' +
+      '</div>' +
+      '<div class="nav-fichas"><button class="btn" id="ant" type="button"><i class="fa-solid fa-arrow-left"></i> Anterior</button>' +
+        '<button class="btn" id="sig" type="button">Siguiente <i class="fa-solid fa-arrow-right"></i></button></div>';
+    $('sala-in').innerHTML = html;
+    $('sala').hidden = false;
+    $('sala').scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+    if (voto) revelar(voto, false);
+    if (!sinHistorial && location.hash !== '#' + f.id) history.pushState({ ficha: f.id }, '', '#' + f.id);
+  }
+
+  function revelar(voto, nuevo) {
+    var f = abierta;
+    var eco = $('eco');
+    eco.textContent = (nuevo ? '' : 'Tu respuesta: ' + (voto === 'si' ? 'sí. ' : 'no. ')) + ECOS[f.sala][voto];
+    eco.hidden = false;
+    $('voto').querySelectorAll('[data-voto]').forEach(function (b) {
+      b.disabled = true;
+      b.style.opacity = b.getAttribute('data-voto') === voto ? '1' : '.35';
+    });
+    var fin = $('final');
+    fin.hidden = false;
+    if (nuevo) {
+      fin.classList.add('revelar');
+      setTimeout(function () { fin.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+    }
+    if (estado.vistas.indexOf(f.id) < 0) estado.vistas.push(f.id);
+  }
+
+  function cerrar(sinHistorial) {
+    $('sala').hidden = true;
+    document.body.style.overflow = '';
+    abierta = null;
+    pintarGrid();
+    if (!sinHistorial && location.hash) history.pushState({}, '', location.pathname + location.search);
+  }
+
+  function mover(paso) {
+    var lista = visibles();
+    if (!lista.length || !abierta) return;
+    var i = lista.findIndex(function (x) { return x.id === abierta.id; });
+    var j = ((i < 0 ? 0 : i) + paso + lista.length) % lista.length;
+    abrir(lista[j].id);
+  }
+
+  /* ---------- Eventos ---------- */
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sala]'); if (!b) return;
+    filtroSala = b.getAttribute('data-sala');
+    document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('on', t === b); });
+    pintarFiltros(); pintarGrid();
+  });
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-area]'); if (!b) return;
+    filtroArea = b.getAttribute('data-area');
+    pintarFiltros(); pintarGrid();
+  });
+  $('grid').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-id]'); if (b) abrir(b.getAttribute('data-id'));
+  });
+  $('sala').addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'cerrar') return cerrar();
+    if (t.id === 'ant') return mover(-1);
+    if (t.id === 'sig') return mover(1);
+    var v = t.getAttribute('data-voto');
+    if (v && abierta && !estado.votos[abierta.id]) {
+      estado.votos[abierta.id] = v;
+      revelar(v, true);
+      guardar();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if ($('sala').hidden) return;
+    if (e.key === 'Escape') cerrar();
+    if (e.key === 'ArrowRight') mover(1);
+    if (e.key === 'ArrowLeft') mover(-1);
+  });
+  window.addEventListener('popstate', function () {
+    var id = location.hash.slice(1);
+    if (id) abrir(id, true); else if (!$('sala').hidden) cerrar(true);
+  });
+
+  /* ---------- Cuenta (opcional) ---------- */
+  function pintarCuenta(u) {
+    var el = $('cuenta-info');
+    if (!window.DF) { el.textContent = ''; return; }
+    el.innerHTML = u
+      ? 'Tu avance se guarda en tu cuenta.'
+      : 'Tu avance se guarda en este dispositivo. <button type="button" id="entrar">Entra</button> para guardarlo en tu cuenta.';
+  }
+  $('cuenta-info').addEventListener('click', function (e) {
+    if (e.target.id === 'entrar') DF.entrar().catch(function () {});
+  });
+  if (window.DF) {
+    DF.listo().then(function () {
+      DF.alCambiarUsuario(function (u) {
+        pintarCuenta(u);
+        if (!u) return;
+        DF.leerProgreso('museo-error').then(function (r) {
+          unir(r); if (datos) pintarGrid(); respaldar();
+        }).catch(function () {});
+      });
+    }, function () { pintarCuenta(null); });
+  }
+
+  /* ---------- Inicio ---------- */
+  fetch('museo-error.json?v=1').then(function (r) {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }).then(function (d) {
+    datos = d;
+    pintarFiltros(); pintarGrid();
+    var id = location.hash.slice(1);
+    if (id) abrir(id, true);
+  }).catch(function () {
+    $('grid').innerHTML = '<p class="sub">No se pudo abrir el museo. Revisa tu conexión y recarga la página.</p>';
+  });
+})();
+</script>
+</body>
+</html>
