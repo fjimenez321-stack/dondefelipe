@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batalla de gatitos · El Mundo de Felipe</title>
+<meta name="description" content="Prototipo: batallas 1 contra 1 entre gatitos, por turnos. Arañar, lanzar pelos y morder.">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#08080c;--slab:#111118;--slab2:#181822;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+--ink:#f2f1ec;--mute:#9b9aab;--acid:#ffd60a;--cyan:#1fdd6c;--pink:#ff2b3d;--brass:#e9b949;--neg:#ff7a70;--pos:#4bd08c;
+--ff-d:'Big Shoulders Display',Impact,'Arial Narrow',sans-serif;--ff:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.5 var(--ff);
+  background:radial-gradient(900px 420px at 80% -120px,rgba(255,43,61,.14),transparent),radial-gradient(700px 380px at 0% 0%,rgba(31,221,108,.08),transparent),var(--bg)}
+a{color:var(--cyan)}
+.wrap{max-width:980px;margin:0 auto;padding:22px 16px 70px}
+.crumb{color:var(--mute);text-decoration:none;font-size:14px}.crumb:hover{color:var(--ink)}
+.kick{font:700 12px var(--ff);letter-spacing:4px;text-transform:uppercase;color:var(--pink);margin:26px 0 6px}
+h1{font-family:var(--ff-d);font-weight:900;font-size:clamp(46px,10vw,84px);line-height:.9;letter-spacing:1px;text-transform:uppercase;margin:0}
+h1 span{color:var(--acid)}
+h2{font:900 26px/1 var(--ff-d);text-transform:uppercase;letter-spacing:.5px;margin:0 0 12px}
+.intro{color:var(--mute);max-width:64ch;margin:12px 0 0}
+.beta{display:inline-block;font:800 11px var(--ff);letter-spacing:2px;text-transform:uppercase;color:#101400;background:var(--acid);border-radius:999px;padding:2px 10px;vertical-align:middle}
+.card{background:var(--slab);border:1px solid var(--line);border-radius:18px;padding:18px clamp(16px,3vw,24px);margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line2);background:var(--slab2);color:var(--ink);border-radius:999px;padding:9px 16px;font:600 14px var(--ff);text-decoration:none;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--acid)}
+.btn.p{background:var(--acid);color:#101400;border-color:var(--acid)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.aviso{padding:12px 14px;border-radius:12px;background:#2a2410;color:#ffe9a6;border:1px solid #5a4a12;margin-top:16px}
+.aviso.err{background:#2b1417;border-color:#5c2228;color:#ffb3ad}
+.nota{color:var(--mute);font-size:13px;margin:10px 0 0}
+/* elegir */
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:var(--slab2);color:var(--mute);padding:8px 14px;font:600 14px var(--ff);cursor:pointer}
+.seg button.on{background:var(--acid);color:#101400}
+.grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:12px;max-height:330px;overflow:auto;padding:2px}
+.g{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--slab2);border-radius:14px;padding:8px 4px;cursor:pointer;color:var(--ink);font:600 12.5px var(--ff);text-align:center}
+.g img{height:62px}
+.g.on{border-color:var(--acid);box-shadow:0 0 0 1px var(--acid) inset}
+.g:disabled{opacity:.4;cursor:not-allowed}
+.g small{color:var(--mute);font-weight:500}
+.g .chip{position:absolute;top:4px;right:4px;font-size:15px}
+.ficha{display:flex;gap:14px;align-items:center;margin-top:12px;padding:10px;border-radius:14px;background:var(--slab2);font-size:13.5px}
+.ficha img{height:84px}
+.ficha b{font-size:15px}
+.st{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;margin-top:4px;color:var(--mute);font-size:12.5px;min-width:190px}
+.st i{display:block;height:6px;border-radius:9px;background:var(--cyan)}
+.st span:nth-child(3n+2){background:#0c0c12;border-radius:9px}
+.ataques-info{display:grid;gap:6px;margin-top:8px;font-size:13.5px;color:var(--mute)}
+.ataques-info b{color:var(--ink)}
+/* arena */
+.arena{position:relative;height:330px;border-radius:18px;overflow:hidden;margin-top:18px;
+  background:radial-gradient(260px 60px at 74% 34%,rgba(255,255,255,.08),transparent 70%),radial-gradient(300px 70px at 28% 88%,rgba(255,255,255,.08),transparent 70%),
+  linear-gradient(180deg,#1b2440 0%,#2b2f52 52%,#2f3a2a 52%,#1d2619 100%)}
+.lado{position:absolute;display:flex;flex-direction:column;align-items:center}
+.lado.l0{left:6%;bottom:12px}
+.lado.l1{right:8%;top:34px}
+.lado img{height:150px;filter:drop-shadow(0 12px 14px rgba(0,0,0,.5));transition:filter .3s}
+.lado.l1 img{height:118px;transform:scaleX(-1)}
+.lado.ko img{filter:grayscale(1) brightness(.5);transform:translateY(20px) rotate(-80deg)!important;transition:transform .6s,filter .6s}
+.lado.l1.ko img{transform:scaleX(-1) translateY(20px) rotate(-80deg)!important}
+.lado.embiste.l0{animation:emb0 .35s}
+.lado.embiste.l1{animation:emb1 .35s}
+@keyframes emb0{50%{transform:translate(40px,-30px)}}
+@keyframes emb1{50%{transform:translate(-40px,30px)}}
+.lado.golpe img{animation:golpe .45s}
+@keyframes golpe{20%,60%{filter:drop-shadow(0 0 0 #f00) brightness(2) sepia(1) hue-rotate(-50deg) saturate(5)}40%{translate:-8px 0}80%{translate:8px 0}}
+.num{position:absolute;top:-6px;font:900 30px var(--ff-d);color:#fff;text-shadow:0 2px 0 #000,0 0 12px var(--pink);animation:sube 1s forwards;pointer-events:none}
+.num.falla{color:var(--mute);text-shadow:0 2px 0 #000;font-size:24px}
+.num.crit{color:var(--acid);font-size:38px}
+@keyframes sube{to{transform:translateY(-50px);opacity:0}}
+.fx{position:absolute;font-size:56px;pointer-events:none;animation:fx .5s forwards}
+@keyframes fx{0%{transform:scale(.3);opacity:0}40%{transform:scale(1.2);opacity:1}100%{transform:scale(1);opacity:0}}
+.hud{position:absolute;background:rgba(10,10,16,.82);border:1px solid var(--line2);border-radius:14px;padding:8px 12px;min-width:190px;font-size:13px;backdrop-filter:blur(4px)}
+.hud.h1{left:12px;top:12px}
+.hud.h0{right:12px;bottom:14px}
+.hud b{font-size:14.5px}
+.hud .dueno{color:var(--mute);font-size:12px}
+.vida{height:9px;border-radius:9px;background:#2a2a35;overflow:hidden;margin-top:4px}
+.vida i{display:block;height:100%;border-radius:9px;background:var(--pos);transition:width .5s,background .5s}
+.hud .nums{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:12px;margin-top:2px}
+.estados{font-size:12px}
+@media (max-width:560px){.arena{height:300px}.lado img{height:120px}.lado.l1 img{height:96px}.hud{min-width:150px;padding:6px 10px}.lado.l1{top:44px;right:4%}}
+.log{margin-top:12px;min-height:76px;max-height:150px;overflow:auto;background:var(--slab);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14.5px}
+.log p{margin:2px 0}.log p:last-child{color:var(--ink)}.log p{color:var(--mute)}
+.log .tn{color:var(--acid);font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-top:6px}
+.mando{margin-top:12px}
+.quien{font:800 14px var(--ff);color:var(--acid);margin-bottom:8px}
+.ataques{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.at{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line2);background:var(--slab2);color:var(--ink);border-radius:14px;padding:10px 12px;cursor:pointer;font:700 15px var(--ff);text-align:left}
+.at:hover:not(:disabled){border-color:var(--acid)}
+.at:disabled{opacity:.4;cursor:not-allowed}
+.at small{font-weight:500;color:var(--mute);font-size:12px}
+.at.morder{border-color:rgba(255,43,61,.45)}
+@media (max-width:480px){.at{padding:9px 8px;font-size:14px}.at small{font-size:11px}}
+.pie{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.telon{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:rgba(5,5,8,.96);text-align:center;padding:20px}
+.telon.on{display:grid}
+.telon h2{font-size:38px}
+.final{text-align:center}
+.final .grande{font:900 clamp(40px,9vw,70px)/1 var(--ff-d);text-transform:uppercase;color:var(--acid);margin:6px 0}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="crumb" href="gatitos.html">← Gatitos</a>
+  <div class="kick">Arena · <span class="beta">prototipo</span></div>
+  <h1>Batalla de <span>gatitos</span></h1>
+  <p class="intro">Elige un gatito y enfréntalo a otro, por turnos. Cada uno tiene tres ataques: <b>arañar</b>, <b>lanzar pelos</b> y <b>morder</b>. El cuidado de tu mascota pesa más que lo que costó.</p>
+  <div id="avisos"></div>
+
+  <!-- 1. Elegir -->
+  <section id="elegir">
+    <div class="card">
+      <h2>1 · Modo</h2>
+      <div class="fila">
+        <div class="seg" id="modo">
+          <button data-m="ia" class="on">🤖 Contra la compu</button>
+          <button data-m="dos">👥 2 jugadores</button>
+        </div>
+        <div class="seg" id="dif">
+          <button data-d="facil">Fácil</button>
+          <button data-d="normal" class="on">Normal</button>
+        </div>
+      </div>
+      <p class="nota" id="modoTxt"></p>
+    </div>
+    <div class="card">
+      <h2 id="t0">2 · Tu gatito</h2>
+      <p class="nota" id="n0"></p>
+      <div class="grilla" id="g0"></div>
+      <div id="f0"></div>
+    </div>
+    <div class="card">
+      <h2 id="t1">3 · Rival</h2>
+      <div class="fila"><button class="btn" id="azar">🎲 Rival al azar</button></div>
+      <div class="grilla" id="g1"></div>
+      <div id="f1"></div>
+    </div>
+    <div class="card">
+      <h2>Los ataques</h2>
+      <div class="ataques-info" id="info"></div>
+      <p class="nota">Velocidad: ataca primero el más rápido. Cada gatito tiene una personalidad (Equilibrado, Ágil, Fiero o Resistente) que reparte sus puntos. La rareza da hasta +10 %; tu mascota bien cuidada, +10 %; descuidada, −10 %; enferma no puede pelear.</p>
+    </div>
+    <div style="margin-top:18px;text-align:center"><button class="btn p" id="pelear" disabled style="font-size:18px;padding:12px 28px">⚔️ ¡A pelear!</button></div>
+  </section>
+
+  <!-- 2. Pelea -->
+  <section id="pelea" class="oculto">
+    <div class="arena" id="arena">
+      <div class="hud h1" id="hud1"></div>
+      <div class="lado l1" id="lado1"><img alt=""></div>
+      <div class="lado l0" id="lado0"><img alt=""></div>
+      <div class="hud h0" id="hud0"></div>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="mando" id="mando"></div>
+    <div class="pie"><button class="btn" id="salir">↩ Cambiar gatitos</button><button class="btn" id="rendirse">🏳️ Rendirse</button></div>
+  </section>
+</div>
+<div class="telon" id="telon"><div><h2 id="telonT"></h2><p class="nota" id="telonN"></p><button class="btn p" id="telonB" style="margin-top:14px">Estoy listo/a</button></div></div>
+
+<script src="gatitos/catalogo.js?v=20261201"></script>
+<script src="gatitos/mascota.js?v=20261201"></script>
+<script src="gatitos/batalla.js?v=20261216"></script>
+<script src="firebase/df.js?v=20261104e"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const B = window.BATALLA, M = window.MASCOTA, R = window.RAREZAS;
+const gato = id => (window.GATITOS || []).find(g => g.id === id);
+const img = id => `gatitos/img/${id}.webp`;
+const PERS = Object.fromEntries(B.PERSONALIDADES.map(p => [p.id, p.nombre]));
+
+let modo = 'ia', dif = 'normal';
+let usuario = null, misIds = [], masc = null, cfgM = {};
+let sel = [null, null];   // ids elegidos
+let est = null, jugadas = [null, null], animando = false;
+
+function aviso(html, tipo) { $('avisos').innerHTML = html ? `<div class="aviso ${tipo || ''}">${html}</div>` : ''; }
+
+// ── Datos del usuario (solo lectura): sus gatitos y el estado de su mascota ──
+async function cargar() {
+  usuario = window.DF && DF.usuario ? DF.usuario() : null; misIds = []; masc = null; cfgM = {};
+  if (usuario) {
+    try {
+      const { F, db } = await DF.listo();
+      const [sg, sm, sc] = await Promise.all([F.getDoc(F.doc(db, 'gatitos', usuario.uid)), F.getDoc(F.doc(db, 'mascotas', usuario.uid)),
+        F.getDoc(F.doc(db, 'config', 'mascotas')).catch(() => null)]);
+      misIds = sg.exists() ? (sg.data().ids || []) : [];
+      masc = sm.exists() ? sm.data() : null; cfgM = sc && sc.exists() ? sc.data() : {};
+      if (masc && masc.gatito && M.vidaDe(masc, DF.ahora ? DF.ahora() : Date.now(), cfgM).fase === 'partio') masc = null;
+    } catch (e) { aviso('No se pudieron leer tus gatitos: ' + esc(e.message) + '. Puedes jugar en modo práctica.', 'err'); }
+  }
+  pintarElegir();
+}
+// Cuidado de un gatito: si es tu mascota, según su estado; si no, normal.
+function cuidadoDe(id, lado) {
+  if (lado !== 0 || !masc || masc.gatito !== id) return 'normal';
+  return B.cuidadoDe(M.estado(masc, DF.ahora ? DF.ahora() : Date.now(), cfgM));
+}
+const CHIP = { feliz: '😻', descuidada: '😿', enferma: '🤒', normal: '' };
+
+function ficha(id, lado) {
+  if (!id) return '';
+  const g = gato(id), l = B.luchador({ id, cuidado: cuidadoDe(id, lado) }), mx = 90;
+  const barra = (n, v) => `<span>${n}</span><span><i style="width:${Math.min(100, v / mx * 100)}%"></i></span><span>${v}</span>`;
+  return `<div class="ficha"><img src="${img(id)}" alt=""><div><b>${esc(g.nombre)}</b> · <span style="color:${R[g.rareza].color}">${R[g.rareza].nombre}</span>
+    <div class="nota" style="margin:2px 0 0">${PERS[l.personalidad]} · ${B.CUIDADO[l.cuidado].txt}</div>
+    <div class="st">${barra('❤️ Vida', l.stats.vida)}${barra('⚔️ Ataque', l.stats.ataque)}${barra('🛡️ Defensa', l.stats.defensa)}${barra('💨 Velocidad', l.stats.velocidad)}</div></div></div>`;
+}
+
+function pintarElegir() {
+  const dos = modo === 'dos';
+  $('dif').classList.toggle('oculto', dos);
+  $('modoTxt').textContent = dos ? 'Se pasan el teléfono: cada uno elige su ataque sin que el otro mire, y luego se resuelve el turno.'
+    : 'La computadora elige un ataque cada turno.';
+  $('t0').textContent = dos ? '2 · Gatito del jugador 1' : '2 · Tu gatito';
+  $('t1').textContent = dos ? '3 · Gatito del jugador 2' : '3 · Rival';
+  $('azar').classList.toggle('oculto', dos);
+  // Lado 0: si tiene gatitos, solo los suyos (en 2 jugadores, cualquiera).
+  const todos = window.GATITOS.map(g => g.id);
+  const propios = !dos && usuario && misIds.length;
+  const ids0 = propios ? misIds.filter(gato) : todos;
+  $('n0').innerHTML = propios ? 'Tus gatitos. Tu mascota pelea según cómo la cuides.'
+    : usuario ? (dos ? 'Modo de 2 jugadores: cualquier gatito.' : 'Aún no tienes gatitos: modo práctica con todo el catálogo.')
+    : 'Modo práctica (sin ingresar): todo el catálogo. <a href="cuenta.html">Ingresa</a> para pelear con tus gatitos.';
+  if (sel[0] && ids0.indexOf(sel[0]) < 0) sel[0] = null;
+  const celda = (id, lado) => { const g = gato(id), c = cuidadoDe(id, lado), mia = lado === 0 && masc && masc.gatito === id;
+    return `<button class="g ${sel[lado] === id ? 'on' : ''}" data-l="${lado}" data-id="${id}" ${c === 'enferma' ? 'disabled title="Enferma: llévala al veterinario"' : ''}>
+      ${CHIP[c] || mia ? `<span class="chip">${CHIP[c] || '🏠'}</span>` : ''}<img src="${img(id)}" alt="" loading="lazy">${esc(g.nombre)}<small style="color:${R[g.rareza].color}">${R[g.rareza].nombre}</small></button>`; };
+  $('g0').innerHTML = ids0.map(id => celda(id, 0)).join('');
+  $('g1').innerHTML = todos.map(id => celda(id, 1)).join('');
+  $('f0').innerHTML = ficha(sel[0], 0); $('f1').innerHTML = ficha(sel[1], 1);
+  $('pelear').disabled = !(sel[0] && sel[1]);
+}
+
+$('modo').onclick = e => { const b = e.target.closest('button'); if (!b) return; modo = b.dataset.m; [...$('modo').children].forEach(x => x.classList.toggle('on', x === b)); pintarElegir(); };
+$('dif').onclick = e => { const b = e.target.closest('button'); if (!b) return; dif = b.dataset.d; [...$('dif').children].forEach(x => x.classList.toggle('on', x === b)); };
+document.addEventListener('click', e => { const b = e.target.closest('.g'); if (!b || b.disabled) return; sel[+b.dataset.l] = b.dataset.id; pintarElegir(); });
+$('azar').onclick = () => { const t = window.GATITOS; sel[1] = t[Math.floor(Math.random() * t.length)].id; pintarElegir(); $('f1').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+$('info').innerHTML = Object.entries(B.ATAQUES).map(([k, a]) => `<div>${a.emoji} <b>${a.nombre}</b> — poder ${a.poder} · acierto ${a.prec} % · ${a.pp} usos. ${esc(a.txt)}</div>`).join('');
+
+// ── Pelea ──
+function nombreLado(i) { return modo === 'dos' ? 'Jugador ' + (i + 1) : i === 0 ? (usuario && usuario.displayName ? usuario.displayName.split(' ')[0] : 'Tú') : 'Compu'; }
+function empezar() {
+  const a = B.luchador({ id: sel[0], cuidado: cuidadoDe(sel[0], 0), dueno: nombreLado(0) });
+  const b = B.luchador({ id: sel[1], cuidado: 'normal', dueno: nombreLado(1) });
+  try { est = B.nueva(a, b, B.semilla()); } catch (e) { aviso(esc(e.message), 'err'); return; }
+  aviso('');
+  $('elegir').classList.add('oculto'); $('pelea').classList.remove('oculto');
+  [0, 1].forEach(i => { const L = $('lado' + i); L.className = 'lado l' + i; L.querySelector('img').src = img(est.lados[i].id); L.querySelectorAll('.num,.fx').forEach(x => x.remove()); });
+  $('rendirse').classList.remove('oculto');
+  $('log').innerHTML = ''; escribir(`¡${a.nombre} y ${b.nombre} entran a la arena!`);
+  pintarHud(); jugadas = [null, null]; pedir(0);
+  window.scrollTo({ top: $('arena').offsetTop - 10, behavior: 'smooth' });
+}
+$('pelear').onclick = empezar;
+$('salir').onclick = () => { est = null; $('pelea').classList.add('oculto'); $('elegir').classList.remove('oculto'); pintarElegir(); };
+$('rendirse').onclick = () => {
+  if (!est || est.fin || animando) return;
+  if (!confirm('¿Rendirse?')) return;
+  // En 2 jugadores se rinde quien tiene el turno de elegir.
+  const quien = modo === 'dos' && jugadas[0] ? 1 : 0;
+  jugadas[quien] = 'rendirse'; if (!jugadas[1 - quien]) jugadas[1 - quien] = B.opciones(est, 1 - quien)[0];
+  resolver();
+};
+
+function pintarHud(vidas) {
+  [0, 1].forEach(i => {
+    const l = est.lados[i], v = vidas ? vidas[i] : l.vida, p = Math.max(0, v / l.stats.vida * 100);
+    const col = p > 50 ? 'var(--pos)' : p > 20 ? 'var(--acid)' : 'var(--pink)';
+    const ests = (l.precision < 0 ? `👁️ ${l.precision} ` : '') + (l.herida > 0 ? `🩸 ${l.herida}` : '') + (l.cuidado === 'feliz' ? ' 😻' : l.cuidado === 'descuidada' ? ' 😿' : '');
+    $('hud' + i).innerHTML = `<b>${esc(l.nombre)}</b> <span class="estados">${ests}</span><div class="dueno">${esc(l.dueno)} · ${PERS[l.personalidad]}</div>
+      <div class="vida"><i style="width:${p}%;background:${col}"></i></div><div class="nums"><span>❤️ ${Math.max(0, v)} / ${l.stats.vida}</span></div>`;
+  });
+}
+function escribir(txt, clase) { const p = document.createElement('p'); if (clase) p.className = clase; p.textContent = txt; $('log').appendChild(p); $('log').scrollTop = 1e6; }
+
+// Botones para que el lado i elija.
+function pedir(i) {
+  const l = est.lados[i], ops = B.opciones(est, i);
+  const titulo = modo === 'dos' ? `Jugador ${i + 1}: ¿qué hace ${l.nombre}?` : `¿Qué hace ${l.nombre}?`;
+  const botones = ops[0] === 'forcejeo' ? `<button class="at" data-a="forcejeo">${B.FORCEJEO.emoji} ${B.FORCEJEO.nombre}<small>Sin ataques: se lastima</small></button>`
+    : Object.entries(B.ATAQUES).map(([k, a]) => `<button class="at ${k}" data-a="${k}" ${l.pp[k] > 0 ? '' : 'disabled'}>${a.emoji} ${a.nombre}<small>${a.prec} % · ${l.pp[k]}/${a.pp} usos</small></button>`).join('');
+  $('mando').innerHTML = `<div class="quien">${esc(titulo)}</div><div class="ataques">${botones}</div>`;
+  $('mando').querySelectorAll('.at').forEach(b => b.onclick = () => elegir(i, b.dataset.a));
+}
+function elegir(i, acc) {
+  if (animando || !est || est.fin) return;
+  jugadas[i] = acc;
+  if (modo === 'ia') { jugadas[1] = B.ia(est, 1, dif); resolver(); return; }
+  if (i === 0) telon('Jugador 2', `Pásale el teléfono al jugador 2. (El jugador 1 ya eligió: ¡no mires!)`, () => pedir(1));
+  else resolver();
+}
+function telon(t, n, listo) {
+  $('mando').innerHTML = ''; $('telonT').textContent = t; $('telonN').textContent = n; $('telon').classList.add('on');
+  $('telonB').onclick = () => { $('telon').classList.remove('on'); listo(); };
+}
+
+// Resuelve el turno con el motor y reproduce los eventos uno por uno.
+async function resolver() {
+  animando = true; $('mando').innerHTML = '';
+  let r; try { r = B.turno(est, jugadas[0], jugadas[1]); } catch (e) { aviso(esc(e.message), 'err'); animando = false; return; }
+  const vidas = [est.lados[0].vida, est.lados[1].vida];
+  for (const ev of r.eventos) {
+    if (ev.t === 'turno') { escribir(ev.txt, 'tn'); continue; }
+    escribir(ev.txt);
+    const L = ev.lado !== undefined ? $('lado' + ev.lado) : null;
+    if (ev.t === 'usa') { L.classList.remove('embiste'); void L.offsetWidth; L.classList.add('embiste'); fx(1 - ev.lado, B.ATAQUES[ev.ataque] ? B.ATAQUES[ev.ataque].emoji : '💢'); await espera(420); }
+    else if (ev.t === 'falla') { flota(1 - ev.lado, '¡Falló!', 'falla'); await espera(650); }
+    else if (ev.t === 'golpe') { vidas[ev.lado] = ev.vida; L.classList.remove('golpe'); void L.offsetWidth; L.classList.add('golpe'); flota(ev.lado, '−' + ev.danio, ev.crit ? 'crit' : ''); pintarHudParcial(r.estado, vidas); await espera(ev.crit ? 900 : 700); }
+    else if (ev.t === 'efecto') { fx(ev.lado, ev.efecto === 'herida' ? '🩸' : '👁️'); pintarHudParcial(r.estado, vidas); await espera(700); }
+    else if (ev.t === 'ko') { L.classList.add('ko'); await espera(800); }
+    else await espera(400);
+  }
+  est = r.estado; jugadas = [null, null]; pintarHud(); animando = false;
+  if (est.fin) return terminar();
+  if (modo === 'dos') telon('Jugador 1', 'Pásale el teléfono al jugador 1 para el siguiente turno.', () => pedir(0));
+  else pedir(0);
+}
+// Durante la animación, los estados (pelos, herida) ya son los del final del turno, pero la vida va bajando de a poco.
+function pintarHudParcial(final, vidas) { const ant = est; est = final; pintarHud(vidas); est = ant; }
+function flota(lado, txt, clase) { const d = document.createElement('div'); d.className = 'num ' + (clase || ''); d.textContent = txt; $('lado' + lado).appendChild(d); setTimeout(() => d.remove(), 1000); }
+function fx(lado, emoji) { const d = document.createElement('div'); d.className = 'fx'; d.textContent = emoji; d.style.top = '30%'; d.style.left = '30%'; $('lado' + lado).appendChild(d); setTimeout(() => d.remove(), 520); }
+
+function terminar() {
+  const g = est.fin.ganador, txt = g < 0 ? '¡Empate!' : modo === 'dos' ? `¡Gana el jugador ${g + 1}!` : g === 0 ? '¡Ganaste!' : 'Perdiste…';
+  const sub = g < 0 ? '' : `${est.lados[g].nombre} gana en ${est.turno} turno${est.turno === 1 ? '' : 's'}` + (est.fin.motivo === 'rendicion' ? ' (rendición)' : '');
+  $('mando').innerHTML = `<div class="card final"><div class="grande">${txt}</div><div class="nota">${esc(sub)}</div>
+    <div class="fila" style="justify-content:center;margin-top:12px"><button class="btn p" id="otra">🔁 Revancha</button><button class="btn" id="cambiar">Cambiar gatitos</button></div></div>`;
+  $('rendirse').classList.add('oculto');
+  $('otra').onclick = empezar; $('cambiar').onclick = () => $('salir').click();
+}
+
+pintarElegir();
+if (window.DF && DF.alCambiarUsuario) DF.alCambiarUsuario(() => cargar()); else cargar();
+</script>
+<script src="adornos/adornos.js?v=20261126" defer></script>
+</body>
+</html>
