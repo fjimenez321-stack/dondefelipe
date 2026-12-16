@@ -30,6 +30,11 @@ h1 span{color:var(--acid)}
 .estado{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
 .dato{font:900 38px/1 var(--ff-d);color:var(--acid)}
 .dato small{display:block;font:600 12px var(--ff);letter-spacing:2px;text-transform:uppercase;color:var(--mute);margin-top:4px}
+#semana,#bote{font-size:28px}
+.preg-ops{display:grid;gap:8px;margin-top:12px}
+.preg-op{justify-content:flex-start;text-align:left;border-radius:14px;padding:11px 14px;white-space:normal;line-height:1.3}
+.preg-op.bien,.preg-op.bien:disabled{border-color:var(--pos);background:rgba(75,208,140,.18);color:var(--ink);opacity:1}
+.preg-op.mal,.preg-op.mal:disabled{border-color:var(--neg);background:rgba(255,122,112,.18);color:var(--ink);opacity:1}
 .dato.b{color:var(--brass)}
 .estado .sesion{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:13px}
 .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--slab2);color:var(--ink);border-radius:999px;padding:9px 16px;font:600 14px var(--ff);text-decoration:none;cursor:pointer}
@@ -173,7 +178,7 @@ h1 span{color:var(--acid)}
   <a class="crumb" href="index.html">← El Mundo de Felipe</a>
   <p class="kick">Juego · Banco de Hipopesos</p>
   <h1>Ruleta de <span>Hipopesos</span></h1>
-  <p class="intro">Cada tiro cuesta <b id="costoTxt">30.000 ₣</b>. Abierta de <b>08:00 a 16:00</b>, hasta 5 tiros por día. Hay 32 casillas y los premios y castigos caen en <b>tus cosas</b>: tu saldo, tus décimas y beneficios, tus acciones de la Bolsa y tus gatitos. Y ojo: hay castigos de disertación.</p>
+  <p class="intro">Cada tiro cuesta <b id="costoTxt">30.000 ₣</b> y para girar necesitas tener al menos <b>330.000 ₣</b>. Abierta de <b>08:00 a 16:00</b>, hasta 5 tiros por día, y antes de cada tiro respondes una <b>pregunta de ciencias</b>. Se ganan Hipopesos, gatitos, llaves y cofres; nada de notas: las décimas se ganan en clases. Y ojo: hay castigos de disertación.</p>
 
   <div id="avisos"></div>
 
@@ -181,6 +186,8 @@ h1 span{color:var(--acid)}
     <div class="estado">
       <div class="dato" id="saldo">—<small>Tu saldo</small></div>
       <div class="dato b" id="tiros">—<small>Tiros jugados</small></div>
+      <div class="dato" id="semana">—<small>Ganado esta semana</small></div>
+      <div class="dato" id="bote">—<small>Bote de tu curso</small></div>
       <div class="sesion" id="sesion"></div>
     </div>
   </section>
@@ -210,8 +217,10 @@ h1 span{color:var(--acid)}
       <section class="card">
         <h2>Probabilidades</h2>
         <table class="prob" id="prob"></table>
-        <p class="nota">La ruleta tiene 32 casillas iguales y cada una sale con la misma probabilidad (1 de 32). Si un castigo es mayor que tu saldo, quedas en 0. Si ganas un gatito que ya tenías, recibes su precio en Hipopesos. Si un castigo cae sobre algo que no tienes, se paga en Hipopesos. Solo se pueden escapar gatitos comunes y poco comunes.</p>
-        <p class="nota">🔒 <b>Juego limpio:</b> al girar se retienen hasta 330.000 ₣ y el servidor anota su hora exacta; el resultado sale de esa hora, así que nadie puede saberlo antes. Lo retenido vuelve con tu premio en el mismo giro. Máximo 5 tiros por día, de 08:00 a 16:00 (hora de Chile).</p>
+        <p class="nota">La ruleta tiene 32 casillas iguales y cada una sale con la misma probabilidad (1 de 32). Si ganas un gatito que ya tenías, recibes su precio en Hipopesos. Si se escapa un gatito y no tienes comunes ni poco comunes, pagas 60.000 ₣. Las llaves sirven para abrir cofres.</p>
+        <p class="nota">📉 <b>Las cuentas claras:</b> en promedio, cada tiro te devuelve unos <b>6.300 ₣ menos</b> de lo que cuesta. Como todo juego de azar, la casa gana a la larga. Lo que la ruleta le quita a tu curso se junta en el <b>bote del curso</b>, y el profe lo reparte entre todos cuando el curso cumple su meta académica.</p>
+        <p class="nota">🧢 <b>Tope semanal:</b> si esta semana ya ganaste 200.000 ₣ en la ruleta, se cierra para ti hasta el lunes. Lo grande se gana en clases.</p>
+        <p class="nota">🔒 <b>Juego limpio:</b> al girar se retienen 330.000 ₣ y el servidor anota su hora exacta; el resultado sale de esa hora, así que nadie puede saberlo antes. Lo retenido vuelve con tu premio en el mismo giro. Máximo 5 tiros por día, de 08:00 a 16:00 (hora de Chile).</p>
       </section>
       <section class="card cofres ancho" id="cofres" hidden></section>
     </div>
@@ -231,6 +240,7 @@ h1 span{color:var(--acid)}
 <script src="gatitos/anim.js?v=20261111"></script>
 <script src="firebase/df.js?v=20261104e"></script>
 <script src="firebase/premios.js?v=20261204"></script>
+<script src="ruleta-preguntas.js?v=20261216"></script>
 <script>
 'use strict';
 /* ═══════════════════════════════════════════════════════════════
@@ -242,7 +252,8 @@ h1 span{color:var(--acid)}
    ═══════════════════════════════════════════════════════════════ */
 const RULETA = {
   costo: 30000,
-  retenerMax: 330000,
+  retenerMax: 330000,   // se retiene siempre completo: para girar hay que tener al menos esto (igual que en las reglas)
+  topeSemana: 200000,   // ganancia neta máxima por semana (lunes a domingo); al llegar, se cierra hasta el lunes
   porDia: 5,
   desde: 8, hasta: 16,   // horario (hora de Chile); las reglas lo exigen con un margen de 1 hora
   sal: 'dondefelipe-ruleta-v2',
@@ -264,23 +275,25 @@ const TEMAS = [
 ];
 // LAS 32 CASILLAS, en el orden en que aparecen en la rueda (igual que tablaRuleta() en las reglas).
 // Todas tienen la misma probabilidad (1 de 32). Los premios y castigos caen en las COSAS del jugador:
-//  d dinero · b beneficio o décimas por canjear · D disertación · g gatito común · G gatito sorpresa
-//  A acciones de regalo por ₣v · V pierde acciones por hasta ₣v · E se escapa un gatito · P pierde un beneficio.
-//  (A, V, E y P: si no tiene esa cosa, recibe o paga v en Hipopesos.)
+//  d dinero · b llave de cofre · D disertación · g gatito común · G gatito sorpresa
+//  E se escapa un gatito (si no tiene comunes ni poco comunes, paga v en Hipopesos).
+//  (16 dic. 2026: sin décimas, beneficios académicos, cupón ni acciones: nada que toque notas.)
 //  C cofre: 1 de 32 por tiro; el 4º carácter del hash decide si es especial ('f', 1 de 16) o básico.
 const TABLA = [
-  ['d', 500000], ['d', -30000], ['b', 'Ruleta: 1 décima formativa'], ['d', -120000],
-  ['A', 100000], ['d', -60000], ['g'], ['V', 150000],
-  ['d', 200000], ['d', -30000], ['b', 'Ruleta: pase de tarea'], ['E', 60000],
-  ['d', 60000], ['d', -200000], ['b', 'Ruleta: 1 décima sumativa'], ['C'],
+  ['d', 500000], ['d', -30000], ['b', 'Llave de cofre'], ['d', -120000],
+  ['d', 60000], ['d', -60000], ['g'], ['d', -120000],
+  ['d', 200000], ['d', -30000], ['g'], ['E', 60000],
+  ['d', 60000], ['d', -200000], ['b', 'Llave de cofre'], ['C'],
   ['d', 300000], ['D', DISERTACION], ['d', 90000], ['d', -90000],
-  ['G'], ['P', 100000], ['d', 60000], ['d', -300000],
-  ['b', 'Ruleta: 5 minutos extra en una prueba'], ['d', -60000], ['d', 120000], ['g'],
-  ['d', -30000], ['b', 'Ruleta: 20% de descuento en un artículo de la Tienda'], ['d', -60000], ['D', DISERTACION]
+  ['G'], ['d', -90000], ['d', 60000], ['d', -300000],
+  ['C'], ['d', -60000], ['d', 90000], ['g'],
+  ['d', -30000], ['b', 'Llave de cofre'], ['d', -60000], ['D', DISERTACION]
 ];
 // Casilla que sale: (1er carácter impar ? 16 : 0) + valor del 2° carácter → 0..31, uniforme.
 const casillaDeHash = h => (parseInt(h[0], 16) % 2 ? 16 : 0) + parseInt(h[1], 16);
+const esLlaveItem = x => /^Llave (de cofre|dorada)$/.test(x || '');   // (COFRES se define más abajo, en otro script)
 const BENEF = {
+  'Llave de cofre': ['🗝️', 'Llave'], 'Llave dorada': ['🔑', 'Llave dorada'],
   'Ruleta: pase de tarea': ['🎟️', 'Pase tarea'], 'Ruleta: 5 minutos extra en una prueba': ['⏱️', '+5 min'],
   'Ruleta: cambio de puesto libre por una semana': ['💺', 'Puesto 1 sem.'], 'Ruleta: 20% de descuento en un artículo de la Tienda': ['🛍️', '−20% Tienda'],
   // (antiguos: siguen mostrándose bien en el historial)
@@ -321,6 +334,10 @@ const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let usuario = null, cuentaId = null, cuenta = null, tiros = 0, perfilOk = false, estado = null;
 const diaHoy = () => Math.floor(((DF.ahora ? DF.ahora() : Date.now()) - 14400000) / 86400000);   // igual que en las reglas
+const semanaHoy = () => Math.floor((diaHoy() + 3) / 7);   // lunes a domingo, igual que semanaHoy() en las reglas
+const ganadoSemana = () => estado && estado.sem === semanaHoy() ? (estado.gsem || 0) : 0;
+const topeAlcanzado = () => ganadoSemana() >= RULETA.topeSemana;
+let botes = null;   // config/botes: { cursos: { '<curso>': { bote, meta, actualizado } } }
 const hoyJugados = () => estado && estado.dia === diaHoy() ? (estado.hoy || 0) : 0;
 let girando = false, angulo = 0, sonido = true, audio = null;
 let hist = null;          // { ult: [últimos 8], neto, nres } — viene del estado de la ruleta
@@ -417,11 +434,13 @@ async function cargarAhora() {
         }
         if (!cuenta) aviso('Tu cuenta del banco todavía no está conectada con este correo. Pídele al profe que la vincule para poder jugar.');
         else if (!abierta() && !(estado && estado.pendiente)) aviso('La ruleta abre de <b>' + RULETA.desde + ':00 a ' + RULETA.hasta + ':00</b> (hora de Chile). ' + proximaApertura());
-        else if ((cuenta.saldo || 0) < RULETA.costo) aviso('Necesitas al menos ' + fmt(RULETA.costo) + ' para girar. Revisa el bono diario en la <a href="banco-felipeso/bolsa.html">Bolsa</a>.');
+        else if (!(estado && estado.pendiente) && topeAlcanzado()) aviso('🧢 Esta semana ya ganaste ' + fmt(ganadoSemana()) + ' en la ruleta: llegaste al tope de ' + fmt(RULETA.topeSemana) + '. Vuelve el lunes. Mientras, lo que más paga es el trabajo en clases.');
+        else if (!(estado && estado.pendiente) && (cuenta.saldo || 0) < RULETA.retenerMax) aviso('Para girar necesitas tener al menos ' + fmt(RULETA.retenerMax) + ' (el tiro cuesta ' + fmt(RULETA.costo) + ', pero se retiene el peor castigo mientras gira). Tienes ' + fmt(cuenta.saldo) + '.');
       }
     }
   } catch (e) { aviso('No se pudo cargar tu cuenta: ' + esc(e.message), 'err'); }
   pintar();
+  cargarBote();
   if (window.cofresCargar) cofresCargar();   // no espera al historial
   await cargarHistorial();
   cargarDisertaciones();
@@ -557,10 +576,11 @@ async function apostar() {
     const c = sc.data(), saldoAntes = c.saldo || 0, r = sr.exists() ? sr.data() : {};
     if (r.pendiente) throw new Error('PENDIENTE');
     if (!abierta()) throw new Error('la ruleta abre de ' + RULETA.desde + ':00 a ' + RULETA.hasta + ':00 (hora de Chile)');
-    if (saldoAntes < RULETA.costo) throw new Error('cada tiro cuesta ' + fmt(RULETA.costo) + ' y tienes ' + fmt(saldoAntes));
+    if (saldoAntes < RULETA.retenerMax) throw new Error('para girar necesitas al menos ' + fmt(RULETA.retenerMax) + ' y tienes ' + fmt(saldoAntes));
+    if ((r.sem === semanaHoy() ? r.gsem || 0 : 0) >= RULETA.topeSemana) throw new Error('llegaste al tope semanal de ' + fmt(RULETA.topeSemana) + ': vuelve el lunes');
     const dia = diaHoy(), hoy = r.dia === dia ? (r.hoy || 0) + 1 : 1;
     if (hoy > RULETA.porDia) throw new Error('ya jugaste los ' + RULETA.porDia + ' tiros de hoy. Vuelve mañana');
-    const n = (r.n || 0) + 1, ret = Math.min(saldoAntes, RULETA.retenerMax), saldo = saldoAntes - ret, ops = (c.ops || 0) + 1;
+    const n = (r.n || 0) + 1, ret = RULETA.retenerMax, saldo = saldoAntes - ret, ops = (c.ops || 0) + 1;
     tx.update(rc, { saldo, ops, actualizado: F.serverTimestamp() });
     tx.set(F.doc(db, 'banco_movs', 'op-' + cuentaId + '-' + ops), {
       cuenta: cuentaId, numero: String(c.numero || ''), nombre: ((c.nombre || '') + ' ' + (c.apellido || '')).trim(), curso: c.curso || '',
@@ -568,7 +588,7 @@ async function apostar() {
       saldoDespues: saldo, profe: '', fecha: F.serverTimestamp(), tiro: n });
     // el resumen del historial se conserva tal cual (las reglas lo exigen)
     const nuevo = { n, pendiente: true, tFecha: F.serverTimestamp(), retenido: ret, dia, hoy, actualizado: F.serverTimestamp() };
-    ['ult', 'neto', 'nres'].forEach(k => { if (r[k] !== undefined) nuevo[k] = r[k]; });
+    ['ult', 'neto', 'nres', 'sem', 'gsem'].forEach(k => { if (r[k] !== undefined) nuevo[k] = r[k]; });
     tx.set(rr, nuevo);
   });
 }
@@ -670,6 +690,7 @@ async function resolver() {
     const nresAntes = typeof r.nres === 'number' ? r.nres : (hist && typeof hist.nres === 'number' ? hist.nres : null);
     if (netoAntes !== null) cierre.neto = netoAntes + res.monto - ret;
     if (nresAntes !== null) cierre.nres = nresAntes + 1;
+    cierre.sem = semanaHoy(); cierre.gsem = (r.sem === cierre.sem ? r.gsem || 0 : 0) + res.monto - ret;   // tope semanal (las reglas lo exigen)
     tx.update(rr, cierre);
     if (gatoNuevo || res.escapa) {
       const nuevos = gatoNuevo ? ids.concat([res.gatito]) : ids.filter(g => g !== res.escapa);
@@ -684,7 +705,7 @@ async function resolver() {
 }
 // Después de un tiro confirmado: se actualiza lo que está en memoria, sin volver a leer.
 function aplicarEnMemoria(r) {
-  estado = Object.assign({}, estado, { n: r.n, pendiente: false, dia: r.dia, hoy: r.hoy, ult: r.cierre.ult });
+  estado = Object.assign({}, estado, { n: r.n, pendiente: false, dia: r.dia, hoy: r.hoy, ult: r.cierre.ult, sem: r.cierre.sem, gsem: r.cierre.gsem });
   if ('neto' in r.cierre) { estado.neto = r.cierre.neto; estado.nres = r.cierre.nres; }
   hist = { ult: r.cierre.ult, neto: estado.neto, nres: estado.nres };
   const k = cosasCache;
@@ -718,6 +739,11 @@ function pintar() {
   $('costoTxt').textContent = fmt(RULETA.costo);
   $('saldo').innerHTML = (cuenta ? fmt(cuenta.saldo) : '—') + '<small>Tu saldo</small>';
   $('tiros').innerHTML = (cuenta ? hoyJugados() + '/' + RULETA.porDia : '—') + '<small>Tiros de hoy · ' + tiros + ' en total</small>';
+  const g = ganadoSemana();
+  $('semana').innerHTML = (cuenta ? (g > 0 ? fmt(g) : '0 ₣') : '—') + '<small>Ganado esta semana · tope ' + (RULETA.topeSemana / 1000) + 'K</small>';
+  $('semana').style.color = topeAlcanzado() ? 'var(--neg)' : '';
+  const b = cuenta && botes && botes.cursos ? botes.cursos[cuenta.curso || ''] : null;
+  $('bote').innerHTML = (b ? fmt(b.bote) : cuenta ? '0 ₣' : '—') + '<small>Bote de ' + esc(cuenta && cuenta.curso ? cuenta.curso : 'tu curso') + (b && b.meta ? ' · meta: ' + esc(b.meta) : '') + '</small>';
   $('sesion').innerHTML = usuario
     ? `<span>${esc(usuario.email)}</span><button class="btn" type="button" data-a="salir">Salir</button>`
     : `<button class="btn p" type="button" data-a="entrar">Entrar</button>`;
@@ -725,9 +751,11 @@ function pintar() {
   if (SUSPENDIDA) { hub.disabled = true; hub.innerHTML = 'Suspendida'; hub.setAttribute('aria-label', 'Ruleta suspendida'); return; }
   if (girando) return;
   const pendiente = estado && estado.pendiente, agotado = hoyJugados() >= RULETA.porDia && !pendiente, cerrada = !abierta() && !pendiente;
-  const puede = cuenta && (pendiente || ((cuenta.saldo || 0) >= RULETA.costo && !agotado && !cerrada));
+  const tope = topeAlcanzado() && !pendiente, pobre = !pendiente && cuenta && (cuenta.saldo || 0) < RULETA.retenerMax;
+  const puede = cuenta && (pendiente || (!pobre && !agotado && !cerrada && !tope));
   hub.disabled = !!usuario && !puede;
   hub.innerHTML = !usuario ? 'Entrar' : pendiente ? 'Terminar<small>tiro pendiente</small>' : cerrada ? 'Cerrada<small>abre ' + RULETA.desde + ':00</small>' : agotado ? 'Mañana<small>' + RULETA.porDia + ' de ' + RULETA.porDia + '</small>'
+    : tope ? 'Lunes<small>tope semanal</small>' : pobre ? 'Girar<small>mín. 330K</small>'
     : puede ? `Girar<small>${fmt(RULETA.costo)}</small>` : 'Girar';
   hub.setAttribute('aria-label', !usuario ? 'Entrar para jugar' : 'Girar la ruleta por ' + fmt(RULETA.costo));
 }
@@ -740,12 +768,12 @@ function pintarProbabilidades() {
     pierdeAcciones: 'Pierdes acciones por hasta 150.000 ₣ (si no tienes: −150.000 ₣)',
     escapa: 'Se escapa un gatito común o poco común (si no tienes: −60.000 ₣)',
     pierdeBenef: 'Pierdes un beneficio por canjear, el más antiguo (si no tienes: −100.000 ₣)', nada: 'Nada (solo pierdes el tiro)',
-    cofre: 'Cofre 🧰 (1 de cada 16 es ✨ especial: 0,2% por tiro)'
+    cofre: 'Cofre 🧰 (1 de cada 16 es ✨ especial: 0,4% por tiro)'
   };
   const grupo = f => f.tipo === 'premio' || f.tipo === 'nada' || f.tipo === 'castigo' ? 0 : f.castigo ? 2 : 1;
   const orden = Object.values(filas).sort((a, b) => grupo(a) - grupo(b) || (b.dinero ?? 0) - (a.dinero ?? 0));
   $('prob').innerHTML = orden.map(f => {
-    const nombre = f.tipo === 'beneficio' ? (/décima/.test(f.beneficio) ? 'Décimas: ' : 'Beneficio: ') + f.beneficio.replace(/^Ruleta: /, '')
+    const nombre = f.tipo === 'beneficio' ? (esLlaveItem(f.beneficio) ? f.beneficio + ' (para abrir cofres)' : 'Beneficio: ' + f.beneficio.replace(/^Ruleta: /, ''))
                  : NOMBRE[f.tipo] || (f.dinero === 30000 ? 'Tiro gratis (+30.000 ₣)' : (f.dinero > 0 ? '+' : '−') + fmt(Math.abs(f.dinero)));
     return `<tr><td><i style="--c:${f.color}"></i>${f.emoji} ${esc(nombre)}</td><td>${f.n}/32 · ${(f.n / 32 * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 })}%</td></tr>`;
   }).join('');
@@ -829,6 +857,12 @@ async function alPulsar() {
   if (girando) return;
   if (!usuario) { entrar(); return; }
   if (!cuenta || !perfilOk) return;
+  if (!(estado && estado.pendiente)) {
+    girando = true;   // bloquea dobles toques mientras responde
+    const ok = await preguntar().catch(() => false);
+    girando = false;
+    if (!ok) return;
+  }
   girando = true; iniciarAudio();
   document.body.classList.add('girando');
   const hub = $('hub'); hub.disabled = true; hub.textContent = '…';
@@ -882,7 +916,9 @@ function mostrar(r) {
       texto = `Ganaste un ${titulo.toLowerCase()}. Está en <b>Tus cofres</b>, aquí abajo: ábrelo cuando quieras o véndelo en el <a href="gatitos.html">Mercado</a>.` + neto;
       break;
     case 'nada': badge = 'Nada'; titulo = 'Casilla vacía'; texto = `No ganas ni pierdes nada más: solo el tiro (${fmt(RULETA.costo)}).`; break;
-    case 'beneficio': badge = /décima/.test(r.beneficio) ? '¡Décimas!' : 'Beneficio'; titulo = r.beneficio.replace(/^Ruleta: /, ''); texto = /descuento en un artículo de la Tienda/.test(r.beneficio) ? 'Es un cupón: úsalo en <a href="gatitos.html">Mercado → 🛍️ Tienda</a> con el botón «Usar cupón» del artículo que quieras (pagas el 80%).' : 'Quedó en <a href="cuenta.html">Mi cuenta</a> como «por usar». Pídele al profe que te lo aplique.'; break;
+    case 'beneficio':
+      if (esLlaveItem(r.beneficio)) { badge = '¡Llave!'; titulo = r.beneficio; texto = 'Sirve para abrir un cofre: ya está en <b>Tus cofres</b>, aquí abajo. También puedes venderla o regalarla en el <a href="gatitos.html">Mercado</a>.' + neto; if (window.cofresCargar) setTimeout(() => { cofresUlt = ''; cofresCargar(); }, 400); break; }
+      badge = 'Beneficio'; titulo = r.beneficio.replace(/^Ruleta: /, ''); texto = 'Quedó en <a href="cuenta.html">Mi cuenta</a> como «por usar».'; break;
     case 'disertacion':
       badge = 'Castigo'; titulo = 'Disertación';
       texto = `Te toca una disertación breve frente al curso, cuando el profe lo indique. Tema sorteado: <b id="mTema">${esc(r.tema)}</b>. Puedes cambiarlo hasta que la hagas.`;
@@ -921,7 +957,7 @@ function mostrar(r) {
       Código: <code>${esc(r.h.slice(0, 16))}…</code> → casilla «${esc(r.h[0])}»</p>
       <p>El resultado es sha256 de tu cuenta, el n° de tiro y esa hora exacta, que nadie conoce antes de apostar: ni tú, ni el profe, ni la página. Por eso no se puede adivinar ni elegir.</p></details>
     <div style="display:flex;gap:8px;justify-content:center"><button class="btn" type="button" data-a="cerrar">Cerrar</button>
-    ${r.saldo >= RULETA.costo && hoyJugados() < RULETA.porDia && abierta() ? '<button class="btn p" type="button" data-a="otra">Girar otra vez</button>' : ''}</div>`;
+    ${r.saldo >= RULETA.retenerMax && hoyJugados() < RULETA.porDia && abierta() && !topeAlcanzado() ? '<button class="btn p" type="button" data-a="otra">Girar otra vez</button>' : ''}</div>`;
   $('velo').classList.add('on');
   ($('modal').querySelector('[data-a="otra"]') || $('modal').querySelector('[data-a="cerrar"]')).focus({ preventScroll: true });
   $('anuncio').textContent = badge + ': ' + titulo;
@@ -930,7 +966,56 @@ function mostrar(r) {
   else if (r.tipo === 'nada') { beep(300, .25, 'triangle', .12); }
   else { sonPremio(); if (!reducido) confeti(r.premio >= 300000 || r.tipo === 'gatito' || r.tipo === 'sorpresa' ? 180 : 100); }
 }
-function cerrar() { $('velo').classList.remove('on'); $('hub').focus({ preventScroll: true }); }
+function cerrar() { $('velo').classList.remove('on'); $('hub').focus({ preventScroll: true }); if (preguntaAbierta) { const f = preguntaAbierta; preguntaAbierta = null; f(false); } }
+
+/* ── Pregunta de ciencias antes de girar (ruleta-preguntas.js) ──
+   Es un requisito para girar, no cambia las probabilidades: un premio por acertar se podría falsificar desde
+   la consola del navegador (la página conoce las respuestas) y volvería a haber una ventaja. Si fallas, ves la
+   explicación y respondes otra. Las últimas preguntas no se repiten (se recuerdan en este navegador). */
+let preguntaAbierta = null;
+const mezclar = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function siguientePregunta() {
+  const P = window.PREGUNTAS_RULETA || [];
+  let vistas = []; try { vistas = JSON.parse(localStorage.getItem('ruleta-vistas') || '[]'); } catch (e) {}
+  let l = P.map((_, i) => i).filter(i => !vistas.includes(i));
+  if (!l.length) { vistas = []; l = P.map((_, i) => i); }
+  const i = l[Math.floor(Math.random() * l.length)];
+  vistas.push(i); try { localStorage.setItem('ruleta-vistas', JSON.stringify(vistas.slice(-Math.floor(P.length * .75)))); } catch (e) {}
+  return P[i];
+}
+function preguntar() {
+  return new Promise(fin => {
+    const P = window.PREGUNTAS_RULETA || [];
+    if (!P.length) { fin(true); return; }   // si el archivo no cargó, no se bloquea el juego
+    const mostrarP = () => {
+      const q = siguientePregunta(), ops = mezclar(q.o.map((t, i) => ({ t, ok: i === q.c })));
+      $('modal').style.setProperty('--c', '#22a7ff');
+      $('modal').innerHTML = `<span class="emo">🔬</span><span class="badge">Pregunta de ciencias</span><h3 id="mTitulo" style="font-size:22px;line-height:1.25">${esc(q.p)}</h3>
+        <div class="preg-ops">${ops.map((o, i) => `<button class="btn preg-op" type="button" data-i="${i}">${esc(o.t)}</button>`).join('')}</div>
+        <p class="nota" style="margin-top:10px">Responde bien para girar.</p>`;
+      $('velo').classList.add('on');
+      $('modal').querySelectorAll('.preg-op').forEach(b => b.onclick = () => {
+        const o = ops[+b.dataset.i];
+        $('modal').querySelectorAll('.preg-op').forEach((x, j) => { x.disabled = true; if (ops[j].ok) x.classList.add('bien'); });
+        if (!o.ok) b.classList.add('mal');
+        const pie = document.createElement('div');
+        pie.innerHTML = `<p style="margin:12px 0 6px"><b>${o.ok ? '✅ ¡Correcto!' : '❌ No era esa.'}</b> ${esc(q.e)}</p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${o.ok ? '<button class="btn p" type="button" id="pregGirar">🎡 Girar</button>' : '<button class="btn" type="button" data-a="cerrar">Cerrar</button><button class="btn p" type="button" id="pregOtra">Otra pregunta</button>'}</div>`;
+        $('modal').appendChild(pie);
+        if (o.ok) { beep(880, .15, 'triangle', .12); $('pregGirar').onclick = () => { preguntaAbierta = null; $('velo').classList.remove('on'); fin(true); }; $('pregGirar').focus(); }
+        else { beep(200, .2, 'sawtooth', .08); $('pregOtra').onclick = mostrarP; $('pregOtra').focus(); }
+      });
+    };
+    iniciarAudio(); preguntaAbierta = fin; mostrarP();
+  });
+}
+
+/* ── Bote del curso: lo calcula y lo libera el profe (Panel → Cofres y ruleta); aquí solo se muestra ── */
+async function cargarBote() {
+  try { const { F, db } = await DF.listo(); const s = await F.getDoc(F.doc(db, 'config', 'botes')); lect('bote del curso', 1); botes = s.exists() ? s.data() : null; }
+  catch (e) { botes = null; }
+  pintar();
+}
 
 function entrar() {
   DF.entrar().then(() => cargar()).catch(e => { if (!e.cancelado) aviso(esc(e.message), 'err'); });
@@ -1019,7 +1104,8 @@ setInterval(() => { if (!girando && !document.hidden) pintar(); }, 60000);
    ═══════════════════════════════════════════════════════════════ */
 const COFRES = {
   sal: 'dondefelipe-cofre-v1',
-  // Lo máximo que se retiene al abrir = el peor castigo en dinero de cada tipo.
+  // Lo que se retiene al abrir = el peor castigo en dinero de cada tipo. Desde el 16 dic. 2026 se retiene completo:
+  // para abrir hay que tener al menos eso de saldo (si no, con saldo 0 los castigos salían gratis).
   retenerMax: { comun: 150000, raro: 400000 },
   precio: { comun: 75000, raro: 400000 },
   // Llaves (deben coincidir con las reglas): precio, qué abren y cuántas de 16 veces se rompen.
@@ -1037,11 +1123,11 @@ const COFRES = {
   tabla: {
     comun: [['d', 50000], ['d', 100000], ['d', 200000], ['d', 200000],
             ['d', 250000], ['d', 600000], ['g'], ['G'],
-            ['b', 'Cofre: 1 décima formativa'], ['b', 'Cofre: pase de tarea'], ['b', 'Ruleta: 20% de descuento en un artículo de la Tienda'], ['d', 0],
+            ['g'], ['b', 'Llave de cofre'], ['d', 100000], ['d', 0],
             ['d', -50000], ['d', -100000], ['d', -150000], ['D']],
     raro:  [['d', 600000], ['d', 800000], ['d', 1000000], ['d', 1200000],
             ['d', 1500000], ['d', 2000000], ['G'], ['G'],
-            ['G'], ['b', 'Cofre: 1 décima sumativa'], ['b', 'Cofre: 2 décimas formativas'], ['b', 'Cofre: 5 minutos extra en una prueba'],
+            ['G'], ['b', 'Llave dorada'], ['d', 300000], ['d', 0],
             ['d', -200000], ['d', -300000], ['d', -400000], ['D']]
   }
 };
@@ -1191,7 +1277,7 @@ function premioCofre(c, h, ids) {
   const k = (COFRES.tabla[c.tipo] || COFRES.tabla.comun)[parseInt(h[0], 16)], ret = c.retenido || 0;
   const r = { monto: ret, k };
   if (k[0] === 'd') { r.monto = Math.max(0, ret + k[1]); r.dinero = k[1]; r.malo = k[1] < 0; r.texto = k[1] > 0 ? '+' + fmt(k[1]) : k[1] < 0 ? '−' + fmt(-k[1]) + ' (castigo)' : 'Cofre vacío'; r.emoji = k[1] > 0 ? '💰' : k[1] < 0 ? '💸' : '🕸️'; r.nada = k[1] === 0; }
-  if (k[0] === 'b') { r.item = k[1]; r.texto = k[1].replace(/^(Cofre|Ruleta): /, ''); r.emoji = /décima/.test(k[1]) ? '📝' : /descuento/.test(k[1]) ? '🛍️' : /minutos/.test(k[1]) ? '⏱️' : '🎟️'; }
+  if (k[0] === 'b') { r.item = k[1]; r.texto = k[1].replace(/^(Cofre|Ruleta): /, ''); r.emoji = COFRES.llaves[k[1]] ? COFRES.llaves[k[1]].img : /décima/.test(k[1]) ? '📝' : /descuento/.test(k[1]) ? '🛍️' : /minutos/.test(k[1]) ? '⏱️' : '🎟️'; }
   if (k[0] === 'D') { r.item = DISERTACION; r.tema = temaAlAzar(''); r.malo = true; r.texto = 'Castigo: disertación sobre «' + r.tema + '»'; r.emoji = '🎤'; }
   if (k[0] === 'g' || k[0] === 'G') {
     const g = k[0] === 'g' ? RULETA.gatito(h[2]) : RULETA.sorpresa[parseInt(h[2], 16)];
@@ -1207,6 +1293,8 @@ async function abrirCofre(id) {
   if (c0.tipo === 'super') return abrirSuperCofre(id);
   const llave = c0.estado === 'abriendo' ? null : llavePara(c0.tipo);
   if (c0.estado !== 'abriendo' && !llave) { aviso('Necesitas una ' + (c0.tipo === 'raro' ? '🔑 llave dorada' : '🗝️ llave de cofre (o una dorada)') + ' para abrir este cofre. Cómprala arriba.', 'err'); return; }
+  const minCofre = COFRES.retenerMax[c0.tipo] || COFRES.retenerMax.comun;
+  if (c0.estado !== 'abriendo' && cuenta && (cuenta.saldo || 0) < minCofre) { aviso('Para abrir este cofre necesitas tener al menos ' + fmt(minCofre) + ' de saldo: se retiene su peor castigo mientras se abre y vuelve con el premio. Tienes ' + fmt(cuenta.saldo) + '.', 'err'); return; }
   if (llave && c0.tipo === 'comun' && llave.item === 'Llave dorada' && !confirm('Solo tienes llave dorada. ¿Usarla en este cofre básico?')) return;
   cofreAbriendo = true;
   const img = $('cfImg'), rayos = $('cfRayos');
@@ -1236,7 +1324,8 @@ async function abrirCofre(id) {
       const rl = F.doc(db, 'banco_movs', llave.id), sl = await tx.get(rl);
       if (!sl.exists() || sl.data().canje !== 'pendiente') throw new Error('esa llave ya no está disponible');
       // ojo: con saldo 0 se retiene 0, y el movimiento debe llevar 0 (no −0: Firestore lo guardaría como decimal y las reglas lo rechazan)
-      const c = sc.data(), ret = Math.min(c.saldo || 0, COFRES.retenerMax[f.tipo] || COFRES.retenerMax.comun), saldo = (c.saldo || 0) - ret, ops = (c.ops || 0) + 1;
+      const c = sc.data(), ret = COFRES.retenerMax[f.tipo] || COFRES.retenerMax.comun, saldo = (c.saldo || 0) - ret, ops = (c.ops || 0) + 1;
+      if ((c.saldo || 0) < ret) throw new Error('para abrirlo necesitas al menos ' + fmt(ret) + ' de saldo');
       tx.update(rc, { saldo, ops, actualizado: F.serverTimestamp() });
       tx.set(F.doc(db, 'banco_movs', 'op-' + cuentaId + '-' + ops), Object.assign(datosMov(c, ops, saldo), {
         monto: ret ? -ret : 0, motivo: (COFRES.nombre[f.tipo] || 'Cofre') + ': retenido mientras se abre (' + llave.item.toLowerCase() + ')', tipo: 'cofre-abrir', llave: llave.id }));

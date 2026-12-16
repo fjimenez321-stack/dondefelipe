@@ -911,6 +911,11 @@ service cloud.firestore {
               || (miCuentaBanco() != '' && opsDespues(miCuentaBanco()) == opsAntes(miCuentaBanco()) + 1
                   && getAfter(rutaOp(miCuentaBanco(), opsDespues(miCuentaBanco()))).data.tipo == 'mascota'));
     }
+    // Bote de curso de la ruleta (lo calcula y libera el profe en el Panel; lo ve la página de la ruleta).
+    match /config/botes {
+      allow read: if true;
+      allow write: if esProfe();
+    }
     match /config/mascotas {
       allow read: if true;
       allow write: if esProfe();
@@ -1029,6 +1034,12 @@ service cloud.firestore {
     function costoRuleta() { return 30000; }
     function maxRetener() { return 330000; }   // costo + el peor castigo
     function tirosPorDia() { return 5; }
+    // (16 dic. 2026) Para girar hay que tener al menos maxRetener() de saldo y siempre se retiene eso completo.
+    // Antes se retenía min(saldo, 330.000): con poco saldo los castigos quedaban topados y la ruleta convenía
+    // (ej.: con ₣30.000, ≈ +₣28.000 por tiro), y la plata se podía esconder gratis en la Bolsa o el ahorro.
+    // Tope semanal: si en la semana (lunes a domingo) ya ganó topeSemana() en dinero neto, no gira hasta el lunes.
+    function topeSemana() { return 200000; }
+    function gananciaSemana(r) { return r.get('sem', -1) == semanaHoy() ? r.get('gsem', 0) : 0; }
     // Horario: abierta de 08:00 a 16:00 (hora de Chile). Las reglas no conocen husos horarios, así que
     // aceptan 11:00–20:00 UTC, que cubre las 08–16 tanto en horario de verano (UTC−3) como de invierno
     // (UTC−4); la página aplica el horario exacto con la hora de Chile. Resolver un tiro pendiente se
@@ -1040,6 +1051,10 @@ service cloud.firestore {
     //  una semana; en la Sorpresa, Masita y Miauricio reemplazan a Gatito Pulcro y Esmoquin.)
     // (18 nov. 2026: ruleta equilibrada, 17 premios y 15 castigos; más premios chicos en dinero (+60.000 ×2);
     //  salen «2 décimas formativas» y «cambio de puesto», entran −30.000 y una 2ª disertación en otro lugar.)
+    // (16 dic. 2026: nada que toque notas. Salen las décimas, el pase de tarea, los 5 minutos extra y el cupón de
+    //  la Tienda (entran gatitos, llaves de cofre y un 2º cofre). Salen las casillas de acciones y de perder un
+    //  beneficio (las reglas dejaban elegir la empresa o pagar en plata): ahora son dinero. 17 premios, 15 castigos;
+    //  en promedio cada tiro devuelve ≈ ₣6.300 menos de lo que cuesta.)
     function rutaRuleta(c) { return /databases/$(database)/documents/ruleta/$(c); }
     function ruletaDe(c) { return exists(rutaRuleta(c)) ? get(rutaRuleta(c)).data : { 'n': 0 }; }
     function hashTiro(c, n, ms) { return hashing.sha256(salRuleta() + '|' + c + '|' + string(n) + '|' + string(ms)).toHexString().lower(); }
@@ -1052,14 +1067,14 @@ service cloud.firestore {
     //   o poco común · 'P' pierde un beneficio por canjear. Si no tiene la cosa: v en Hipopesos.
     function tablaRuleta() {
       return [
-        {'t':'d','v':500000}, {'t':'d','v':-30000}, {'t':'b','v':'Ruleta: 1 décima formativa'}, {'t':'d','v':-120000},
-        {'t':'A','v':100000}, {'t':'d','v':-60000}, {'t':'g','v':0}, {'t':'V','v':150000},
-        {'t':'d','v':200000}, {'t':'d','v':-30000}, {'t':'b','v':'Ruleta: pase de tarea'}, {'t':'E','v':60000},
-        {'t':'d','v':60000}, {'t':'d','v':-200000}, {'t':'b','v':'Ruleta: 1 décima sumativa'}, {'t':'C','v':0},
+        {'t':'d','v':500000}, {'t':'d','v':-30000}, {'t':'b','v':'Llave de cofre'}, {'t':'d','v':-120000},
+        {'t':'d','v':60000}, {'t':'d','v':-60000}, {'t':'g','v':0}, {'t':'d','v':-120000},
+        {'t':'d','v':200000}, {'t':'d','v':-30000}, {'t':'g','v':0}, {'t':'E','v':60000},
+        {'t':'d','v':60000}, {'t':'d','v':-200000}, {'t':'b','v':'Llave de cofre'}, {'t':'C','v':0},
         {'t':'d','v':300000}, {'t':'D','v':'Ruleta: disertación'}, {'t':'d','v':90000}, {'t':'d','v':-90000},
-        {'t':'G','v':0}, {'t':'P','v':100000}, {'t':'d','v':60000}, {'t':'d','v':-300000},
-        {'t':'b','v':'Ruleta: 5 minutos extra en una prueba'}, {'t':'d','v':-60000}, {'t':'d','v':120000}, {'t':'g','v':0},
-        {'t':'d','v':-30000}, {'t':'b','v':'Ruleta: 20% de descuento en un artículo de la Tienda'}, {'t':'d','v':-60000}, {'t':'D','v':'Ruleta: disertación'}
+        {'t':'G','v':0}, {'t':'d','v':-90000}, {'t':'d','v':60000}, {'t':'d','v':-300000},
+        {'t':'C','v':0}, {'t':'d','v':-60000}, {'t':'d','v':90000}, {'t':'g','v':0},
+        {'t':'d','v':-30000}, {'t':'b','v':'Llave de cofre'}, {'t':'d','v':-60000}, {'t':'D','v':'Ruleta: disertación'}
       ];
     }
     function hexv(ch) {
@@ -1094,8 +1109,9 @@ service cloud.firestore {
       let c = d.cuenta;
       let r = ruletaDe(c);
       let saldo = get(rutaCuenta(c)).data.saldo;
-      let ret = saldo < maxRetener() ? saldo : maxRetener();
-      return ruletaActiva() && ruletaAbierta() && saldo >= costoRuleta()
+      let ret = maxRetener();
+      return ruletaActiva() && ruletaAbierta() && saldo >= maxRetener()
+        && gananciaSemana(r) < topeSemana()
         && r.get('pendiente', false) == false
         && d.tiro == r.get('n', 0) + 1
         && d.monto == 0 - ret
@@ -1115,16 +1131,10 @@ service cloud.firestore {
                            && texto(d.tema, 120) && d.tema.size() >= 3)
           : (k.t == 'g' ? gatitoGanado(d, gatitoRuleta(h), r.retenido)
           : (k.t == 'G' ? gatitoGanado(d, gatitoSorpresa(h), r.retenido)
-          : (k.t == 'A' ? (d.keys().hasAny(['ticker']) ? (d.monto == pagoRuleta(r.retenido, 0) && soloCosas(d, ['ticker', 'acciones', 'precio']) && accionesRegalo(d, k.v))
-                                                       : (d.monto == pagoRuleta(r.retenido, k.v) && soloCosas(d, [])))
-          : (k.t == 'V' ? (d.keys().hasAny(['ticker']) ? (d.monto == pagoRuleta(r.retenido, 0) && soloCosas(d, ['ticker', 'acciones', 'precio']) && accionesQuitadas(d, k.v))
-                                                       : (d.monto == pagoRuleta(r.retenido, 0 - k.v) && soloCosas(d, [])))
           : (k.t == 'E' ? (d.keys().hasAny(['escapa']) ? (d.monto == pagoRuleta(r.retenido, 0) && soloCosas(d, ['escapa']) && gatitoEscapa(d))
                                                        : (d.monto == pagoRuleta(r.retenido, 0 - k.v) && soloCosas(d, [])
                                                           && !gatitosAntes(request.auth.uid).hasAny(escapables())))
-          : (k.t == 'C' ? (d.monto == pagoRuleta(r.retenido, 0) && soloCosas(d, []) && cofreRuleta(d, h, r.n))
-          : (k.t == 'P' && (d.keys().hasAny(['pierde']) ? (d.monto == pagoRuleta(r.retenido, 0) && soloCosas(d, ['pierde']) && beneficioPerdido(d))
-                                                       : (d.monto == pagoRuleta(r.retenido, 0 - k.v) && soloCosas(d, [])))))))))))));
+          : (k.t == 'C' && d.monto == pagoRuleta(r.retenido, 0) && soloCosas(d, []) && cofreRuleta(d, h, r.n))))))));
     }
     // Casilla 🧰 (1 de 32 por tiro): gana un cofre que nace cerrado como cofres/r-<cuenta>-<n° de tiro>.
     // El 4º carácter del hash decide el tipo: 'f' → especial (1 de 16), cualquier otro → básico.
@@ -1188,16 +1198,18 @@ service cloud.firestore {
     // Equilibrio (12 nov. 2026): en promedio cada cofre devuelve ~93% de su precio de compra
     // (Hipopesos + valor aproximado de gatitos y beneficios), con 4 de 16 castigos y 1 vacío en el básico
     // y 4 de 16 castigos en el especial. Debe coincidir con COFRES.tabla en ruleta.html.
+    // (16 dic. 2026: sin décimas, pase de tarea, minutos extra ni cupón: gatitos, llaves y dinero. Devuelven ≈93% el
+    //  básico y ≈89% el especial, contando cofre + llave. Para abrir hay que tener saldo ≥ maxRetCofreDe(tipo).)
     function tablaCofre(tipo) {
       return tipo == 'raro' ? [
         {'t':'d','v':600000}, {'t':'d','v':800000}, {'t':'d','v':1000000}, {'t':'d','v':1200000},
         {'t':'d','v':1500000}, {'t':'d','v':2000000}, {'t':'G','v':0}, {'t':'G','v':0},
-        {'t':'G','v':0}, {'t':'b','v':'Cofre: 1 décima sumativa'}, {'t':'b','v':'Cofre: 2 décimas formativas'}, {'t':'b','v':'Cofre: 5 minutos extra en una prueba'},
+        {'t':'G','v':0}, {'t':'b','v':'Llave dorada'}, {'t':'d','v':300000}, {'t':'d','v':0},
         {'t':'d','v':-200000}, {'t':'d','v':-300000}, {'t':'d','v':-400000}, {'t':'D','v':0}
       ] : [
         {'t':'d','v':50000}, {'t':'d','v':100000}, {'t':'d','v':200000}, {'t':'d','v':200000},
         {'t':'d','v':250000}, {'t':'d','v':600000}, {'t':'g','v':0}, {'t':'G','v':0},
-        {'t':'b','v':'Cofre: 1 décima formativa'}, {'t':'b','v':'Cofre: pase de tarea'}, {'t':'b','v':'Ruleta: 20% de descuento en un artículo de la Tienda'}, {'t':'d','v':0},
+        {'t':'g','v':0}, {'t':'b','v':'Llave de cofre'}, {'t':'d','v':100000}, {'t':'d','v':0},
         {'t':'d','v':-50000}, {'t':'d','v':-100000}, {'t':'d','v':-150000}, {'t':'D','v':0}
       ];
     }
@@ -1222,9 +1234,10 @@ service cloud.firestore {
     function opCofreAbrir(d) {
       let c = get(rutaCofre(d.cofre)).data;
       let saldo = get(rutaCuenta(d.cuenta)).data.saldo;
-      let ret = saldo < maxRetCofreDe(c.tipo) ? saldo : maxRetCofreDe(c.tipo);
+      let ret = maxRetCofreDe(c.tipo);
       let L = get(rutaMov(d.llave)).data;
       return c.cuenta == d.cuenta && c.estado == 'cerrado' && !d.keys().hasAny(['tiro', 'llaveRota'])
+        && saldo >= maxRetCofreDe(c.tipo)
         && d.monto == 0 - ret && soloCosas(d, [])
         && d.llave is string && L.cuenta == d.cuenta && L.get('canje', '') == 'pendiente' && llaveAbre(L.get('item', ''), c.tipo)
         && getAfter(rutaMov(d.llave)).data.canje == 'en-uso'
@@ -1322,7 +1335,7 @@ service cloud.firestore {
       allow read: if esProfe() || (c == miCuentaBanco() && c != '');
       allow write: if esProfe();
       allow create, update: if esColegio() && c == miCuentaBanco() && c != ''
-        && request.resource.data.keys().hasOnly(['n', 'actualizado', 'pendiente', 'tFecha', 'retenido', 'dia', 'hoy', 'ult', 'neto', 'nres'])
+        && request.resource.data.keys().hasOnly(['n', 'actualizado', 'pendiente', 'tFecha', 'retenido', 'dia', 'hoy', 'ult', 'neto', 'nres', 'sem', 'gsem'])
         && request.resource.data.actualizado == request.time
         && opsDespues(c) == opsAntes(c) + 1
         && (
@@ -1338,12 +1351,17 @@ service cloud.firestore {
             // el resumen (últimos tiros y balance) no se toca al apostar
             && request.resource.data.get('ult', null) == ruletaDe(c).get('ult', null)
             && request.resource.data.get('neto', null) == ruletaDe(c).get('neto', null)
-            && request.resource.data.get('nres', null) == ruletaDe(c).get('nres', null))
+            && request.resource.data.get('nres', null) == ruletaDe(c).get('nres', null)
+            && request.resource.data.get('sem', null) == ruletaDe(c).get('sem', null)
+            && request.resource.data.get('gsem', null) == ruletaDe(c).get('gsem', null))
           // resolver: se cierra el pendiente y se actualiza el resumen que muestra la página
           // (así abrirla no tiene que leer todos los movimientos de la ruleta)
           || (getAfter(rutaOp(c, opsDespues(c))).data.tipo == 'ruleta' && resource != null
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendiente', 'actualizado', 'ult', 'neto', 'nres'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendiente', 'actualizado', 'ult', 'neto', 'nres', 'sem', 'gsem'])
             && request.resource.data.pendiente == false
+            // ganancia neta en dinero de la semana (para el tope semanal): obligatoria al resolver
+            && request.resource.data.sem == semanaHoy()
+            && request.resource.data.gsem == gananciaSemana(resource.data) + getAfter(rutaOp(c, opsDespues(c))).data.monto - resource.data.get('retenido', 0)
             && resumenRuleta(resource.data, request.resource.data, getAfter(rutaOp(c, opsDespues(c))).data))
         );
     }

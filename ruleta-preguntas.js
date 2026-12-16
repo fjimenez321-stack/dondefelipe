@@ -1,0 +1,54 @@
+/* Preguntas de ciencias de la Ruleta: hay que responder una bien antes de cada tiro.
+   p: pregunta · o: opciones (la página las desordena) · c: índice de la correcta en «o» · e: explicación breve.
+   Para agregar una, copia una línea y cámbiala. Mezcla niveles de 6° Básico a 4° Medio. */
+window.PREGUNTAS_RULETA = [
+  // ── Biología: la célula ──
+  { p: '¿Cuál es la unidad básica de todos los seres vivos?', o: ['La célula', 'El átomo', 'El órgano', 'El tejido'], c: 0, e: 'Todo ser vivo está formado por una o más células: es la unidad más pequeña que tiene vida.' },
+  { p: '¿En qué organelo de la célula vegetal ocurre la fotosíntesis?', o: ['Cloroplasto', 'Mitocondria', 'Ribosoma', 'Vacuola'], c: 0, e: 'Los cloroplastos tienen clorofila, que capta la luz para fabricar glucosa.' },
+  { p: '¿En qué organelo ocurre la respiración celular?', o: ['Mitocondria', 'Cloroplasto', 'Núcleo', 'Pared celular'], c: 0, e: 'La mitocondria usa oxígeno para obtener energía (ATP) de la glucosa.' },
+  { p: '¿Qué tipo de célula NO tiene un núcleo definido?', o: ['Procarionte, como una bacteria', 'Eucarionte animal', 'Eucarionte vegetal', 'Una neurona'], c: 0, e: 'En las procariontes el ADN está libre en el citoplasma, sin membrana nuclear.' },
+  { p: '¿Qué estructura tiene la célula vegetal y NO la animal?', o: ['Pared celular', 'Membrana plasmática', 'Mitocondria', 'Núcleo'], c: 0, e: 'La pared celular de celulosa le da rigidez a la célula vegetal.' },
+  { p: '¿Qué molécula guarda la información genética?', o: ['ADN', 'Glucosa', 'Almidón', 'Agua'], c: 0, e: 'El ADN contiene los genes, las instrucciones para fabricar proteínas.' },
+  { p: '¿Cuántos cromosomas tiene una célula humana del cuerpo (no sexual)?', o: ['46', '23', '48', '92'], c: 0, e: 'Son 23 pares: 46 en total. Los óvulos y espermatozoides tienen 23.' },
+  { p: 'La mitosis termina con…', o: ['Dos células hijas iguales a la madre', 'Cuatro células con la mitad de cromosomas', 'Una sola célula más grande', 'Células sin ADN'], c: 0, e: 'La mitosis sirve para crecer y reparar tejidos: copia exacta. La meiosis es la que da 4 células con la mitad.' },
+  { p: '¿Qué es el fenotipo?', o: ['Las características que se observan, como el color de ojos', 'La lista completa de genes', 'Un tipo de célula', 'Una enfermedad genética'], c: 0, e: 'El genotipo es la información genética; el fenotipo, cómo se expresa (junto con el ambiente).' },
+  // ── Biología: el cuerpo humano ──
+  { p: '¿Qué función cumplen los glóbulos blancos?', o: ['Defender al cuerpo de infecciones', 'Transportar oxígeno', 'Coagular la sangre', 'Digerir los alimentos'], c: 0, e: 'Son parte del sistema inmune. El oxígeno lo llevan los glóbulos rojos.' },
+  { p: '¿Qué órgano produce la insulina?', o: ['Páncreas', 'Hígado', 'Riñón', 'Estómago'], c: 0, e: 'La insulina, del páncreas, permite que la glucosa entre a las células y baja el azúcar en la sangre.' },
+  { p: '¿Qué órgano filtra la sangre y forma la orina?', o: ['Riñón', 'Pulmón', 'Corazón', 'Intestino grueso'], c: 0, e: 'Cada riñón tiene alrededor de un millón de nefrones que filtran la sangre.' },
+  { p: '¿En qué parte del sistema respiratorio se intercambian el oxígeno y el CO₂?', o: ['En los alvéolos', 'En la tráquea', 'En la laringe', 'En las fosas nasales'], c: 0, e: 'Los alvéolos son sacos diminutos rodeados de capilares: ahí pasa el O₂ a la sangre.' },
+  { p: '¿Dónde se absorbe la mayor parte de los nutrientes de los alimentos?', o: ['Intestino delgado', 'Estómago', 'Esófago', 'Boca'], c: 0, e: 'Sus vellosidades aumentan muchísimo la superficie para absorber.' },
+  // ── Biología: ecología y evolución ──
+  { p: 'En un ecosistema, ¿quiénes son los productores?', o: ['Los que fabrican su propio alimento, como plantas y algas', 'Los que comen plantas', 'Los que comen carne', 'Los que descomponen restos'], c: 0, e: 'Los productores (autótrofos) captan la energía del Sol: con ellos empieza toda cadena trófica.' },
+  { p: '¿Cuál de estos es un descomponedor?', o: ['Un hongo', 'Un zorro', 'Un quillay', 'Un cóndor'], c: 0, e: 'Hongos y bacterias descomponen la materia muerta y devuelven nutrientes al suelo.' },
+  { p: '¿Cuál de estos árboles es nativo del bosque esclerófilo de Chile central?', o: ['Quillay', 'Pino radiata', 'Eucalipto', 'Álamo'], c: 0, e: 'Quillay, peumo, litre y boldo tienen hojas duras que resisten el verano seco. Los otros tres fueron traídos.' },
+  { p: '¿Qué ciervo nativo, en peligro de extinción, aparece en el escudo de Chile?', o: ['Huemul', 'Pudú', 'Guanaco', 'Vicuña'], c: 0, e: 'El huemul vive en el sur, y quedan muy pocos. El pudú es otro ciervo nativo, el más pequeño.' },
+  { p: '¿Qué mecanismo propuso Darwin para explicar la evolución?', o: ['La selección natural', 'El uso y desuso de los órganos', 'La generación espontánea', 'La fotosíntesis'], c: 0, e: 'Los individuos con rasgos más ventajosos dejan más descendencia. El uso y desuso fue la idea de Lamarck.' },
+  { p: 'En la cadena «pasto → conejo → zorro», ¿qué representan las flechas?', o: ['Hacia dónde va la energía', 'Quién le gana a quién', 'El tamaño de cada animal', 'Dónde vive cada uno'], c: 0, e: 'La flecha apunta hacia el que come: así fluyen la energía y la materia.' },
+  { p: '¿Por qué en una cadena trófica hay menos zorros que conejos?', o: ['Porque en cada nivel se pierde gran parte de la energía', 'Porque los zorros viven menos', 'Porque los conejos son más rápidos', 'Por casualidad'], c: 0, e: 'Cerca del 90% de la energía se pierde, sobre todo como calor, al pasar de un nivel al siguiente.' },
+  // ── Física ──
+  { p: '¿Cuál es la unidad de fuerza en el Sistema Internacional?', o: ['Newton (N)', 'Joule (J)', 'Watt (W)', 'Pascal (Pa)'], c: 0, e: '1 N es la fuerza que acelera 1 kg a 1 m/s².' },
+  { p: 'Un bus recorre 120 km en 2 horas. ¿Cuál es su rapidez media?', o: ['60 km/h', '240 km/h', '122 km/h', '30 km/h'], c: 0, e: 'Rapidez = distancia / tiempo = 120 km / 2 h = 60 km/h.' },
+  { p: '¿Qué dice la primera ley de Newton (inercia)?', o: ['Un cuerpo sigue en reposo o en movimiento recto y constante si no actúa una fuerza neta', 'Toda acción tiene una reacción', 'F = m · a', 'Los cuerpos pesados caen más rápido'], c: 0, e: 'Por eso sigues hacia adelante cuando el bus frena de golpe.' },
+  { p: 'Si viajas a la Luna, ¿qué pasa con tu masa?', o: ['Es la misma', 'Baja a la sexta parte', 'Sube al doble', 'Desaparece'], c: 0, e: 'La masa es la cantidad de materia y no cambia. Lo que baja es tu peso, porque la gravedad lunar es ~1/6 de la terrestre.' },
+  { p: '¿Cómo se llama la energía que tiene un cuerpo por estar en movimiento?', o: ['Cinética', 'Potencial', 'Química', 'Nuclear'], c: 0, e: 'La energía cinética vale ½ · m · v²: crece con el cuadrado de la rapidez.' },
+  { p: 'Un libro en lo alto de un estante tiene energía…', o: ['Potencial gravitatoria', 'Cinética', 'Sonora', 'Eléctrica'], c: 0, e: 'Depende de la altura (m · g · h). Si se cae, se transforma en cinética.' },
+  { p: '¿Puede viajar el sonido en el vacío del espacio?', o: ['No, necesita un medio material', 'Sí, más rápido que en el aire', 'Sí, igual que la luz', 'Solo los sonidos agudos'], c: 0, e: 'El sonido es una onda mecánica: hace vibrar las partículas del medio. Sin partículas, no hay sonido.' },
+  { p: '¿Aproximadamente a qué rapidez viaja la luz en el vacío?', o: ['300.000 km/s', '340 m/s', '3.000 km/h', '1.000 km/s'], c: 0, e: 'Es lo más rápido que existe. 340 m/s es la rapidez del sonido en el aire.' },
+  { p: 'Un trueno se oye después de ver el relámpago porque…', o: ['La luz viaja mucho más rápido que el sonido', 'El trueno ocurre después', 'Los ojos son más rápidos que los oídos', 'El sonido rebota en las nubes'], c: 0, e: 'Ocurren al mismo tiempo. Cuenta los segundos y divide por 3: tienes la distancia aproximada en km.' },
+  { p: 'Con la ley de Ohm (V = I · R): si R = 10 Ω e I = 2 A, ¿cuánto vale el voltaje?', o: ['20 V', '5 V', '12 V', '0,2 V'], c: 0, e: 'V = 2 A · 10 Ω = 20 V.' },
+  { p: '¿Qué pasa si acercas los polos norte de dos imanes?', o: ['Se repelen', 'Se atraen', 'Se desmagnetizan', 'No pasa nada'], c: 0, e: 'Polos iguales se repelen y polos distintos se atraen.' },
+  { p: '¿Por qué en Chile hay tantos sismos?', o: ['La placa de Nazca se mete bajo la Sudamericana', 'Por los volcanes del norte', 'Por la cordillera de la Costa', 'Por las mareas del Pacífico'], c: 0, e: 'Es una zona de subducción: las placas se traban, acumulan energía y la liberan de golpe.' },
+  { p: '¿Qué movimiento de la Tierra produce el día y la noche?', o: ['La rotación sobre su eje', 'La traslación alrededor del Sol', 'La inclinación del eje', 'El movimiento de la Luna'], c: 0, e: 'Una vuelta tarda unas 24 horas. Las estaciones se deben a la traslación y la inclinación del eje.' },
+  { p: '¿Cuál es el planeta más cercano al Sol?', o: ['Mercurio', 'Venus', 'Marte', 'La Tierra'], c: 0, e: 'Mercurio, aunque Venus es más caliente por su atmósfera de CO₂ (efecto invernadero extremo).' },
+  // ── Química y Tierra ──
+  { p: '¿Cuál es la fórmula química del agua?', o: ['H₂O', 'CO₂', 'O₂', 'NaCl'], c: 0, e: 'Dos átomos de hidrógeno y uno de oxígeno.' },
+  { p: '¿Cómo se llama el paso de sólido a líquido?', o: ['Fusión', 'Evaporación', 'Condensación', 'Solidificación'], c: 0, e: 'Como el hielo que se derrite. De gas a líquido es condensación.' },
+  { p: '¿Qué partícula del átomo tiene carga negativa?', o: ['Electrón', 'Protón', 'Neutrón', 'Núcleo'], c: 0, e: 'Los electrones (−) giran alrededor del núcleo, donde están los protones (+) y neutrones (sin carga).' },
+  { p: 'Una sustancia con pH 7 es…', o: ['Neutra', 'Muy ácida', 'Muy básica', 'Radiactiva'], c: 0, e: 'Bajo 7 es ácida (como el limón) y sobre 7 es básica (como el jabón). El agua pura tiene pH 7.' },
+  { p: '¿Qué gas es el más abundante en el aire que respiramos?', o: ['Nitrógeno', 'Oxígeno', 'Dióxido de carbono', 'Hidrógeno'], c: 0, e: 'El aire tiene ~78% de nitrógeno y ~21% de oxígeno.' },
+  { p: '¿Qué gas de efecto invernadero se libera al quemar petróleo, carbón o gas?', o: ['Dióxido de carbono (CO₂)', 'Oxígeno (O₂)', 'Nitrógeno (N₂)', 'Helio (He)'], c: 0, e: 'El CO₂ retiene calor en la atmósfera: es la principal causa del calentamiento global actual.' },
+  { p: '¿Qué energía renovable aprovecha el desierto de Atacama, uno de los lugares con más radiación del mundo?', o: ['Solar', 'Geotérmica', 'Mareomotriz', 'Nuclear'], c: 0, e: 'Por sus cielos despejados y la altura, Atacama tiene una radiación solar altísima.' },
+  { p: 'A nivel del mar, ¿a qué temperatura hierve el agua?', o: ['100 °C', '0 °C', '50 °C', '212 °C'], c: 0, e: 'En la cordillera hierve a menos de 100 °C, porque la presión del aire es menor.' },
+  { p: '¿Cómo se llaman los átomos de un mismo elemento con distinto número de neutrones?', o: ['Isótopos', 'Iones', 'Moléculas', 'Isómeros'], c: 0, e: 'Por ejemplo, el carbono-12 y el carbono-14 (el que se usa para fechar fósiles).' }
+];

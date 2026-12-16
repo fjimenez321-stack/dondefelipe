@@ -161,7 +161,7 @@ dialog.ancho{max-width:min(860px,calc(100vw - 32px))}
       <button data-t="trabajos">Trabajos</button>
       <button data-t="alumnos">Usuarios</button>
       <button data-t="visitas">Visitas</button>
-      <button data-t="cofres">🧰 Cofres</button>
+      <button data-t="cofres">🧰 Cofres y ruleta</button>
     </nav>
 
     <!-- ═════════ BANCO ═════════ -->
@@ -397,11 +397,20 @@ dialog.ancho{max-width:min(860px,calc(100vw - 32px))}
             <p class="muted" id="cfMsg" style="margin:0"></p>
           </div>
           <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Qué trae cada cofre (16 resultados iguales, 6,25% c/u)</summary>
-            <p class="muted" style="font-size:13px">🧰 <b>Cofre</b> (₣75.000 + llave) · premio 69%: +50K, +100K, +200K ×2, +250K, +600K, gatito común, gatito sorpresa, 1 décima formativa, pase de tarea, −20% Tienda · castigo 25%: −50K, −100K, −150K, disertación · vacío 6% · en promedio devuelve ≈89% de lo gastado (cofre + llave).</p>
+            <p class="muted" style="font-size:13px">🧰 <b>Cofre</b> (₣75.000 + llave) · premio 69%: +50K, +100K ×2, +200K ×2, +250K, +600K, gatito común ×2, gatito sorpresa, llave de cofre · castigo 25%: −50K, −100K, −150K, disertación · vacío 6% · en promedio devuelve ≈93% de lo gastado (cofre + llave). Para abrirlo hay que tener ₣150.000 de saldo.</p>
             <p class="muted" style="font-size:13px">🌟 <b>Súper cofre</b> (inédito): al abrir cualquier cofre hay ≈0,001% (1 en ~105.000) de que aparezca. Se abre sin llave y da un súper cupón: cualquier cosa de la Tienda gratis (te llega como pedido «🌟 gratis con súper cupón»).</p>
-            <p class="muted" style="font-size:13px">✨ <b>Especial</b> (₣400.000 + llave dorada) · premio 75%: +600K, +800K, +1M, +1,2M, +1,5M, +2M, gatito sorpresa ×3, 1 décima sumativa, 2 décimas formativas, 5 min extra · castigo 25%: −200K, −300K, −400K, disertación · en promedio devuelve ≈86% de lo gastado (cofre + llave).</p>
+            <p class="muted" style="font-size:13px">✨ <b>Especial</b> (₣400.000 + llave dorada) · premio 69%: +300K, +600K, +800K, +1M, +1,2M, +1,5M, +2M, gatito sorpresa ×3, llave dorada · castigo 25%: −200K, −300K, −400K, disertación · vacío 6% · en promedio devuelve ≈89% de lo gastado (cofre + llave). Para abrirlo hay que tener ₣400.000 de saldo.</p>
+            <p class="muted" style="font-size:13px">Desde el 16 dic. 2026, ni los cofres ni la ruleta dan décimas, pases de tarea, minutos extra ni cupones: solo Hipopesos, gatitos y llaves.</p>
           </details>
         </div>
+      </div>
+    </section>
+
+      <div class="card" style="margin-top:16px">
+        <div class="barra" style="margin:0 0 8px"><h3 style="margin:0;flex:1">🎰 Botes de curso (ruleta)</h3><button class="btn sm" id="boCalcular">Calcular botes</button></div>
+        <p class="muted" style="margin:0 0 10px;font-size:13px">Lo que la ruleta le quita a cada curso (en dinero neto: lo perdido menos lo ganado) se junta en su bote. Escribe una <b>meta académica</b> para cada curso (la ven en la ruleta) y, cuando la cumplan, presiona <b>Liberar</b>: el bote se reparte en partes iguales entre las cuentas activas del curso y vuelve a 0. «Calcular botes» lee la colección de la ruleta (un documento por jugador) y publica el resultado para que lo vean los estudiantes.</p>
+        <div class="tabla-wrap" style="max-height:50vh"><table><thead><tr><th>Curso</th><th>Bote</th><th>Jugadores</th><th>Meta académica</th><th>Liberado</th><th></th></tr></thead><tbody id="boTabla"><tr><td colspan="6" class="muted">Presiona «Calcular botes».</td></tr></tbody></table></div>
+        <p class="muted" id="boMsg" style="margin:8px 0 0;font-size:13px"></p>
       </div>
     </section>
 
@@ -693,7 +702,7 @@ function correoDe(cuentaId) { return vinculos[cuentaId] || ''; }
 /* ═════════ Flujo de dinero: de dónde sale el crecimiento del banco ═════════ */
 const NOM_TIPO = {
   abono: '🧑‍🏫 Abono del profe', multa: '🧑‍🏫 Multa del profe', cargo: '🧑‍🏫 Cargo del profe', reverso: '🧑‍🏫 Reverso', importacion: '🧑‍🏫 Importación', premio: '🧑‍🏫 Premio del profe',
-  ruleta: '🎡 Ruleta (resultado)', 'ruleta-apuesta': '🎡 Ruleta (apuesta retenida)', cofre: '🧰 Cofre (premio)', 'cofre-abrir': '🧰 Cofre (retenido al abrir)', 'cofre-compra': '🧰 Cofre (compra)', 'juego-envio': '🎮 Juegos (puntaje → Hipopesos)', 'bono-ingreso': '🎁 Bono de ingreso',
+  ruleta: '🎡 Ruleta (resultado)', 'ruleta-apuesta': '🎡 Ruleta (apuesta retenida)', cofre: '🧰 Cofre (premio)', 'cofre-abrir': '🧰 Cofre (retenido al abrir)', 'cofre-compra': '🧰 Cofre (compra)', 'bote-curso': '🎰 Bote del curso (ruleta)', 'juego-envio': '🎮 Juegos (puntaje → Hipopesos)', 'bono-ingreso': '🎁 Bono de ingreso',
   'bolsa-compra': '📈 Bolsa: compra', 'bolsa-venta': '📈 Bolsa: venta', 'ahorro-deposito': '🐷 Ahorro: depósito', 'ahorro-retiro': '🐷 Ahorro: retiro (con intereses)',
   prestamo: '🏦 Préstamo otorgado', 'prestamo-pago': '🏦 Pago de préstamo', embargo: '🏦 Embargo',
   'transferencia-envio': '🔁 Transferencia enviada', 'transferencia-recibida': '🔁 Transferencia recibida', transferencia: '🔁 Transferencia autorizada por el profe',
@@ -2265,6 +2274,86 @@ function cofresTabla() {
 $('cfModo').onchange = cofresForm;
 $('cfFiltro').onchange = cofresTabla;
 $('cfRecargar').onclick = () => cofresPanel(true);
+
+/* ── Botes de curso de la ruleta ──
+   config/botes = { base: { <cuenta>: neto de la ruleta cuando empezó a contar (o al último reparto) },
+                    cursos: { <curso>: { bote, meta, liberado, jugadores, actualizado } }, actualizado }
+   El neto de cada jugador viene de ruleta/<cuenta>.neto (lo exigen las reglas en cada tiro). Aporte de una cuenta
+   al bote = base − neto (lo que perdió desde entonces, menos lo que ganó). Una cuenta nueva parte en 0. */
+let botesDoc = null, botesRul = null;
+async function botesCalcular(publicar) {
+  const { F, db } = FB;
+  $('boMsg').textContent = 'Calculando…';
+  try {
+    if (!cuentas.length) throw new Error('primero abre la pestaña Banco para cargar las cuentas');
+    const [sr, sb] = await Promise.all([F.getDocs(F.collection(db, 'ruleta')), F.getDoc(F.doc(db, 'config', 'botes'))]);
+    botesRul = sr.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(r => typeof r.neto === 'number');
+    const ant = sb.exists() ? sb.data() : {}, base = Object.assign({}, ant.base || {}), cursos = {};
+    Object.entries(ant.cursos || {}).forEach(([k, v]) => { cursos[k] = { bote: 0, meta: v.meta || '', liberado: v.liberado || 0, jugadores: 0 }; });
+    botesRul.forEach(r => {
+      if (typeof base[r.id] !== 'number') base[r.id] = r.neto;   // empieza a contar desde ahora
+      const c = cuentas.find(x => x.id === r.id); if (!c || !c.curso) return;
+      const k = cursos[c.curso] || (cursos[c.curso] = { bote: 0, meta: '', liberado: 0, jugadores: 0 });
+      k.bote += base[r.id] - r.neto; k.jugadores++;
+    });
+    Object.values(cursos).forEach(k => { k.bote = Math.max(0, Math.round(k.bote)); k.actualizado = Date.now(); });
+    botesDoc = { base, cursos, actualizado: F.serverTimestamp() };
+    if (publicar !== false) await F.setDoc(F.doc(db, 'config', 'botes'), botesDoc);
+    botesTabla();
+    $('boMsg').textContent = '✓ Botes calculados y publicados (' + botesRul.length + ' jugadores de la ruleta).';
+  } catch (e) { $('boMsg').textContent = 'No se pudo calcular: ' + e.message; }
+}
+function botesTabla() {
+  const l = Object.entries((botesDoc && botesDoc.cursos) || {}).sort((a, b) => a[0].localeCompare(b[0], 'es'));
+  $('boTabla').innerHTML = l.map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td><b>$${fmt(v.bote)}</b></td><td>${v.jugadores}</td>
+    <td><input data-bometa="${esc(k)}" value="${esc(v.meta || '')}" maxlength="80" placeholder="Ej.: promedio 5,5 en la prueba de genética" style="width:100%;min-width:200px"></td>
+    <td class="muted">$${fmt(v.liberado || 0)}</td>
+    <td><button class="btn sm" data-boguardar="${esc(k)}">Guardar meta</button> <button class="btn sm p" data-boliberar="${esc(k)}" ${v.bote > 0 ? '' : 'disabled'}>Liberar</button></td></tr>`).join('')
+    || '<tr><td colspan="6" class="muted">Nadie ha jugado la ruleta todavía.</td></tr>';
+}
+async function botesMeta(curso) {
+  const { F, db } = FB, inp = document.querySelector(`[data-bometa="${CSS.escape(curso)}"]`);
+  const meta = (inp ? inp.value : '').trim().slice(0, 80);
+  // merge profundo: no usa rutas con puntos (el nombre del curso puede traer puntos, como «1° M.»)
+  try { await F.setDoc(F.doc(db, 'config', 'botes'), { cursos: { [curso]: { meta } } }, { merge: true }); botesDoc.cursos[curso].meta = meta; toast('✓ Meta de ' + curso + ' guardada'); }
+  catch (e) { toast('No se pudo guardar la meta: ' + e.message); }
+}
+async function botesLiberar(curso) {
+  await botesCalcular(false);   // con los números de este momento
+  const k = botesDoc && botesDoc.cursos[curso];
+  if (!k || k.bote <= 0) { toast('El bote de ' + curso + ' está vacío'); return; }
+  const dest = cuentas.filter(c => c.curso === curso && (c.estado || 'Activa') === 'Activa');
+  if (!dest.length) { toast('No hay cuentas activas en ' + curso); return; }
+  const cada = Math.floor(k.bote / dest.length / 100) * 100;
+  if (cada <= 0) { toast('El bote es muy chico para repartir entre ' + dest.length); return; }
+  if (!confirm(`¿Liberar el bote de ${curso}?\n\n$${fmt(k.bote)} entre ${dest.length} cuentas activas: $${fmt(cada)} a cada una.${k.meta ? '\nMeta: ' + k.meta : ''}\n\nEl bote vuelve a 0.`)) return;
+  const { F, db } = FB;
+  try {
+    await F.runTransaction(db, async tx => {
+      const refs = dest.map(c => F.doc(db, 'banco_cuentas', c.id)), snaps = await Promise.all(refs.map(r => tx.get(r)));
+      snaps.forEach((sc, i) => {
+        if (!sc.exists()) return;
+        const c = sc.data(), saldo = (c.saldo || 0) + cada;
+        tx.update(refs[i], { saldo, actualizado: F.serverTimestamp() });
+        movProfe(F, db, tx, refs[i].id, c, cada, saldo, `🎰 Bote del curso ${curso} liberado${k.meta ? ': ' + k.meta : ''}`, 'bote-curso');
+      });
+      // El bote del curso vuelve a 0: la base de sus jugadores pasa a su neto actual.
+      const base = Object.assign({}, botesDoc.base);
+      botesRul.forEach(r => { const c = cuentas.find(x => x.id === r.id); if (c && c.curso === curso) base[r.id] = r.neto; });
+      const cursos = Object.assign({}, botesDoc.cursos, { [curso]: Object.assign({}, k, { bote: 0, liberado: (k.liberado || 0) + cada * dest.length, ultimo: Date.now() }) });
+      tx.set(F.doc(db, 'config', 'botes'), { base, cursos, actualizado: F.serverTimestamp() });
+      botesDoc = { base, cursos };
+    });
+    botesTabla();
+    toast(`✓ Bote de ${curso} liberado: $${fmt(cada)} a cada una de ${dest.length} cuentas`);
+  } catch (e) { toast('No se pudo liberar: ' + e.message); }
+}
+$('boCalcular').onclick = () => botesCalcular(true);
+$('boTabla').addEventListener('click', e => {
+  const g = e.target.closest('[data-boguardar]'), l = e.target.closest('[data-boliberar]');
+  if (g) botesMeta(g.dataset.boguardar);
+  if (l) botesLiberar(l.dataset.boliberar);
+});
 $('cfDar').onclick = async () => {
   const act = cofresForm(), m = $('cfModo').value, tipo = $('cfTipo').value;
   const cant = Math.min(5, Math.max(1, parseInt($('cfCant').value, 10) || 1));
