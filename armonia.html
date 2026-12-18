@@ -102,6 +102,21 @@ summary{cursor:pointer;font-weight:800;color:var(--acid)}
 details p,details li{color:#cfcfd8;font-size:14.5px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--acid);color:#111;font-weight:800;padding:10px 16px;border-radius:12px;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .stack{display:flex;flex-direction:column;gap:16px}
+.meter{font-size:13.5px;color:var(--mute);margin:8px 0}
+.dwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.dg{display:grid;gap:3px;align-items:center}
+.dg .hd{font:800 12px var(--ff);color:var(--mute);text-align:center;height:16px}
+.dg .hd.gs{color:var(--acid)}
+.dg .hd.cur{color:#fff}
+.dg .tr{background:none;border:0;color:var(--ink);font-size:12.5px;font-weight:700;text-align:left;padding:0 4px 0 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dg .tr.mu{color:#555;text-decoration:line-through}
+.cell{height:26px;border-radius:5px;border:0;cursor:pointer;padding:0;background:#1d1d27}
+.cell.g1{background:#262633}
+.cell.gs{box-shadow:inset 2px 0 0 rgba(255,214,10,.45)}
+.cell.v1{background:#c9a400}
+.cell.v2{background:var(--acid);box-shadow:0 0 8px rgba(255,214,10,.6)}
+.cell.cur{outline:2px solid #fff;outline-offset:-2px}
+.cell.v1.cur,.cell.v2.cur{background:#fff}
 .car{margin-top:10px;font-size:14.5px;color:#dcdce4}
 .car p{margin:0 0 6px}
 .car .fa-lightbulb{color:var(--acid)}
@@ -175,6 +190,25 @@ details.mini p{font-size:13.5px;margin:6px 0 0}
           <button class="btn" id="bCopy"><i class="fa-solid fa-copy"></i> Copiar</button>
           <button class="btn" id="bShare"><i class="fa-solid fa-link"></i> Compartir</button>
         </div>
+      </section>
+
+      <section class="card" id="drumCard">
+        <h2><i class="fa-solid fa-drum"></i> Caja de ritmos</h2>
+        <div class="row" style="margin-top:0">
+          <select id="selMeter" aria-label="Compás"><option>4/4</option><option>3/4</option><option>2/4</option><option>5/4</option><option>6/8</option><option>12/8</option><option>7/8</option></select>
+          <select id="selRit" aria-label="Ritmo"></select>
+          <button class="btn pri" id="bRit"><i class="fa-solid fa-drum"></i> Tocar solo el ritmo</button>
+        </div>
+        <p class="meter" id="meterTxt"></p>
+        <div class="dwrap" id="dgrid"></div>
+        <p class="meter" style="margin:4px 0 0">Cada casilla es una semicorchea; las líneas amarillas marcan el inicio de cada pulso. Toca una casilla una vez (golpe), dos (acento) o tres (borrar). Toca el nombre de un instrumento para silenciarlo.</p>
+        <div class="row">
+          <label class="tog"><input type="checkbox" id="chkDr" checked> Acompañar la progresión</label>
+          <label>Swing <input type="range" id="rSw" min="0" max="60" value="0"></label>
+          <label>Volumen <input type="range" id="rDv" min="0" max="100" value="80"></label>
+          <button class="btn" id="bDrClr" title="Borrar el patrón"><i class="fa-solid fa-eraser"></i> Borrar</button>
+        </div>
+        <div class="moodout" id="ritOut"></div>
       </section>
 
       <section class="card">
@@ -494,16 +528,20 @@ function voice(ch){
   prevV=best; return {bass,up:best};
 }
 function sound(ch,t,dur,style){
-  const v=voice(ch), beat=60/S.bpm;
+  const v=voice(ch), m=METERS[S.meter], sd=stepDur();
   if(style==='arpegio'){
     tone(v.bass,t,dur,.42);
-    const seq=[...v.up,v.up[0]+12,...v.up.slice(1).reverse()];
-    for(let i=0;i<8;i++) tone(seq[i%seq.length],t+i*beat/2,beat*1.6,.24);
+    const seq=[...v.up,v.up[0]+12,...v.up.slice(1).reverse()], n=Math.max(1,Math.round(dur/(2*sd)));
+    for(let i=0;i<n;i++) tone(seq[i%seq.length],t+i*2*sd,sd*3.4,.24);
   }else if(style==='pop'){
-    tone(v.bass,t,beat*1.8,.45); tone(v.bass,t+beat*2,beat*1.8,.4);
-    for(const o of [0,1.5,2.5,3]) v.up.forEach(m=>tone(m,t+o*beat,beat*.9,.2));
+    let pos=0;
+    m.g.forEach((g,gi)=>{ const tt=t+pos*sd;
+      if(gi%2===0) tone(v.bass,tt,g*sd*1.8,.44);
+      v.up.forEach(x=>tone(x,tt,g*sd*.45,.2));
+      v.up.forEach(x=>tone(x,tt+Math.ceil(g/2)*sd,g*sd*.4,.17));
+      pos+=g; });
   }else{
-    tone(v.bass,t,dur,.42); v.up.forEach((m,i)=>tone(m,t+i*.012,dur,.24));
+    tone(v.bass,t,dur,.42); v.up.forEach((x,i)=>tone(x,t+i*.012,dur,.24));
   }
   return [v.bass,...v.up];
 }
@@ -511,29 +549,129 @@ let kbOn=[];
 function preview(ch){const a=ac(); kbOn=sound(ch,a.currentTime+.02,1.7,'bloque'); drawKb();}
 
 // ---------- reproducción ----------
-let timer=null,nextT=0,idx=0,startedLoop=false;
 function resolve(it){const g=graph(keyById(it.k)); const n=g.nodes.get(it.id); return n?{g,n}:null;}
-function play(){
-  if(!S.prog.length){toast('Primero agrega acordes');return;}
-  stop(); ac(); prevV=null; S.playing=true; idx=0; nextT=AC.currentTime+.08; updPlayBtn();
-  timer=setInterval(tick,40); tick();
+
+// ---------- caja de ritmos ----------
+const METERS={
+  '4/4':{steps:16,g:[4,4,4,4],cmp:false,txt:'Cuatro pulsos de negra por compás: 1-2-3-4. Es el más usado en pop, rock, reggaetón y cumbia.'},
+  '3/4':{steps:12,g:[4,4,4],cmp:false,txt:'Tres pulsos: fuerte-débil-débil (1-2-3). El compás del vals y de muchas baladas.'},
+  '2/4':{steps:8,g:[4,4],cmp:false,txt:'Dos pulsos: fuerte-débil, como un paso de marcha. Marchas, polcas y rancheras.'},
+  '5/4':{steps:20,g:[12,8],cmp:false,txt:'Cinco pulsos, casi siempre agrupados 3 + 2. Suena "cojo" a propósito: el oído espera cuatro y llega uno más.'},
+  '6/8':{steps:12,g:[6,6],cmp:true,txt:'Seis corcheas en dos grupos de tres: se siente "en dos", pero cada pulso se divide en tres, con un balanceo. Es la base de la cueca. (Aquí el tempo cuenta negras con puntillo).'},
+  '12/8':{steps:24,g:[6,6,6,6],cmp:true,txt:'Cuatro pulsos, cada uno dividido en tres: el "shuffle" del blues y el slow rock de los 50. (El tempo cuenta negras con puntillo).'},
+  '7/8':{steps:14,g:[4,4,6],cmp:false,txt:'Siete corcheas agrupadas 2 + 2 + 3: pulsos de distinto largo. Se cuenta "1-2, 1-2, 1-2-3". Típico de los Balcanes y del rock progresivo.'}
+};
+const TRACKS=[['k','Bombo'],['s','Caja'],['r','Aro'],['h','Hi-hat'],['o','Hi-hat ab.'],['c','Palmas'],['t','Tom'],['z','Shaker']];
+const RITMOS=[
+  {n:'Rock',m:'4/4',bpm:110,p:{k:'x.......x.x.....',s:'....X.......X...',h:'x.x.x.x.x.x.x.x.'},why:'Bombo en 1 y 3, caja en 2 y 4: el famoso backbeat. El golpe fuerte cae en los tiempos débiles, y eso es lo que te hace mover la cabeza.'},
+  {n:'Pop',m:'4/4',bpm:100,p:{k:'x.....x.x.......',s:'....x.......x...',c:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},why:'Como el rock, pero el bombo se adelanta al "y" del 2 (una síncopa) y las palmas refuerzan la caja: más bailable.'},
+  {n:'Balada',m:'4/4',bpm:70,p:{k:'x.......x.......',r:'....x.......x...',h:'x...x...x...x...'},why:'Pocos golpes y aro en vez de caja: deja espacio para la voz. Menos notas, más calma.'},
+  {n:'Reggaetón (dembow)',m:'4/4',bpm:92,p:{k:'x...x...x...x...',s:'...x..x....x..x.',h:'x.x.x.x.x.x.x.x.'},why:'Bombo en cada pulso y caja en grupos de 3 + 3 + 2 semicorcheas (el "tresillo"). Esa asimetría sobre un pulso parejo es lo que lo hace bailable.'},
+  {n:'Cumbia',m:'4/4',bpm:96,p:{k:'x.......x.......',z:'X.xxx.xxX.xxx.xx',t:'......x.......x.'},why:'El shaker hace de guacharaca: "chá-chaca" en cada pulso, sin parar. El tambor responde en el contratiempo. Es una aproximación simple al patrón.'},
+  {n:'Funk',m:'4/4',bpm:98,p:{k:'x.x...x...x..x..',s:'....X..x.x..X...',h:'xxxxxxxxxxxxxxxx'},why:'Todo gira en semicorcheas: el hi-hat no para, el bombo cae en lugares inesperados y la caja suave entre golpes fuertes ("ghost notes") da el groove.'},
+  {n:'Bossa nova',m:'4/4',bpm:120,p:{k:'x..xx..xx..xx..x',r:'x..x..x...x..x..',h:'x.x.x.x.x.x.x.x.'},why:'El bombo imita al bajo (negra con puntillo + corchea) y el aro toca la clave de bossa, una figura que no coincide con el pulso y produce un vaivén suave.'},
+  {n:'Metrónomo',m:'4/4',p:{r:'X...x...x...x...'},why:'Solo el pulso, con acento en el 1. Sirve para practicar y para sentir cómo se agrupa el compás.'},
+  {n:'Vals',m:'3/4',bpm:120,p:{k:'X...........',s:'....x...x...'},why:'Fuerte en el 1 y dos golpes livianos: "um-pa-pa". El acento en el 1 marca cada giro del baile.'},
+  {n:'Balada en 3',m:'3/4',bpm:72,p:{k:'x...........',r:'........x...',h:'x.x.x.x.x.x.'},why:'El mismo 1-2-3 del vals, pero lento y suave: el balanceo ternario da un aire de canción antigua.'},
+  {n:'Metrónomo',m:'3/4',p:{r:'X...x...x...'},why:'Tres pulsos con acento en el 1.'},
+  {n:'Marcha',m:'2/4',bpm:110,p:{k:'X.......',s:'....x.x.',h:'x.x.x.x.'},why:'Fuerte-débil, como el paso izquierda-derecha. Bombo en el 1 y caja en el 2.'},
+  {n:'Polca / ranchera',m:'2/4',bpm:120,p:{k:'x...x...',c:'..x...x.'},why:'Bajo en los pulsos y acordes en los contratiempos: "um-pa, um-pa". Es la base de las rancheras y de la música norteña.'},
+  {n:'Metrónomo',m:'2/4',p:{r:'X...x...'},why:'Dos pulsos con acento en el 1.'},
+  {n:'Jazz en 3 + 2',m:'5/4',bpm:150,p:{k:'x...........x.......',s:'........x.......x...',h:'x.x.x.x.x.x.x.x.x.x.'},why:'El bombo marca el inicio de cada grupo (3 + 2). Es el compás de "Take Five", el tema de jazz del Dave Brubeck Quartet (1959).'},
+  {n:'Metrónomo',m:'5/4',p:{r:'X...x...x...X...x...'},why:'Cinco pulsos: el acento fuerte cae al inicio de cada grupo (3 + 2).'},
+  {n:'Cueca (sesquiáltera)',m:'6/8',bpm:66,p:{k:'X.....x.....',c:'x...x...x...',r:'x.x.x.x.x.x.'},why:'El bombo va en 6/8 (dos pulsos) y las palmas en 3/4 (tres pulsos) al mismo tiempo. Eso se llama sesquiáltera o hemiola y es el corazón de la cueca: el oído salta entre "1-2" y "1-2-3". Silencia el bombo o las palmas para escuchar cada capa sola.'},
+  {n:'Balada en 6/8',m:'6/8',bpm:52,p:{k:'x.....x.....',s:'......x.....',h:'x.x.x.x.x.x.'},why:'Dos pulsos que se mecen, cada uno dividido en tres, como una canción de cuna.'},
+  {n:'Metrónomo',m:'6/8',p:{r:'X.x.x.X.x.x.'},why:'Seis corcheas con acento en la 1 y en la 4: dos grupos de tres.'},
+  {n:'Shuffle blues',m:'12/8',bpm:72,p:{k:'x.....x.....x.....x.....',s:'......x...........x.....',h:'x...x.x...x.x...x.x...x.'},why:'Cada pulso se divide en tres y se tocan la primera y la tercera parte: "dun-da, dun-da". Ese balanceo es el swing del blues.'},
+  {n:'Metrónomo',m:'12/8',p:{r:'X.x.x.X.x.x.X.x.x.X.x.x.'},why:'Doce corcheas en cuatro grupos de tres.'},
+  {n:'Balcánico 2 + 2 + 3',m:'7/8',bpm:110,p:{k:'X...X...X.....',c:'..x...x...x.x.',h:'x.x.x.x.x.x.x.'},why:'Dos pulsos cortos y uno largo. El bombo marca cada grupo y las palmas llenan los huecos: cuenta "1-2, 1-2, 1-2-3".'},
+  {n:'Metrónomo',m:'7/8',p:{r:'X.x.X.x.X.x.x.'},why:'Siete corcheas con acento al inicio de cada grupo (2 + 2 + 3).'}
+];
+S.meter='4/4'; S.pat={}; S.drOn=true; S.drVol=.8; S.swing=0; S.mute={}; S.rit=1;
+function emptyPat(n){const o={}; for(const [k] of TRACKS) o[k]=new Array(n).fill(0); return o;}
+function loadRit(i){
+  const r=RITMOS[i], n=METERS[r.m].steps; S.meter=r.m; S.rit=i;
+  S.pat=emptyPat(n);
+  for(const [k,str] of Object.entries(r.p)) for(let j=0;j<n;j++){const ch=str[j]||'.'; S.pat[k][j]=ch==='X'?2:ch==='x'?1:0;}
+  if(r.bpm){S.bpm=r.bpm; $('rBpm').value=r.bpm; $('vBpm').textContent=r.bpm;}
 }
-let runId=0;
-function tick(){
-  const bar=4*60/S.bpm, run=runId;
-  while(S.playing && timer && nextT<AC.currentTime+.25){
-    if(idx>=S.prog.length){
-      if(S.loop) idx=0;
-      else { clearInterval(timer); timer=null; setTimeout(()=>{ if(run===runId && S.playing) stop(); },Math.max(0,(nextT-AC.currentTime)*1000)); return; }
-    }
-    const r=resolve(S.prog[idx]); const i=idx, at=nextT;
-    if(r){ const notes=sound(r.n.ch,at,bar*.98,S.style);
-      setTimeout(()=>{ if(run!==runId || !S.playing) return; S.pIdx=i; kbOn=notes; renderProg(); renderMap(); drawKb(); },Math.max(0,(at-AC.currentTime)*1000)); }
-    nextT+=bar; idx++;
+const stepDur=()=>METERS[S.meter].cmp?60/S.bpm/6:60/S.bpm/4;
+
+let NB=null,drBus=null;
+function noiseBuf(){ if(!NB){const a=ac(); NB=a.createBuffer(1,a.sampleRate,a.sampleRate); const d=NB.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;} return NB;}
+function bus(){ ac(); if(!drBus){drBus=AC.createGain(); drBus.connect(master);} drBus.gain.value=S.drVol; return drBus;}
+function env(g,t,v,a,d){g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(Math.max(.0002,v),t+a); g.gain.exponentialRampToValueAtTime(.0001,t+d);}
+function nz(t,d,type,f,q,v,a=.002){const x=ac(), src=x.createBufferSource(); src.buffer=noiseBuf(); src.playbackRate.value=.9+Math.random()*.2;
+  const fl=x.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q; const g=x.createGain(); env(g,t,v,a,d);
+  src.connect(fl); fl.connect(g); g.connect(bus()); src.start(t,Math.random()*.5); src.stop(t+d+.05);}
+function os(t,d,type,f0,f1,v){const x=ac(), o=x.createOscillator(); o.type=type; o.frequency.setValueAtTime(f0,t); if(f1) o.frequency.exponentialRampToValueAtTime(f1,t+d*.55);
+  const g=x.createGain(); env(g,t,v,.003,d); o.connect(g); g.connect(bus()); o.start(t); o.stop(t+d+.05);}
+function drum(k,t,v){
+  switch(k){
+    case 'k': os(t,.42,'sine',155,44,1.5*v); os(t,.02,'triangle',900,300,.25*v); break;
+    case 's': nz(t,.17,'highpass',1400,.7,.85*v); os(t,.1,'triangle',230,170,.6*v); break;
+    case 'r': os(t,.045,'square',1750,null,.22*v); nz(t,.03,'bandpass',3200,3,.5*v); break;
+    case 'h': nz(t,.045,'highpass',7800,.8,.42*v); break;
+    case 'o': nz(t,.3,'highpass',7200,.8,.38*v); break;
+    case 'c': [0,.011,.023].forEach((dd,i)=>nz(t+dd,i===2?.15:.018,'bandpass',1250,1.4,.9*v)); break;
+    case 't': os(t,.32,'sine',200,98,1.05*v); break;
+    case 'z': nz(t,.07,'bandpass',6200,1.4,.4*v,.015); break;
   }
 }
-function stop(){runId++; S.playing=false; if(timer){clearInterval(timer);timer=null;} S.pIdx=-1; updPlayBtn(); renderProg(); renderMap();}
-function updPlayBtn(){const b=document.getElementById('bPlay'); b.innerHTML=S.playing?'<i class="fa-solid fa-stop"></i> Detener':'<i class="fa-solid fa-play"></i> Tocar';}
+
+// ---------- transporte único (acordes + ritmo) ----------
+const TP={on:false,mode:null,timer:null,next:0,step:0,idx:0,run:0};
+function later(t,fn){const run=TP.run; setTimeout(()=>{if(run===TP.run&&TP.on) fn();},Math.max(0,(t-AC.currentTime)*1000));}
+function startT(mode){
+  stopT(); ac(); prevV=null; TP.on=true; TP.mode=mode; S.playing=mode==='prog'; TP.step=0; TP.idx=0; TP.next=AC.currentTime+.08;
+  TP.timer=setInterval(tickT,25); tickT(); updPlayBtn();
+}
+function tickT(){
+  const run=TP.run, m=METERS[S.meter];
+  while(TP.on && TP.timer && TP.next<AC.currentTime+.12){
+    const sd=stepDur(), st=TP.step, at=TP.next+(st%2===1?S.swing*sd:0);
+    if(st===0 && TP.mode==='prog'){
+      if(TP.idx>=S.prog.length){
+        if(S.loop) TP.idx=0;
+        else { clearInterval(TP.timer); TP.timer=null; const end=TP.next; setTimeout(()=>{ if(run===TP.run && TP.on) stopT(); },Math.max(0,(end-AC.currentTime)*1000)); return; }
+      }
+      const i=TP.idx, r=resolve(S.prog[i]);
+      if(r){ const notes=sound(r.n.ch,TP.next,sd*m.steps*.98,S.style); later(TP.next,()=>{S.pIdx=i; kbOn=notes; renderProg(); renderMap(); drawKb();}); }
+      TP.idx++;
+    }
+    if(TP.mode==='ritmo' || S.drOn) for(const [k] of TRACKS){ const v=S.pat[k]&&S.pat[k][st]; if(v && !S.mute[k]) drum(k,at,v===2?1:.6); }
+    later(at,()=>stepUI(st));
+    TP.next+=sd; TP.step=(st+1)%m.steps;
+  }
+}
+function stopT(){TP.run++; TP.on=false; TP.mode=null; S.playing=false; if(TP.timer){clearInterval(TP.timer);TP.timer=null;} S.pIdx=-1; stepUI(-1); updPlayBtn(); renderProg(); renderMap();}
+function play(){ if(!S.prog.length){toast('Primero agrega acordes');return;} startT('prog'); }
+const stop=stopT;
+function updPlayBtn(){
+  $('bPlay').innerHTML=TP.on&&TP.mode==='prog'?'<i class="fa-solid fa-stop"></i> Detener':'<i class="fa-solid fa-play"></i> Tocar';
+  const b=$('bRit'); if(b) b.innerHTML=TP.on&&TP.mode==='ritmo'?'<i class="fa-solid fa-stop"></i> Detener':'<i class="fa-solid fa-drum"></i> Tocar solo el ritmo';
+}
+let cols=[],curCol=-1;
+function stepUI(st){ if(curCol>=0&&cols[curCol]) cols[curCol].forEach(c=>c.classList.remove('cur')); curCol=st; if(st>=0&&cols[st]) cols[st].forEach(c=>c.classList.add('cur')); }
+function renderDrums(){
+  const m=METERS[S.meter], n=m.steps, gs=new Set(); let acc2=0; m.g.forEach(g=>{gs.add(acc2); acc2+=g;});
+  const grp=j=>{let a=0,gi=0; for(const g of m.g){ if(j<a+g) return gi; a+=g; gi++; } return 0;};
+  const lbl=j=>{ if(!m.cmp && S.meter!=='7/8') return j%4===0?String(j/4+1):''; return j%2===0?String(j/2+1):''; };
+  let h=`<div class="dg" style="grid-template-columns:76px repeat(${n},minmax(17px,1fr));min-width:${76+n*20}px"><span></span>`;
+  for(let j=0;j<n;j++) h+=`<span class="hd${gs.has(j)?' gs':''}">${lbl(j)}</span>`;
+  for(const [k,name] of TRACKS){
+    h+=`<button class="tr${S.mute[k]?' mu':''}" data-mute="${k}" title="Silenciar o activar">${name}</button>`;
+    for(let j=0;j<n;j++){const v=S.pat[k][j]; h+=`<button class="cell g${grp(j)%2}${gs.has(j)?' gs':''}${v?' v'+v:''}" data-t="${k}" data-s="${j}" aria-label="${name} paso ${j+1}"></button>`;}
+  }
+  h+='</div>';
+  $('dgrid').innerHTML=h;
+  cols=[]; for(let j=0;j<n;j++) cols.push([...$('dgrid').querySelectorAll(`[data-s="${j}"],.hd:nth-of-type(${j+2})`)]);
+  $('selMeter').value=S.meter;
+  $('selRit').innerHTML=RITMOS.map((r,i)=>r.m===S.meter?`<option value="${i}"${i===S.rit?' selected':''}>${esc(r.n)}</option>`:'').join('')+(RITMOS[S.rit]&&RITMOS[S.rit].m===S.meter?'':'<option value="" selected>Mi ritmo</option>');
+  $('meterTxt').textContent=m.txt;
+  const r=RITMOS[S.rit];
+  $('ritOut').innerHTML=r&&r.m===S.meter?`<p><b>${esc(r.n)}:</b> ${esc(r.why)}</p>`:'<p><b>Mi ritmo:</b> toca las casillas para crear tu propio patrón. Un toque = golpe normal, dos = golpe acentuado, tres = borrar.</p>';
+}
 
 // ---------- render ----------
 const $=id=>document.getElementById(id);
@@ -719,10 +857,11 @@ function dec(str){
   const p=q.get('p'); if(p){S.prog=p.split(',').map(t=>{t=decodeURIComponent(t);const j=t.indexOf('.');return {k:t.slice(0,j),id:t.slice(j+1)};}).filter(it=>KEYS.some(x=>x.id===it.k)&&resolve(it));}
   return !!k;
 }
-function save(){try{localStorage.setItem('emf-armonia',JSON.stringify({s:enc(),lat:S.lat,bpm:S.bpm,style:S.style}));}catch(e){}}
+function save(){try{localStorage.setItem('emf-armonia',JSON.stringify({s:enc(),lat:S.lat,bpm:S.bpm,style:S.style,dr:{m:S.meter,p:S.pat,on:S.drOn,v:S.drVol,sw:S.swing,r:S.rit}}));}catch(e){}}
 function load(){
   S.key=KEYS[0];
-  try{const o=JSON.parse(localStorage.getItem('emf-armonia')||'null'); if(o){S.lat=!!o.lat;S.bpm=o.bpm||88;S.style=o.style||'bloque'; dec(o.s||'');}}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem('emf-armonia')||'null'); if(o){S.lat=!!o.lat;S.bpm=o.bpm||88;S.style=o.style||'bloque'; dec(o.s||'');
+    const d=o.dr; if(d && METERS[d.m] && d.p && TRACKS.every(([k])=>Array.isArray(d.p[k])&&d.p[k].length===METERS[d.m].steps)){S.meter=d.m;S.pat=d.p;S.drOn=d.on!==false;S.drVol=+d.v||.8;S.swing=+d.sw||0;S.rit=Number.isInteger(d.r)?d.r:-1;}}}catch(e){}
   if(location.hash.length>2){S.prog=[]; dec(location.hash.slice(1));}
   const last=S.prog[S.prog.length-1]; if(last) S.sel={...last};
 }
@@ -749,6 +888,22 @@ $('prog').addEventListener('click',e=>{
   preview(r.n.ch); S.sel={...it};
   if(it.k!==S.key.id) setKey(it.k); else renderAll();
 });
+$('selMeter').addEventListener('change',e=>{ const was=TP.on?TP.mode:null; stopT(); const i=RITMOS.findIndex(r=>r.m===e.target.value); loadRit(i); renderDrums(); save(); if(was) startT(was); });
+$('selRit').addEventListener('change',e=>{ if(e.target.value==='') return; const was=TP.on?TP.mode:null; loadRit(+e.target.value); renderDrums(); save(); if(was){ if(was==='ritmo') startT('ritmo'); } else startT('ritmo'); });
+$('bRit').addEventListener('click',()=>{ TP.on&&TP.mode==='ritmo'?stopT():startT('ritmo'); });
+$('dgrid').addEventListener('click',e=>{
+  const mu=e.target.closest('[data-mute]'); if(mu){ S.mute[mu.dataset.mute]=!S.mute[mu.dataset.mute]; mu.classList.toggle('mu'); return; }
+  const c=e.target.closest('[data-t]'); if(!c) return;
+  const k=c.dataset.t, j=+c.dataset.s, v=(S.pat[k][j]+1)%3; S.pat[k][j]=v;
+  c.classList.remove('v1','v2'); if(v) c.classList.add('v'+v);
+  if(v){ ac(); drum(k,AC.currentTime+.01,v===2?1:.6); }
+  if(S.rit>=0){ S.rit=-1; $('ritOut').innerHTML='<p><b>Mi ritmo:</b> un toque = golpe normal, dos = acentuado, tres = borrar.</p>'; if(![...$('selRit').options].some(o=>o.value==='')) $('selRit').insertAdjacentHTML('beforeend','<option value="">Mi ritmo</option>'); $('selRit').value=''; }
+  save();
+});
+$('chkDr').addEventListener('change',e=>{S.drOn=e.target.checked; save();});
+$('rSw').addEventListener('input',e=>{S.swing=e.target.value/100*.66; save();});
+$('rDv').addEventListener('input',e=>{S.drVol=e.target.value/100; if(drBus) drBus.gain.value=S.drVol; save();});
+$('bDrClr').addEventListener('click',()=>{ S.pat=emptyPat(METERS[S.meter].steps); S.rit=-1; renderDrums(); save(); });
 $('moods').addEventListener('click',e=>{const b=e.target.closest('[data-mood]'); if(b) useMood(+b.dataset.mood);});
 $('selKey').addEventListener('change',e=>setKey(e.target.value,false));
 $('segCif').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return; S.lat=b.dataset.v==='lat'; [...$('segCif').children].forEach(x=>x.classList.toggle('on',x===b)); renderKeySel(); renderAll();});
@@ -775,10 +930,11 @@ $('bShare').addEventListener('click',async()=>{
   copyTxt(url,'Enlace copiado');
 });
 
-load();
+const bpm0=S.bpm; loadRit(1); S.bpm=bpm0; load();
 $('rBpm').value=S.bpm; $('vBpm').textContent=S.bpm; $('selSty').value=S.style;
 [...$('segCif').children].forEach(x=>x.classList.toggle('on',(x.dataset.v==='lat')===S.lat));
-renderKeySel(); renderPresets(); renderMoods(); renderAll();
+$('chkDr').checked=S.drOn; $('rDv').value=Math.round(S.drVol*100); $('rSw').value=Math.round(S.swing/.66*100);
+renderKeySel(); renderPresets(); renderMoods(); renderDrums(); renderAll();
 })();
 </script>
 </body>
