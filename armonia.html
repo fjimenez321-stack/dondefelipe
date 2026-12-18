@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08080c">
+<title>Mapa armónico · El Mundo de Felipe</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{--bg:#08080c;--slab:#111118;--slab2:#181822;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+--ink:#f2f1ec;--mute:#9b9aab;--acid:#ffd60a;--red:#ff2b3d;--brass:#e9b949;
+--maj:#ff4d5e;--min:#4fe0c4;--dom:#ffbe3b;--dim:#ff5fd2;
+--ff-d:'Big Shoulders Display',Impact,'Arial Narrow',sans-serif;--ff:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ff);overflow-x:clip}
+.wrap{max-width:1200px;margin:0 auto;padding:14px 14px 90px}
+.crumb{color:var(--mute);text-decoration:none;font-size:14px}
+h1{font:900 clamp(42px,10vw,74px)/.9 var(--ff-d);text-transform:uppercase;margin:14px 0 6px}
+h1 span{color:var(--acid)}
+h2{font:900 24px/1 var(--ff-d);text-transform:uppercase;margin:0 0 10px;letter-spacing:.5px}
+.sub{color:var(--mute);margin:0 0 14px;max-width:720px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 12px}
+select,button,input{font:inherit;color:inherit}
+select{background:var(--slab2);border:1px solid var(--line2);border-radius:10px;padding:8px 10px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden}
+.seg button{background:none;border:0;padding:7px 13px;cursor:pointer;font-weight:700;font-size:14px;color:var(--mute)}
+.seg button.on{background:var(--acid);color:#111}
+.btn{background:var(--slab2);border:1px solid var(--line2);border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:700;font-size:14px;display:inline-flex;gap:7px;align-items:center}
+.btn:hover{border-color:var(--acid)}
+.btn.pri{background:var(--acid);color:#111;border-color:var(--acid)}
+.btn.red{color:#ff8a95}
+.tog{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--mute);cursor:pointer;user-select:none}
+.tog input{accent-color:var(--acid);width:18px;height:18px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--slab);border:1px solid var(--line);border-radius:16px;padding:14px}
+.mapbox{position:relative;padding:6px}
+#map{width:100%;height:auto;display:block;touch-action:manipulation}
+#map .e{fill:none;stroke:rgba(255,255,255,.13);transition:opacity .25s}
+#map .e.sec{stroke:rgba(255,190,59,.35);stroke-dasharray:6 6}
+#map .e.piv{stroke:rgba(255,255,255,.22);stroke-dasharray:3 7}
+#map .e.hi{stroke:var(--acid);opacity:1}
+#map .e.hm{stroke:#7cc4ff;opacity:1}
+#map.focus .e:not(.hi):not(.hm){opacity:.25}
+#map .n{cursor:pointer;transition:opacity .25s}
+#map .n circle{fill:#0e0e15;stroke-width:5}
+#map .n text{text-anchor:middle;font-family:var(--ff-d);font-weight:800;pointer-events:none}
+#map .n .ro{font-family:var(--ff);font-weight:600;fill:var(--mute)!important}
+#map .t-maj circle{stroke:var(--maj)} #map .t-maj .nm{fill:var(--maj)}
+#map .t-min circle{stroke:var(--min)} #map .t-min .nm{fill:var(--min)}
+#map .t-dom circle{stroke:var(--dom)} #map .t-dom .nm{fill:var(--dom)}
+#map .t-dim circle{stroke:var(--dim)} #map .t-dim .nm{fill:var(--dim)}
+#map.focus .n:not(.sel):not(.sug){opacity:.38}
+#map .n.sel circle{fill:#24242e;stroke-width:9}
+#map .n.sug circle{fill:#1b1b10}
+#map .n.sug{filter:drop-shadow(0 0 10px rgba(255,214,10,.55))}
+#map .n.play circle{fill:#fff}
+#map .n.play .nm{fill:#111!important}
+#map .portal{cursor:pointer}
+#map .portal rect{fill:#0b1622;stroke:#7cc4ff;stroke-width:2.5;stroke-dasharray:7 5}
+#map .portal text{fill:#bfe3ff;text-anchor:middle;font:700 21px var(--ff)}
+#map .portal.hm rect{fill:#12304a;stroke-dasharray:none;stroke-width:4}
+#map .ctr1{fill:var(--ink);font:900 64px var(--ff-d);text-anchor:middle;text-transform:uppercase}
+#map .ctr2{fill:var(--mute);font:600 20px var(--ff);text-anchor:middle;letter-spacing:3px}
+.fadein{animation:fi .45s ease}
+@keyframes fi{from{opacity:0;transform:scale(.94);transform-origin:center}to{opacity:1;transform:none}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:6px;padding:0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid;margin-right:5px;vertical-align:-1px}
+.info h3{font:900 44px/1 var(--ff-d);margin:0;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.info h3 small{font:600 15px var(--ff);color:var(--mute)}
+.pill{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);margin:6px 6px 0 0}
+.pill.T{color:#7cffb0;border-color:#2f6b47}.pill.S{color:#7cc4ff;border-color:#2b4c6a}.pill.D{color:#ffb36b;border-color:#6a452b}
+#kb{width:100%;height:auto;display:block;margin:12px 0 4px}
+.sugs{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.sg{display:flex;gap:10px;align-items:center;text-align:left;background:var(--slab2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;width:100%}
+.sg:hover{border-color:var(--acid)}
+.sg b{font:900 26px/1 var(--ff-d);min-width:62px}
+.sg span{font-size:13.5px;color:#cfcfd8;line-height:1.35}
+.sg em{font-style:normal;font-size:11px;color:var(--mute);display:block}
+.sg.mod{border-color:#2b4c6a}
+.sg .st{margin-left:auto;color:var(--acid);font-size:12px;white-space:nowrap}
+.c-maj{color:var(--maj)}.c-min{color:var(--min)}.c-dom{color:var(--dom)}.c-dim{color:var(--dim)}
+.prog{display:flex;flex-wrap:wrap;gap:7px;min-height:54px;padding:8px;border:1px dashed var(--line2);border-radius:12px;margin:8px 0}
+.prog .vac{color:var(--mute);font-size:14px;align-self:center}
+.chip{position:relative;background:var(--slab2);border:2px solid var(--line2);border-radius:12px;padding:5px 26px 4px 10px;cursor:pointer;text-align:left;line-height:1.05}
+.chip b{font:900 24px var(--ff-d);display:block}
+.chip small{font-size:11px;color:var(--mute)}
+.chip .x{position:absolute;top:2px;right:4px;font-size:13px;color:var(--mute);padding:2px 4px}
+.chip .x:hover{color:#ff8a95}
+.chip.now{background:var(--acid);border-color:var(--acid)}
+.chip.now b,.chip.now small{color:#111!important}
+.chip.mk::before{content:"";position:absolute;left:-6px;top:8px;bottom:8px;width:3px;border-radius:3px;background:#7cc4ff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.row label{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+input[type=range]{accent-color:var(--acid);width:110px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:800;color:var(--acid)}
+details p,details li{color:#cfcfd8;font-size:14.5px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--acid);color:#111;font-weight:800;padding:10px 16px;border-radius:12px;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.stack{display:flex;flex-direction:column;gap:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="crumb" href="index.html"><i class="fa-solid fa-arrow-left"></i> El Mundo de Felipe · Misceláneos</a>
+  <h1>Mapa <span>armónico</span></h1>
+  <p class="sub">Un taller para componer. Toca un acorde: suena, se suma a tu progresión y el mapa te muestra hacia dónde suele ir. Los portales azules te llevan a las tonalidades vecinas.</p>
+
+  <div class="bar">
+    <select id="selKey" aria-label="Tonalidad"></select>
+    <div class="seg" id="segCif"><button data-v="am" class="on">C D E</button><button data-v="lat">Do Re Mi</button></div>
+    <label class="tog"><input type="checkbox" id="chkAdd" checked> Tocar suma a la progresión</label>
+  </div>
+
+  <div class="grid">
+    <div class="card mapbox">
+      <svg id="map" viewBox="0 0 1100 1100" role="img" aria-label="Mapa de acordes"></svg>
+      <div class="legend">
+        <span><i style="border-color:var(--maj)"></i>Mayor</span>
+        <span><i style="border-color:var(--min)"></i>Menor</span>
+        <span><i style="border-color:var(--dom)"></i>Dominante secundaria (7)</span>
+        <span><i style="border-color:var(--dim)"></i>Disminuido</span>
+        <span><i style="border-color:#7cc4ff;border-style:dashed"></i>Portal a otra tonalidad</span>
+      </div>
+    </div>
+
+    <div class="stack">
+      <section class="card info" id="info"></section>
+
+      <section class="card">
+        <h2><i class="fa-solid fa-music"></i> Tu progresión</h2>
+        <div class="prog" id="prog"></div>
+        <div class="row">
+          <button class="btn pri" id="bPlay"><i class="fa-solid fa-play"></i> Tocar</button>
+          <button class="btn" id="bUndo" title="Deshacer"><i class="fa-solid fa-rotate-left"></i></button>
+          <button class="btn red" id="bClear" title="Vaciar"><i class="fa-solid fa-trash"></i></button>
+          <button class="btn" id="bComp"><i class="fa-solid fa-wand-magic-sparkles"></i> Componer por mí</button>
+        </div>
+        <div class="row">
+          <label>Tempo <input type="range" id="rBpm" min="50" max="160" value="88"> <span id="vBpm">88</span></label>
+          <select id="selSty" aria-label="Estilo">
+            <option value="bloque">Bloques</option>
+            <option value="arpegio">Arpegio</option>
+            <option value="pop">Pop</option>
+          </select>
+          <label class="tog"><input type="checkbox" id="chkLoop" checked> Repetir</label>
+        </div>
+        <div class="row">
+          <select id="selPre" aria-label="Progresiones famosas"><option value="">Progresiones famosas…</option></select>
+          <button class="btn" id="bCopy"><i class="fa-solid fa-copy"></i> Copiar</button>
+          <button class="btn" id="bShare"><i class="fa-solid fa-link"></i> Compartir</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <details>
+          <summary>¿Cómo leer el mapa?</summary>
+          <p>En el anillo interior están los <b>7 acordes de la tonalidad</b>, ordenados por quintas: los vecinos se llevan bien. Cada acorde cumple una función:</p>
+          <ul>
+            <li><b style="color:#7cffb0">Tónica</b> (I, iii, vi): reposo, la casa.</li>
+            <li><b style="color:#7cc4ff">Subdominante</b> (ii, IV): movimiento, salir de casa.</li>
+            <li><b style="color:#ffb36b">Dominante</b> (V, vii°): tensión que pide volver.</li>
+          </ul>
+          <p>En el anillo exterior están las <b>dominantes secundarias</b> (amarillas) y los <b>disminuidos</b> (rosados): cada uno "apunta" a un acorde y lo hace sonar como un hogar por un momento. Son la puerta para <b>modular</b>: si llegas a un acorde que comparten dos tonalidades (acorde pivote) y tocas la dominante de la nueva, ya cambiaste de casa. Toca el portal azul para mover el centro del mapa.</p>
+          <p>Los números romanos indican el grado: mayúscula = mayor, minúscula = menor, ° = disminuido.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const mod=(n,m)=>((n%m)+m)%m;
+const L=['C','D','E','F','G','A','B'], LPC=[0,2,4,5,7,9,11], LAT=['Do','Re','Mi','Fa','Sol','La','Si'];
+const N=(l,pc)=>({l:mod(l,7),pc:mod(pc,12)});
+const acc=n=>mod(n.pc-LPC[n.l]+6,12)-6;
+const ascii=n=>{const a=acc(n);return L[n.l]+(a>0?'#'.repeat(a):'b'.repeat(-a));};
+
+const S={lat:false,add:true,prog:[],sel:null,bpm:88,style:'bloque',loop:true,playing:false,pIdx:-1,key:null};
+
+function nname(n){const a=acc(n);return (S.lat?LAT[n.l]:L[n.l])+(a>0?'♯'.repeat(a):'♭'.repeat(-a));}
+
+const TYPES={
+  M:{iv:[[0,0],[2,4],[4,7]],suf:'',col:'maj',txt:'mayor'},
+  m:{iv:[[0,0],[2,3],[4,7]],suf:'m',col:'min',txt:'menor'},
+  d:{iv:[[0,0],[2,3],[4,6]],suf:'°',col:'dim',txt:'disminuido'},
+  D7:{iv:[[0,0],[2,4],[4,7],[6,10]],suf:'7',col:'dom',txt:'séptima de dominante'}
+};
+const chord=(root,type)=>({root,type,notes:TYPES[type].iv.map(([dl,st])=>N(root.l+dl,root.pc+st))});
+const cname=c=>nname(c.root)+TYPES[c.type].suf;
+const sig=c=>c.type+':'+c.notes.map(n=>n.pc).sort((a,b)=>a-b).join('.');
+
+// ---------- tonalidades ----------
+const KDEF=[['C',0,0],['G',4,7],['D',1,2],['A',5,9],['E',2,4],['B',6,11],['F#',3,6],['Db',1,1],['Ab',5,8],['Eb',2,3],['Bb',6,10],['F',3,5]];
+const KMDEF=[['A',5,9],['E',2,4],['B',6,11],['F#',3,6],['C#',0,1],['G#',4,8],['Eb',2,3],['Bb',6,10],['F',3,5],['C',0,0],['G',4,7],['D',1,2]];
+const KEYS=[...KDEF.map(([a,l,p])=>({t:N(l,p),mode:'M',id:a})),...KMDEF.map(([a,l,p])=>({t:N(l,p),mode:'m',id:a+'m'}))];
+const keyById=id=>KEYS.find(k=>k.id===id)||KEYS[0];
+const keyNorm=(pc,mode)=>KEYS.find(k=>k.t.pc===mod(pc,12)&&k.mode===mode);
+const kname=k=>nname(k.t)+(k.mode==='M'?' mayor':' menor');
+
+const INT={M:[0,2,4,5,7,9,11],m:[0,2,3,5,7,8,10]};
+const DIA={
+  M:[['I',0,'M','T'],['ii',1,'m','S'],['iii',2,'m','T'],['IV',3,'M','S'],['V',4,'M','D'],['vi',5,'m','T'],['vii°',6,'d','D']],
+  m:[['i',0,'m','T'],['ii°',1,'d','S'],['III',2,'M','T'],['iv',3,'m','S'],['V',4,'M','D'],['VI',5,'M','S'],['VII',6,'M','D']]
+};
+const RING={M:['I','V','ii','vi','iii','vii°','IV'],m:['i','V','ii°','VI','III','VII','iv']};
+const TARGETS={M:['I','ii','iii','IV','V','vi'],m:['i','III','iv','V','VI','VII']};
+const PORTALS={M:[['V','M'],['IV','M'],['vi','m'],['ii','m'],['iii','m']],m:[['III','M'],['iv','m'],['V','m'],['VI','M'],['VII','M']]};
+const TR={
+  M:{I:{IV:3,V:3,vi:3,ii:2,iii:1},ii:{V:4,'vii°':2,IV:1,I:1},iii:{vi:4,IV:2,ii:1},IV:{V:4,I:3,ii:2,'vii°':1},V:{I:5,vi:3,IV:1},vi:{IV:4,ii:3,V:2,iii:1},'vii°':{I:4,iii:2}},
+  m:{i:{iv:3,V:3,VI:3,VII:2,III:2,'ii°':1},'ii°':{V:4,i:1},III:{VI:4,iv:2,VII:1},iv:{V:4,i:3,VII:2,'ii°':1},V:{i:5,VI:3},VI:{VII:3,V:3,iv:2,'ii°':2,III:2},VII:{III:4,i:3,VI:1}}
+};
+const FN={T:'tónica',S:'subdominante',D:'dominante'};
+const FLAV={TS:'sales de casa',SD:'subes la tensión',DT:'vuelves a casa',TT:'cambias de color sin moverte',SS:'das un paso al costado',ST:'regreso suave',TD:'tensión directa',DS:'retrocedes antes de resolver',DD:'la tensión cambia de cara'};
+const SPECIAL={
+  'V>I':'Cadencia auténtica: la dominante resuelve en la tónica. El final más fuerte.',
+  'V>i':'Cadencia auténtica: la dominante resuelve en la tónica. El final más fuerte.',
+  'V7>I':'Cadencia perfecta: la séptima empuja aún más hacia casa.',
+  'V7>i':'Cadencia perfecta: la séptima empuja aún más hacia casa.',
+  'V>vi':'Cadencia rota: esperabas volver a casa y aparece su gemelo menor.',
+  'V7>vi':'Cadencia rota: esperabas volver a casa y aparece su gemelo menor.',
+  'V>VI':'Cadencia rota: en vez de la tónica, un acorde mayor luminoso.',
+  'V7>VI':'Cadencia rota: en vez de la tónica, un acorde mayor luminoso.',
+  'IV>I':'Cadencia plagal, el "amén" de los himnos.',
+  'iv>i':'Cadencia plagal menor: oscura y solemne.',
+  'ii>V':'El famoso ii–V: preparación clásica de jazz y pop.',
+  'ii°>V':'ii°–V: la preparación típica en modo menor.',
+  'vii°>I':'La sensible sube a la tónica: resolución directa.',
+  'VII>III':'Como un V–I hacia el relativo mayor: sabor a balada épica.',
+  'VI>VII':'VI–VII: subida épica, muy de rock y soundtracks.',
+  'iii>vi':'Bajar por quintas: iii → vi es puro movimiento natural.',
+  'vi>IV':'vi–IV: el corazón de mil canciones pop.',
+  'I>vi':'I–vi: el clásico de los años 50.'
+};
+
+const C0=550,R1=250,R2=402,R3=520;
+const pol=(deg,r)=>({x:C0+r*Math.cos(deg*Math.PI/180),y:C0+r*Math.sin(deg*Math.PI/180)});
+const cache=new Map();
+
+function graph(k){
+  if(cache.has(k.id)) return cache.get(k.id);
+  const sc=d=>N(k.t.l+d,k.t.pc+INT[k.mode][d]);
+  const nodes=new Map(), angle={}, secOf={};
+  RING[k.mode].forEach((ro,i)=>angle[ro]=-90+i*360/7);
+  for(const [ro,d,ty,fn] of DIA[k.mode]){
+    const ch=chord(sc(d),ty);
+    nodes.set(ro,{id:ro,roman:ro,ch,kind:'dia',fn,r:57,...pol(angle[ro],R1)});
+  }
+  const tonic=k.mode==='M'?'I':'i';
+  for(const t of TARGETS[k.mode]){
+    const R=nodes.get(t).ch.root;
+    const id=t===tonic?'V7':'V7/'+t;
+    secOf[t]=id;
+    nodes.set(id,{id,roman:id,ch:chord(N(R.l+4,R.pc+7),'D7'),kind:'sec',target:t,fn:'D',r:45,...pol(angle[t]-12.5,R2)});
+    if(t===tonic && k.mode==='M') continue;
+    const did=t===tonic?'vii°':'vii°/'+t;
+    nodes.set(did,{id:did,roman:did,ch:chord(N(R.l+6,R.pc+11),'d'),kind:'dim',target:t,fn:'D',r:45,...pol(angle[t]+12.5,R2)});
+  }
+  const diaSigs=new Map([...nodes.values()].filter(n=>n.kind==='dia').map(n=>[sig(n.ch),n.id]));
+  const portals=PORTALS[k.mode].map(([ro,md])=>{
+    const nk=keyNorm(nodes.get(ro).ch.root.pc,md);
+    // acordes pivote: diatónicos compartidos
+    const pk=[];
+    const sc2=d=>N(nk.t.l+d,nk.t.pc+INT[nk.mode][d]);
+    for(const [,d,ty] of DIA[nk.mode]){const s=sig(chord(sc2(d),ty)); if(diaSigs.has(s)) pk.push(diaSigs.get(s));}
+    return {key:nk,via:ro,sec:secOf[ro],pivots:pk,...pol(angle[ro],R3)};
+  });
+  const g={k,nodes,secOf,portals,angle,tonic};
+  cache.set(k.id,g);
+  return g;
+}
+
+function why(g,a,b){
+  const sp=SPECIAL[a.id+'>'+b.id]; if(sp) return sp;
+  const f=a.fn+b.fn;
+  return `De ${FN[a.fn]} a ${FN[b.fn]}: ${FLAV[f]||'movimiento libre'}.`;
+}
+function suggest(g,id){
+  const a=g.nodes.get(id); if(!a) return [];
+  const out=new Map();
+  const add=(to,w,txt,mod)=>{if(!g.nodes.has(to))return; const o=out.get(to); if(o){o.w=Math.max(o.w,w);o.txt+=' '+txt;o.mod=o.mod||mod;} else out.set(to,{id:to,w,txt,mod});};
+  if(a.kind==='dia'){
+    const tr=TR[g.k.mode][id]||{};
+    for(const [to,w] of Object.entries(tr)) add(to,w,why(g,a,g.nodes.get(to)));
+    for(const [to,w] of Object.entries(tr)){
+      const s=g.secOf[to]; if(s && s!==id) add(s,w*.55,`Prepara ${cname(g.nodes.get(to).ch)} con su propia dominante.`);
+    }
+    for(const p of g.portals){
+      if(p.pivots.includes(id) && p.via!==id) add(p.sec,2.3,`Modulación: ${cname(a.ch)} es acorde pivote entre ${kname(g.k)} y ${kname(p.key)}; este acorde te lleva a la nueva casa.`,true);
+    }
+    if(id==='V') add('V7',1.2,'Súmale la séptima: más tensión, misma función.');
+  }else if(a.kind==='sec'){
+    const t=g.nodes.get(a.target);
+    add(a.target,5,a.target===g.tonic?SPECIAL['V7>'+g.tonic]:`Resuelve: ${cname(a.ch)} es la dominante de ${cname(t.ch)} y lo hace sonar como un hogar por un instante.`);
+    if(a.target===g.tonic && g.k.mode==='M') add('vi',3,SPECIAL['V7>vi']);
+    if(a.target===g.tonic && g.k.mode==='m') add('VI',3,SPECIAL['V7>VI']);
+    // cadena de dominantes: la dominante de la quinta de abajo
+    const tgtTr=TR[g.k.mode][a.target]||{};
+    for(const [to,w] of Object.entries(tgtTr)){ if(w>=4 && g.secOf[to] && g.secOf[to]!==id) add(g.secOf[to],1.6,`Cadena de dominantes: salta a la dominante de ${cname(g.nodes.get(to).ch)} sin resolver.`);}
+  }else{
+    add(a.target,4,`El disminuido es "la sensible" de ${cname(g.nodes.get(a.target).ch)}: sube medio tono y resuelve.`);
+    const s=g.secOf[a.target]; if(s) add(s,1.5,'Del disminuido a la dominante: son de la misma familia.');
+  }
+  return [...out.values()].sort((x,y)=>y.w-x.w);
+}
+
+// ---------- audio ----------
+let AC=null,master=null;
+function ac(){
+  if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.42;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);}
+  if(AC.state==='suspended') AC.resume();
+  return AC;
+}
+function tone(midi,t,dur,vel){
+  const a=ac(), f=440*2**((midi-69)/12);
+  const fl=a.createBiquadFilter(); fl.type='lowpass';
+  fl.frequency.setValueAtTime(Math.min(7000,f*7),t); fl.frequency.exponentialRampToValueAtTime(Math.max(350,f*1.6),t+dur);
+  const g=a.createGain();
+  for(const [ty,m,gv] of [['triangle',1,1],['sine',2,.32],['sine',3,.1]]){
+    const o=a.createOscillator(); o.type=ty; o.frequency.value=f*m; o.detune.value=(Math.random()-.5)*6;
+    const og=a.createGain(); og.gain.value=gv; o.connect(og); og.connect(fl); o.start(t); o.stop(t+dur+.15);
+  }
+  fl.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vel,t+.012);
+  g.gain.exponentialRampToValueAtTime(vel*.32,t+.38); g.gain.exponentialRampToValueAtTime(.0006,t+dur);
+}
+let prevV=null;
+function voice(ch){
+  const pcs=ch.notes.map(n=>n.pc);
+  const bass=40+mod(ch.root.pc-4,12);
+  let best=null,bs=1e9;
+  for(let base=53;base<=67;base++){
+    if(!pcs.includes(base%12)) continue;
+    const v=[base]; let cur=base;
+    while(v.length<pcs.length){let n=cur+1; while(!pcs.includes(n%12)||v.some(x=>x%12===n%12)) n++; v.push(n); cur=n;}
+    const avg=v.reduce((a,b)=>a+b)/v.length;
+    let s=prevV? v.reduce((acc2,x)=>acc2+Math.min(...prevV.map(p=>Math.abs(p-x))),0)+Math.abs(avg-(prevV.reduce((a,b)=>a+b)/prevV.length))*.6+Math.abs(avg-63)*.25 : Math.abs(avg-62);
+    if(s<bs){bs=s;best=v;}
+  }
+  prevV=best; return {bass,up:best};
+}
+function sound(ch,t,dur,style){
+  const v=voice(ch), beat=60/S.bpm;
+  if(style==='arpegio'){
+    tone(v.bass,t,dur,.42);
+    const seq=[...v.up,v.up[0]+12,...v.up.slice(1).reverse()];
+    for(let i=0;i<8;i++) tone(seq[i%seq.length],t+i*beat/2,beat*1.6,.24);
+  }else if(style==='pop'){
+    tone(v.bass,t,beat*1.8,.45); tone(v.bass,t+beat*2,beat*1.8,.4);
+    for(const o of [0,1.5,2.5,3]) v.up.forEach(m=>tone(m,t+o*beat,beat*.9,.2));
+  }else{
+    tone(v.bass,t,dur,.42); v.up.forEach((m,i)=>tone(m,t+i*.012,dur,.24));
+  }
+  return [v.bass,...v.up];
+}
+let kbOn=[];
+function preview(ch){const a=ac(); kbOn=sound(ch,a.currentTime+.02,1.7,'bloque'); drawKb();}
+
+// ---------- reproducción ----------
+let timer=null,nextT=0,idx=0,startedLoop=false;
+function resolve(it){const g=graph(keyById(it.k)); const n=g.nodes.get(it.id); return n?{g,n}:null;}
+function play(){
+  if(!S.prog.length){toast('Primero agrega acordes');return;}
+  stop(); ac(); prevV=null; S.playing=true; idx=0; nextT=AC.currentTime+.08; updPlayBtn();
+  timer=setInterval(tick,40); tick();
+}
+let runId=0;
+function tick(){
+  const bar=4*60/S.bpm, run=runId;
+  while(S.playing && timer && nextT<AC.currentTime+.25){
+    if(idx>=S.prog.length){
+      if(S.loop) idx=0;
+      else { clearInterval(timer); timer=null; setTimeout(()=>{ if(run===runId && S.playing) stop(); },Math.max(0,(nextT-AC.currentTime)*1000)); return; }
+    }
+    const r=resolve(S.prog[idx]); const i=idx, at=nextT;
+    if(r){ const notes=sound(r.n.ch,at,bar*.98,S.style);
+      setTimeout(()=>{ if(run!==runId || !S.playing) return; S.pIdx=i; kbOn=notes; renderProg(); renderMap(); drawKb(); },Math.max(0,(at-AC.currentTime)*1000)); }
+    nextT+=bar; idx++;
+  }
+}
+function stop(){runId++; S.playing=false; if(timer){clearInterval(timer);timer=null;} S.pIdx=-1; updPlayBtn(); renderProg(); renderMap();}
+function updPlayBtn(){const b=document.getElementById('bPlay'); b.innerHTML=S.playing?'<i class="fa-solid fa-stop"></i> Detener':'<i class="fa-solid fa-play"></i> Tocar';}
+
+// ---------- render ----------
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function selId(g){
+  if(!S.sel) return null;
+  if(S.sel.k===g.k.id) return g.nodes.has(S.sel.id)?S.sel.id:null;
+  const r=resolve(S.sel); if(!r) return null;
+  const s=sig(r.n.ch);
+  for(const n of g.nodes.values()) if(sig(n.ch)===s) return n.id;
+  return null;
+}
+function trim(n,cx,cy,d){const dx=cx-n.x,dy=cy-n.y,l=Math.hypot(dx,dy)||1;return [(n.x+dx/l*d).toFixed(1),(n.y+dy/l*d).toFixed(1)];}
+function edge(a,b,cls,w){
+  const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+  const px=-dy/len,py=dx/len,bend=Math.min(55,len*.16);
+  const cx=mx+(C0-mx)*.32+px*bend, cy=my+(C0-my)*.32+py*bend;
+  const s=trim(a,cx,cy,a.r+3), e=trim(b,cx,cy,(b.r||30)+9);
+  const mk=cls.includes('hi')?'mh':cls.includes('hm')?'mb':cls.includes('sec')?'ms':'mf';
+  return `<path class="e ${cls}" d="M${s[0]},${s[1]} Q${cx.toFixed(1)},${cy.toFixed(1)} ${e[0]},${e[1]}" stroke-width="${w}" marker-end="url(#${mk})"/>`;
+}
+let lastKeyDrawn=null;
+function renderMap(){
+  const g=graph(S.key), sid=selId(g), sug=sid?suggest(g,sid):[], sugIds=new Set(sug.slice(0,6).map(s=>s.id));
+  const playId=(S.pIdx>=0&&S.prog[S.pIdx])?(()=>{const r=resolve(S.prog[S.pIdx]);if(!r)return null;const s=sig(r.n.ch);for(const n of g.nodes.values())if(sig(n.ch)===s)return n.id;return null;})():null;
+  const modPortals=new Set(); if(sid) for(const p of g.portals){ if(p.sec===sid || (p.pivots.includes(sid) && sugIds.has(p.sec))) modPortals.add(p.key.id); }
+  let E='',H='';
+  // aristas base
+  for(const [from,tos] of Object.entries(TR[g.k.mode])) for(const to of Object.keys(tos)){
+    const a=g.nodes.get(from),b=g.nodes.get(to);
+    if(sid===from && sugIds.has(to)) continue;
+    E+=edge(a,b,'',2);
+  }
+  for(const n of g.nodes.values()) if(n.kind!=='dia' && !(sid===n.id)) E+=edge(n,g.nodes.get(n.target),'sec',2);
+  for(const p of g.portals){ const s=g.nodes.get(p.sec); E+=edge(s,{x:p.x,y:p.y,r:34},'piv',1.6); }
+  if(sid){
+    const a=g.nodes.get(sid);
+    sug.slice(0,6).forEach(s=>{H+=edge(a,g.nodes.get(s.id),s.mod?'hm':'hi',1.5+s.w*1.1);});
+    for(const p of g.portals) if(p.sec===sid) H+=edge(a,{x:p.x,y:p.y,r:34},'hm',4);
+  }
+  let P='';
+  for(const p of g.portals){
+    P+=`<g class="portal${modPortals.has(p.key.id)?' hm':''}" data-portal="${p.key.id}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><rect x="-78" y="-25" width="156" height="50" rx="25"/><text y="7">${esc(kname(p.key))} ›</text></g>`;
+  }
+  let V='';
+  for(const n of g.nodes.values()){
+    const col=TYPES[n.ch.type].col, cls=['n','t-'+col];
+    if(n.id===sid) cls.push('sel'); if(sugIds.has(n.id)) cls.push('sug'); if(n.id===playId) cls.push('play');
+    const big=n.kind==='dia', name=cname(n.ch), fs=big?(name.length>4?32:40):(name.length>4?24:30);
+    V+=`<g class="${cls.join(' ')}" data-id="${esc(n.id)}" transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})"><circle r="${n.r}"/><text class="nm" y="${big?5:4}" font-size="${fs}">${esc(name)}</text><text class="ro" y="${big?33:27}" font-size="${big?17:14}">${esc(n.roman)}</text></g>`;
+  }
+  const mk=(id,c)=>`<marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="17" markerHeight="17" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`;
+  const svg=$('map');
+  svg.classList.toggle('focus',!!sid);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const bx=(x,y,rx,ry)=>{x0=Math.min(x0,x-rx);x1=Math.max(x1,x+rx);y0=Math.min(y0,y-ry);y1=Math.max(y1,y+ry);};
+  for(const n of g.nodes.values()) bx(n.x,n.y,n.r+6,n.r+6); for(const p of g.portals) bx(p.x,p.y,82,29);
+  svg.setAttribute('viewBox',`${(x0-8).toFixed(0)} ${(y0-8).toFixed(0)} ${(x1-x0+16).toFixed(0)} ${(y1-y0+16).toFixed(0)}`);
+  svg.innerHTML=`<defs>${mk('mf','rgba(255,255,255,.3)')}${mk('ms','rgba(255,190,59,.6)')}${mk('mh','#ffd60a')}${mk('mb','#7cc4ff')}</defs>
+  <g id="layer" class="${lastKeyDrawn!==S.key.id?'fadein':''}">
+  <circle cx="${C0}" cy="${C0}" r="${R1}" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="2"/>
+  <text class="ctr1" x="${C0}" y="${C0+14}">${esc(nname(S.key.t)+(S.key.mode==='m'?'m':''))}</text>
+  <text class="ctr2" x="${C0}" y="${C0+46}">${S.key.mode==='M'?'MAYOR':'MENOR'} · CENTRO</text>
+  ${E}${H}${P}${V}</g>`;
+  lastKeyDrawn=S.key.id;
+}
+
+function renderInfo(){
+  const g=graph(S.key), sid=selId(g), box=$('info');
+  if(!sid){
+    box.innerHTML=`<h2><i class="fa-solid fa-compass"></i> Empieza aquí</h2>
+    <p class="sub" style="margin:0">Estás en <b>${esc(kname(S.key))}</b>. Toca el acorde <b>${esc(cname(g.nodes.get(g.tonic).ch))}</b> (la casa) o elige una progresión famosa. El mapa te irá sugiriendo el siguiente paso.</p>
+    <svg id="kb" viewBox="0 0 700 90"></svg>`;
+    drawKb(); return;
+  }
+  const n=g.nodes.get(sid), ch=n.ch, col=TYPES[ch.type].col;
+  const kindTxt=n.kind==='dia'?`Grado ${n.roman} de ${kname(g.k)}`:n.kind==='sec'?`Dominante de ${cname(g.nodes.get(n.target).ch)} (${n.roman})`:`Sensible de ${cname(g.nodes.get(n.target).ch)} (${n.roman})`;
+  const sug=suggest(g,sid).slice(0,6);
+  box.innerHTML=`<h3><span class="c-${col}">${esc(cname(ch))}</span><small>${esc(kindTxt)}</small></h3>
+  <span class="pill ${n.fn}">${FN[n.fn]}</span><span class="pill">${TYPES[ch.type].txt}</span><span class="pill">${ch.notes.map(nname).join(' · ')}</span>
+  <svg id="kb" viewBox="0 0 700 90"></svg>
+  <h2 style="margin-top:10px;font-size:20px">¿Y después?</h2>
+  <div class="sugs">${sug.map(s=>{const t=g.nodes.get(s.id);const c=TYPES[t.ch.type].col;const st='★'.repeat(Math.max(1,Math.min(5,Math.round(s.w))));
+    return `<button class="sg${s.mod?' mod':''}" data-add="${esc(s.id)}"><b class="c-${c}">${esc(cname(t.ch))}<em>${esc(t.roman)}</em></b><span>${esc(s.txt)}</span><i class="st">${st}</i></button>`;}).join('')}
+  ${g.portals.filter(p=>p.sec===sid).map(p=>`<button class="sg mod" data-portal="${p.key.id}"><b style="color:#7cc4ff"><i class="fa-solid fa-door-open"></i></b><span>Mudar el centro del mapa a <b>${esc(kname(p.key))}</b>: desde aquí resuelves en su tónica.</span></button>`).join('')}
+  </div>`;
+  drawKb();
+}
+
+function drawKb(){
+  const svg=$('kb'); if(!svg) return;
+  const lo=36,hi=84, whites=[]; for(let m=lo;m<hi;m++) if(![1,3,6,8,10].includes(m%12)) whites.push(m);
+  const w=700/whites.length; let s='',b='';
+  const on=new Set(kbOn);
+  whites.forEach((m,i)=>{s+=`<rect x="${(i*w).toFixed(2)}" y="0" width="${(w-1).toFixed(2)}" height="88" rx="3" fill="${on.has(m)?'#ffd60a':'#e9e7df'}"/>`;
+    if(m%12===0) s+=`<text x="${(i*w+w/2).toFixed(1)}" y="82" font-size="9" text-anchor="middle" fill="#888">${S.lat?'Do':'C'}${Math.floor(m/12)-1}</text>`;});
+  whites.forEach((m,i)=>{ if([0,2,5,7,9].includes(m%12) && m+1<hi){ b+=`<rect x="${(i*w+w*.66).toFixed(2)}" y="0" width="${(w*.66).toFixed(2)}" height="54" rx="2" fill="${on.has(m+1)?'#ffb000':'#16161c'}"/>`; }});
+  svg.innerHTML=s+b;
+}
+
+function renderProg(){
+  const box=$('prog');
+  if(!S.prog.length){box.innerHTML='<span class="vac">Toca acordes en el mapa para armar tu progresión…</span>';return;}
+  let prevK=null;
+  box.innerHTML=S.prog.map((it,i)=>{const r=resolve(it); if(!r) return ''; const c=TYPES[r.n.ch.type].col;
+    const mk=prevK!==null&&prevK!==it.k; prevK=it.k;
+    return `<button class="chip${i===S.pIdx?' now':''}${mk?' mk':''}" data-i="${i}" title="${esc(kname(r.g.k))}"><b class="c-${c}">${esc(cname(r.n.ch))}</b><small>${esc(r.n.roman)}${mk?' · '+esc(nname(r.g.k.t)+(r.g.k.mode==='m'?'m':'')):''}</small><span class="x" data-del="${i}">✕</span></button>`;}).join('');
+}
+
+function renderKeySel(){
+  const sel=$('selKey');
+  const opt=k=>`<option value="${k.id}"${k.id===S.key.id?' selected':''}>${esc(kname(k))}</option>`;
+  sel.innerHTML=`<optgroup label="Mayores">${KEYS.filter(k=>k.mode==='M').map(opt).join('')}</optgroup><optgroup label="Menores">${KEYS.filter(k=>k.mode==='m').map(opt).join('')}</optgroup>`;
+}
+function renderPresets(){
+  const sel=$('selPre'), list=PRESETS[S.key.mode];
+  sel.innerHTML='<option value="">Progresiones famosas…</option>'+list.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('');
+}
+function renderAll(){renderMap();renderInfo();renderProg();save();}
+
+// ---------- acciones ----------
+function pick(id){
+  const g=graph(S.key), n=g.nodes.get(id); if(!n) return;
+  preview(n.ch);
+  if(S.add) S.prog.push({k:S.key.id,id});
+  S.sel={k:S.key.id,id};
+  renderAll();
+}
+function setKey(id,keepSel=true){
+  S.key=keyById(id); if(!keepSel) S.sel=null; renderKeySel(); renderPresets(); renderAll();
+}
+const PRESETS={
+  M:[['Pop · I–V–vi–IV',['I','V','vi','IV']],['Años 50 · I–vi–IV–V',['I','vi','IV','V']],['Canon de Pachelbel',['I','V','vi','iii','IV','I','IV','V']],['Jazz · ii–V–I',['ii','V7','I','I']],['Con dominante secundaria',['I','V7/vi','vi','IV','ii','V7','I']],['Viaje al V y regreso',['I','vi','V7/V','V','IV','V7','I']],['Cadena de dominantes',['I','V7/vi','V7/ii','V7/V','V7','I']]],
+  m:[['Cadencia andaluza',['i','VII','VI','V']],['Épica · i–VI–III–VII',['i','VI','III','VII']],['Menor clásica',['i','iv','V7','i']],['Balada menor',['i','III','VII','iv','V7','i']],['Hacia el relativo mayor',['i','iv','VII','III','VI','ii°','V7','i']]]
+};
+function compose(){
+  const g=graph(S.key), out=[g.tonic];
+  const pickW=arr=>{const tot=arr.reduce((a,s)=>a+s.w,0);let r=Math.random()*tot;for(const s of arr){r-=s.w;if(r<=0)return s.id;}return arr[0].id;};
+  for(let i=1;i<=4;i++){
+    let opts=suggest(g,out[i-1]).filter(s=>!s.mod && s.id!=='V7');
+    if(i===4) opts=opts.filter(s=>g.nodes.get(s.id).kind==='dia');
+    if(!opts.length) opts=[{id:g.tonic,w:1}];
+    out.push(pickW(opts));
+  }
+  const pre=S.key.mode==='M'?['ii','IV']:['iv','ii°'];
+  out.push(pre[Math.random()<.55?1:0],'V7',g.tonic);
+  S.prog=out.map(id=>({k:S.key.id,id})); S.sel={k:S.key.id,id:g.tonic};
+  renderAll(); play();
+}
+
+// ---------- guardar / compartir ----------
+function enc(){return 'k='+encodeURIComponent(S.key.id)+(S.prog.length?'&p='+S.prog.map(it=>encodeURIComponent(it.k+'.'+it.id)).join(','):'');}
+function dec(str){
+  const q=new URLSearchParams(str); const k=q.get('k'); if(k && KEYS.some(x=>x.id===k)) S.key=keyById(k);
+  const p=q.get('p'); if(p){S.prog=p.split(',').map(t=>{t=decodeURIComponent(t);const j=t.indexOf('.');return {k:t.slice(0,j),id:t.slice(j+1)};}).filter(it=>KEYS.some(x=>x.id===it.k)&&resolve(it));}
+  return !!k;
+}
+function save(){try{localStorage.setItem('emf-armonia',JSON.stringify({s:enc(),lat:S.lat,bpm:S.bpm,style:S.style}));}catch(e){}}
+function load(){
+  S.key=KEYS[0];
+  try{const o=JSON.parse(localStorage.getItem('emf-armonia')||'null'); if(o){S.lat=!!o.lat;S.bpm=o.bpm||88;S.style=o.style||'bloque'; dec(o.s||'');}}catch(e){}
+  if(location.hash.length>2){S.prog=[]; dec(location.hash.slice(1));}
+  const last=S.prog[S.prog.length-1]; if(last) S.sel={...last};
+}
+let tt=null; function toast(m){let t=document.querySelector('.toast'); if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t);} t.textContent=m; t.hidden=false; clearTimeout(tt); tt=setTimeout(()=>t.hidden=true,2200);}
+async function copyTxt(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg);}catch(e){prompt('Copia esto:',txt);}}
+
+// ---------- eventos ----------
+$('map').addEventListener('click',e=>{
+  const p=e.target.closest('[data-portal]'); if(p){setKey(p.dataset.portal); toast('Nuevo centro: '+kname(S.key)); return;}
+  const n=e.target.closest('[data-id]'); if(n) pick(n.dataset.id);
+});
+$('info').addEventListener('click',e=>{
+  const p=e.target.closest('[data-portal]'); if(p){setKey(p.dataset.portal); toast('Nuevo centro: '+kname(S.key)); return;}
+  const b=e.target.closest('[data-add]'); if(!b) return;
+  const g=graph(S.key), n=g.nodes.get(b.dataset.add); preview(n.ch);
+  S.prog.push({k:S.key.id,id:n.id}); S.sel={k:S.key.id,id:n.id}; renderAll();
+});
+$('prog').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]'); if(d){e.stopPropagation(); S.prog.splice(+d.dataset.del,1); if(S.playing)stop(); renderAll(); return;}
+  const c=e.target.closest('[data-i]'); if(!c) return;
+  const it=S.prog[+c.dataset.i], r=resolve(it); if(!r) return;
+  preview(r.n.ch); S.sel={...it};
+  if(it.k!==S.key.id) setKey(it.k); else renderAll();
+});
+$('selKey').addEventListener('change',e=>setKey(e.target.value,false));
+$('segCif').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return; S.lat=b.dataset.v==='lat'; [...$('segCif').children].forEach(x=>x.classList.toggle('on',x===b)); renderKeySel(); renderAll();});
+$('chkAdd').addEventListener('change',e=>S.add=e.target.checked);
+$('bPlay').addEventListener('click',()=>S.playing?stop():play());
+$('bUndo').addEventListener('click',()=>{S.prog.pop(); const l=S.prog[S.prog.length-1]; S.sel=l?{...l}:null; if(S.playing)stop(); renderAll();});
+$('bClear').addEventListener('click',()=>{if(S.prog.length && !confirm('¿Vaciar la progresión?'))return; stop(); S.prog=[]; S.sel=null; renderAll();});
+$('bComp').addEventListener('click',compose);
+$('rBpm').addEventListener('input',e=>{S.bpm=+e.target.value; $('vBpm').textContent=S.bpm; save();});
+$('selSty').addEventListener('change',e=>{S.style=e.target.value; save();});
+$('chkLoop').addEventListener('change',e=>S.loop=e.target.checked);
+$('selPre').addEventListener('change',e=>{
+  const p=PRESETS[S.key.mode][+e.target.value]; e.target.value=''; if(!p) return;
+  S.prog=p[1].map(id=>({k:S.key.id,id})); const l=S.prog[S.prog.length-1]; S.sel={...l}; renderAll(); play();
+});
+$('bCopy').addEventListener('click',()=>{
+  if(!S.prog.length){toast('La progresión está vacía');return;}
+  const txt=S.prog.map(it=>{const r=resolve(it);return r?cname(r.n.ch):'';}).join(' | ');
+  copyTxt(`${kname(keyById(S.prog[0].k))}: ${txt}`,'Progresión copiada');
+});
+$('bShare').addEventListener('click',async()=>{
+  const url=location.href.split('#')[0]+'#'+enc();
+  if(navigator.share){try{await navigator.share({title:'Mi progresión · Mapa armónico',url});return;}catch(e){if(e.name==='AbortError')return;}}
+  copyTxt(url,'Enlace copiado');
+});
+
+load();
+$('rBpm').value=S.bpm; $('vBpm').textContent=S.bpm; $('selSty').value=S.style;
+[...$('segCif').children].forEach(x=>x.classList.toggle('on',(x.dataset.v==='lat')===S.lat));
+renderKeySel(); renderPresets(); renderAll();
+})();
+</script>
+</body>
+</html>
