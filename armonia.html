@@ -104,6 +104,18 @@ details p,details li{color:#cfcfd8;font-size:14.5px}
 .stack{display:flex;flex-direction:column;gap:16px}
 .meter{font-size:13.5px;color:var(--mute);margin:8px 0}
 .bpmrow .lb{font-size:13px;color:var(--mute)}
+.btn.rec .fa-circle{color:#ff2b3d}
+.btn.rec.on{background:#ff2b3d;border-color:#ff2b3d;color:#fff;animation:pulse 1.2s infinite}
+.btn.rec.on i{color:#fff}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,43,61,.25)}}
+.rect{font:800 18px var(--ff-d);color:#ff6b78;letter-spacing:1px}
+.takes{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.take{background:var(--slab2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.take .tk1 b{font-size:14px}.take .tk1 small{display:block;color:var(--mute);font-size:12px}
+.take audio{width:100%;height:36px;margin-top:6px}
+a.btn{text-decoration:none;color:inherit}
+.prompt{background:#0b0b12;border:1px solid var(--line2);border-radius:10px;padding:10px;margin-top:6px}
+.prompt pre{white-space:pre-wrap;margin:0 0 8px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#d8e6f3}
 .btn.sq{width:38px;justify-content:center;padding:8px 0;font-size:18px;line-height:1}
 #nBpm{width:64px;background:var(--slab2);border:1px solid var(--line2);border-radius:10px;padding:7px 8px;text-align:center;font-weight:800}
 .dwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
@@ -220,6 +232,34 @@ details.mini p{font-size:13.5px;margin:6px 0 0}
           <button class="btn" id="bDrClr" title="Borrar el patrón"><i class="fa-solid fa-eraser"></i> Borrar</button>
         </div>
         <div class="moodout" id="ritOut"></div>
+      </section>
+
+      <section class="card" id="recCard">
+        <h2><i class="fa-solid fa-microphone-lines"></i> Grabar y exportar</h2>
+        <p class="sub" style="margin:0 0 8px">Saca tu base en audio para llevarla a Suno u otra IA musical, o a cualquier editor.</p>
+        <div class="row" style="margin-top:0">
+          <button class="btn rec" id="bRec"><i class="fa-solid fa-circle"></i> Grabar en vivo</button>
+          <span class="rect" id="recTime" hidden>0:00</span>
+        </div>
+        <p class="meter">Graba todo lo que suene mientras esté activo: lo que reproduces, los acordes que tocas en el mapa y el ritmo.</p>
+        <div class="row">
+          <select id="selExp" aria-label="Qué exportar"><option value="todo">Acordes + ritmo</option><option value="acordes">Solo acordes</option><option value="ritmo">Solo ritmo</option></select>
+          <select id="selVue" aria-label="Vueltas"><option value="1">1 vuelta</option><option value="2" selected>2 vueltas</option><option value="4">4 vueltas</option><option value="8">8 vueltas</option></select>
+          <button class="btn pri" id="bExp"><i class="fa-solid fa-file-audio"></i> Exportar WAV</button>
+        </div>
+        <p class="meter" id="expInfo"></p>
+        <div id="takes" class="takes"></div>
+        <details>
+          <summary>Cómo usarlo en Suno</summary>
+          <ol>
+            <li>Exporta tu base. Para usarla de punto de partida, conviene "Acordes + ritmo"; si la IA va a poner su propia batería, usa "Solo acordes".</li>
+            <li>En Suno, entra a <b>Create</b> y elige <b>Audio Upload</b> para subir el archivo.</li>
+            <li>Con el audio subido puedes usar <b>Extend</b> (continúa desde tu base) o <b>Cover</b> (la reinterpreta en otro estilo).</li>
+            <li>En el campo de estilo, pega la descripción de abajo: tonalidad, tempo, compás y acordes ayudan a que la IA respete tu idea.</li>
+          </ol>
+          <p>En el plan gratuito, Suno acepta audios de hasta 60 segundos; en Pro y Premier, hasta 8 minutos. Usa solo audio que sea tuyo: esta base la creaste tú aquí.</p>
+          <div class="prompt"><pre id="sunoTxt"></pre><button class="btn" id="bSuno"><i class="fa-solid fa-copy"></i> Copiar descripción</button></div>
+        </details>
       </section>
 
       <section class="card">
@@ -504,9 +544,12 @@ function suggest(g,id){
 }
 
 // ---------- audio ----------
-let AC=null,master=null;
+let AC=null,master=null,OFF=false;
+let REC_DEST=null;
 function ac(){
-  if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.42;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);}
+  if(OFF) return AC;
+  if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.42;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);
+    try{REC_DEST=AC.createMediaStreamDestination(); comp.connect(REC_DEST);}catch(e){REC_DEST=null;}}
   if(AC.state==='suspended') AC.resume();
   return AC;
 }
@@ -607,7 +650,7 @@ function loadRit(i){
   if(r.bpm) setBpm(r.bpm);
 }
 let READY=false;
-function setBpm(v){ v=Math.round(Math.max(40,Math.min(200,+v||88))); S.bpm=v; $('rBpm').value=v; $('vBpm').textContent=v; const n=$('nBpm'); if(n) n.value=v; $('bpmUnit').textContent=METERS[S.meter].cmp?'bpm (negra con puntillo)':'bpm (negra)'; if(READY) save(); }
+function setBpm(v){ v=Math.round(Math.max(40,Math.min(200,+v||88))); S.bpm=v; $('rBpm').value=v; $('vBpm').textContent=v; const n=$('nBpm'); if(n) n.value=v; $('bpmUnit').textContent=METERS[S.meter].cmp?'bpm (negra con puntillo)':'bpm (negra)'; if(READY){ save(); expInfo(); } }
 const stepDur=()=>METERS[S.meter].cmp?60/S.bpm/6:60/S.bpm/4;
 
 let NB=null,drBus=null;
@@ -683,7 +726,90 @@ function renderDrums(){
   $('selRit').innerHTML=RITMOS.map((r,i)=>r.m===S.meter?`<option value="${i}"${i===S.rit?' selected':''}>${esc(r.n)}</option>`:'').join('')+(RITMOS[S.rit]&&RITMOS[S.rit].m===S.meter?'':'<option value="" selected>Mi ritmo</option>');
   $('meterTxt').textContent=m.txt; $('bpmUnit').textContent=m.cmp?'bpm (negra con puntillo)':'bpm (negra)';
   const r=RITMOS[S.rit];
+  if(READY) expInfo();
   $('ritOut').innerHTML=r&&r.m===S.meter?`<p><b>${esc(r.n)}:</b> ${esc(r.why)}</p>`:'<p><b>Mi ritmo:</b> toca las casillas para crear tu propio patrón. Un toque = golpe normal, dos = golpe acentuado, tres = borrar.</p>';
+}
+
+// ---------- grabar y exportar ----------
+const EN={'Rock':'rock','Pop':'pop','Balada':'soft ballad','Reggaetón (dembow)':'reggaeton, dembow beat','Cumbia':'cumbia','Funk':'funk','Bossa nova':'bossa nova','Metrónomo':'','Vals':'waltz','Balada en 3':'3/4 ballad','Marcha':'march','Polca / ranchera':'polka, ranchera','Jazz en 3 + 2':'jazz in 5/4','Cueca (sesquiáltera)':'Chilean cueca, folk','Balada en 6/8':'6/8 ballad','Shuffle blues':'blues shuffle','Balcánico 2 + 2 + 3':'balkan folk in 7/8'};
+const TAKES=[];
+function wavFrom(buf){
+  const ch=Math.min(2,buf.numberOfChannels), len=buf.length, sr=buf.sampleRate;
+  const data=[]; let peak=0; for(let c=0;c<ch;c++){const d=buf.getChannelData(c); data.push(d); for(let i=0;i<len;i++){const a=Math.abs(d[i]); if(a>peak) peak=a;}}
+  const gain=peak>0?0.89/peak:1; // normaliza a -1 dBFS
+  const ab=new ArrayBuffer(44+len*ch*2), v=new DataView(ab);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i));};
+  w(0,'RIFF'); v.setUint32(4,36+len*ch*2,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*ch*2,true); v.setUint16(32,ch*2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,len*ch*2,true);
+  let o=44; for(let i=0;i<len;i++) for(let c=0;c<ch;c++){ let x=data[c][i]*gain; x=Math.max(-1,Math.min(1,x)); v.setInt16(o,x<0?x*0x8000:x*0x7FFF,true); o+=2; }
+  return new Blob([ab],{type:'audio/wav'});
+}
+async function renderOffline(what,loops){
+  const m=METERS[S.meter], sd=stepDur(), bar=sd*m.steps;
+  const useCh=what!=='ritmo', useDr=what!=='acordes';
+  if(useCh && !S.prog.length) throw new Error('Primero arma una progresión');
+  const bars=(S.prog.length||4)*loops, dur=.05+bars*bar+(useCh?1.8:.6), sr=44100;
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const off=new OAC(2,Math.ceil(dur*sr),sr);
+  const keep={AC,master,drBus,NB,prevV};
+  try{
+    OFF=true; AC=off; drBus=null; NB=null; prevV=null;
+    master=off.createGain(); master.gain.value=.42; const comp=off.createDynamicsCompressor(); master.connect(comp); comp.connect(off.destination);
+    for(let b=0;b<bars;b++){
+      const t0=.05+b*bar;
+      if(useCh){ const r=resolve(S.prog[b%S.prog.length]); if(r) sound(r.n.ch,t0,bar*.98,S.style); }
+      if(useDr) for(let st=0;st<m.steps;st++){ const at=t0+st*sd+(st%2===1?S.swing*sd:0); for(const [k] of TRACKS){ const v=S.pat[k][st]; if(v && !S.mute[k]) drum(k,at,v===2?1:.6); } }
+    }
+  } finally { OFF=false; AC=keep.AC; master=keep.master; drBus=keep.drBus; NB=keep.NB; prevV=keep.prevV; }
+  return await off.startRendering();
+}
+function baseName(){
+  const k=S.prog.length?keyById(S.prog[0].k):S.key;
+  return `mapa-armonico ${ascii(k.t)}${k.mode==='m'?'m':''} ${S.bpm}bpm ${S.meter.replace('/','-')}`.replace(/#/g,'s').replace(/\s+/g,'_');
+}
+function addTake(blob,label,secs,ext){
+  const url=URL.createObjectURL(blob), name=`${baseName()}_${label.replace(/\s+/g,'-').toLowerCase()}.${ext}`;
+  TAKES.unshift({url,name,label,secs,blob}); renderTakes();
+}
+function renderTakes(){
+  const box=$('takes');
+  if(!TAKES.length){box.innerHTML='';return;}
+  box.innerHTML=TAKES.map((t,i)=>`<div class="take"><div class="tk1"><b>${esc(t.label)}</b><small>${t.secs.toFixed(1)} s${t.secs>60?' · más de 60 s: en el plan gratuito de Suno tendrás que recortarlo':''}</small></div>
+    <audio controls preload="metadata" src="${t.url}"></audio>
+    <div class="row" style="margin-top:4px"><a class="btn" href="${t.url}" download="${esc(t.name)}"><i class="fa-solid fa-download"></i> Descargar</a>
+    ${navigator.canShare?`<button class="btn" data-share="${i}"><i class="fa-solid fa-share-nodes"></i> Compartir</button>`:''}
+    <button class="btn red" data-deltake="${i}" title="Eliminar"><i class="fa-solid fa-xmark"></i></button></div></div>`).join('');
+}
+let REC=null,recT0=0,recTimer=null;
+function recPick(){ for(const t of ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus']) if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)) return t; return ''; }
+function recToggle(){
+  if(REC){ REC.stop(); return; }
+  ac();
+  if(!REC_DEST||!window.MediaRecorder){ toast('Este navegador no permite grabar en vivo. Usa "Exportar WAV".'); return; }
+  const mt=recPick(), chunks=[];
+  REC=new MediaRecorder(REC_DEST.stream,mt?{mimeType:mt}:undefined);
+  REC.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  REC.onstop=async()=>{
+    clearInterval(recTimer); const secs=(performance.now()-recT0)/1000; REC=null; updRec();
+    const raw=new Blob(chunks,{type:chunks[0]?chunks[0].type:mt});
+    try{ const buf=await AC.decodeAudioData(await raw.arrayBuffer()); addTake(wavFrom(buf),'Grabación en vivo',buf.duration,'wav'); }
+    catch(e){ const ext=(raw.type.includes('mp4')?'m4a':raw.type.includes('ogg')?'ogg':'webm'); addTake(raw,'Grabación en vivo',secs,ext); }
+    toast('Grabación lista');
+  };
+  REC.start(250); recT0=performance.now(); updRec();
+  recTimer=setInterval(()=>{ const s=(performance.now()-recT0)/1000; $('recTime').textContent=`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`; if(s>480) REC&&REC.stop(); },250);
+}
+function updRec(){
+  const b=$('bRec'); b.classList.toggle('on',!!REC);
+  b.innerHTML=REC?'<i class="fa-solid fa-stop"></i> Detener grabación':'<i class="fa-solid fa-circle"></i> Grabar en vivo';
+  $('recTime').hidden=!REC; if(!REC) $('recTime').textContent='0:00';
+}
+function sunoPrompt(){
+  const names=S.prog.map(it=>{const r=resolve(it); if(!r) return ''; const sv=S.lat; S.lat=false; const n=cname(r.n.ch).replace(/♯/g,'#').replace(/♭/g,'b'); S.lat=sv; return n;}).filter(Boolean);
+  const k=S.prog.length?keyById(S.prog[0].k):S.key, r=RITMOS[S.rit];
+  const style=[r&&r.m===S.meter&&EN[r.n]?EN[r.n]:'', 'instrumental', `${S.bpm} BPM`, `${S.meter} time`, `key of ${ascii(k.t)} ${k.mode==='M'?'major':'minor'}`].filter(Boolean).join(', ');
+  const prog=names.length?`\nChord progression: ${names.join(' - ')}`:'';
+  return `${style}${prog}`;
 }
 
 // ---------- render ----------
@@ -831,7 +957,7 @@ function useMood(i){
   o.innerHTML=`<h3>${esc(m.n)} · ${esc(kname(S.key))}</h3><p class="prg">${esc(names)}<br><small>${esc(m.p.join(' – '))}</small></p><p><b>Por qué funciona:</b> ${esc(m.why)}</p><p><b>Consejo:</b> ${esc(m.tip)}</p>`;
   renderAll(); play();
 }
-function renderAll(){renderMap();renderInfo();renderProg();save();}
+function renderAll(){renderMap();renderInfo();renderProg();save(); if($('expInfo')) expInfo();}
 
 // ---------- acciones ----------
 function pick(id){
@@ -917,6 +1043,24 @@ $('chkDr').addEventListener('change',e=>{S.drOn=e.target.checked; save();});
 $('rSw').addEventListener('input',e=>{S.swing=e.target.value/100*.66; save();});
 $('rDv').addEventListener('input',e=>{S.drVol=e.target.value/100; if(drBus) drBus.gain.value=S.drVol; save();});
 $('bDrClr').addEventListener('click',()=>{ S.pat=emptyPat(METERS[S.meter].steps); S.rit=-1; renderDrums(); save(); });
+$('bRec').addEventListener('click',recToggle);
+function expInfo(){ const m=METERS[S.meter], bars=(S.prog.length||4)*(+$('selVue').value); const secs=bars*stepDur()*m.steps; $('expInfo').textContent=`Duración aproximada: ${secs.toFixed(1)} s (${bars} compases de ${S.meter} a ${S.bpm} bpm).`; $('sunoTxt').textContent=sunoPrompt(); }
+['selVue','selExp'].forEach(id=>$(id).addEventListener('change',expInfo));
+$('recCard').addEventListener('toggle',expInfo,true);
+$('bExp').addEventListener('click',async()=>{
+  const b=$('bExp'), what=$('selExp').value, loops=+$('selVue').value;
+  b.disabled=true; b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Generando…';
+  try{ const buf=await renderOffline(what,loops); addTake(wavFrom(buf),{todo:'Acordes y ritmo',acordes:'Solo acordes',ritmo:'Solo ritmo'}[what]+` x${loops}`,buf.duration,'wav'); toast('Audio listo'); }
+  catch(e){ toast(e.message||'No se pudo exportar'); }
+  b.disabled=false; b.innerHTML='<i class="fa-solid fa-file-audio"></i> Exportar WAV'; expInfo();
+});
+$('takes').addEventListener('click',async e=>{
+  const d=e.target.closest('[data-deltake]'); if(d){ const t=TAKES.splice(+d.dataset.deltake,1)[0]; URL.revokeObjectURL(t.url); renderTakes(); return; }
+  const sh=e.target.closest('[data-share]'); if(!sh) return;
+  const t=TAKES[+sh.dataset.share], f=new File([t.blob],t.name,{type:t.blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],title:t.name}); }catch(err){} } else toast('Este dispositivo no permite compartir archivos: usa Descargar');
+});
+$('bSuno').addEventListener('click',()=>copyTxt(sunoPrompt(),'Descripción copiada'));
 $('moods').addEventListener('click',e=>{const b=e.target.closest('[data-mood]'); if(b) useMood(+b.dataset.mood);});
 $('selKey').addEventListener('change',e=>setKey(e.target.value,false));
 $('segCif').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return; S.lat=b.dataset.v==='lat'; [...$('segCif').children].forEach(x=>x.classList.toggle('on',x===b)); renderKeySel(); renderAll();});
