@@ -103,6 +103,9 @@ details p,details li{color:#cfcfd8;font-size:14.5px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--acid);color:#111;font-weight:800;padding:10px 16px;border-radius:12px;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .stack{display:flex;flex-direction:column;gap:16px}
 .meter{font-size:13.5px;color:var(--mute);margin:8px 0}
+.bpmrow .lb{font-size:13px;color:var(--mute)}
+.btn.sq{width:38px;justify-content:center;padding:8px 0;font-size:18px;line-height:1}
+#nBpm{width:64px;background:var(--slab2);border:1px solid var(--line2);border-radius:10px;padding:7px 8px;text-align:center;font-weight:800}
 .dwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
 .dg{display:grid;gap:3px;align-items:center}
 .dg .hd{font:800 12px var(--ff);color:var(--mute);text-align:center;height:16px}
@@ -177,7 +180,7 @@ details.mini p{font-size:13.5px;margin:6px 0 0}
           <button class="btn" id="bComp"><i class="fa-solid fa-wand-magic-sparkles"></i> Componer por mí</button>
         </div>
         <div class="row">
-          <label>Tempo <input type="range" id="rBpm" min="50" max="160" value="88"> <span id="vBpm">88</span></label>
+          <label>Tempo <input type="range" id="rBpm" min="40" max="200" value="88"> <span id="vBpm">88</span> bpm</label>
           <select id="selSty" aria-label="Estilo">
             <option value="bloque">Bloques</option>
             <option value="arpegio">Arpegio</option>
@@ -198,6 +201,14 @@ details.mini p{font-size:13.5px;margin:6px 0 0}
           <select id="selMeter" aria-label="Compás"><option>4/4</option><option>3/4</option><option>2/4</option><option>5/4</option><option>6/8</option><option>12/8</option><option>7/8</option></select>
           <select id="selRit" aria-label="Ritmo"></select>
           <button class="btn pri" id="bRit"><i class="fa-solid fa-drum"></i> Tocar solo el ritmo</button>
+        </div>
+        <div class="row bpmrow">
+          <span class="lb">Tempo</span>
+          <button class="btn sq" id="bpmDn" aria-label="Bajar tempo">−</button>
+          <input type="number" id="nBpm" min="40" max="200" value="88" inputmode="numeric" aria-label="Tempo en bpm">
+          <button class="btn sq" id="bpmUp" aria-label="Subir tempo">+</button>
+          <span class="lb" id="bpmUnit">bpm (negra)</span>
+          <button class="btn" id="bTap"><i class="fa-solid fa-hand-pointer"></i> Marcar tempo</button>
         </div>
         <p class="meter" id="meterTxt"></p>
         <div class="dwrap" id="dgrid"></div>
@@ -593,8 +604,10 @@ function loadRit(i){
   const r=RITMOS[i], n=METERS[r.m].steps; S.meter=r.m; S.rit=i;
   S.pat=emptyPat(n);
   for(const [k,str] of Object.entries(r.p)) for(let j=0;j<n;j++){const ch=str[j]||'.'; S.pat[k][j]=ch==='X'?2:ch==='x'?1:0;}
-  if(r.bpm){S.bpm=r.bpm; $('rBpm').value=r.bpm; $('vBpm').textContent=r.bpm;}
+  if(r.bpm) setBpm(r.bpm);
 }
+let READY=false;
+function setBpm(v){ v=Math.round(Math.max(40,Math.min(200,+v||88))); S.bpm=v; $('rBpm').value=v; $('vBpm').textContent=v; const n=$('nBpm'); if(n) n.value=v; $('bpmUnit').textContent=METERS[S.meter].cmp?'bpm (negra con puntillo)':'bpm (negra)'; if(READY) save(); }
 const stepDur=()=>METERS[S.meter].cmp?60/S.bpm/6:60/S.bpm/4;
 
 let NB=null,drBus=null;
@@ -668,7 +681,7 @@ function renderDrums(){
   cols=[]; for(let j=0;j<n;j++) cols.push([...$('dgrid').querySelectorAll(`[data-s="${j}"],.hd:nth-of-type(${j+2})`)]);
   $('selMeter').value=S.meter;
   $('selRit').innerHTML=RITMOS.map((r,i)=>r.m===S.meter?`<option value="${i}"${i===S.rit?' selected':''}>${esc(r.n)}</option>`:'').join('')+(RITMOS[S.rit]&&RITMOS[S.rit].m===S.meter?'':'<option value="" selected>Mi ritmo</option>');
-  $('meterTxt').textContent=m.txt;
+  $('meterTxt').textContent=m.txt; $('bpmUnit').textContent=m.cmp?'bpm (negra con puntillo)':'bpm (negra)';
   const r=RITMOS[S.rit];
   $('ritOut').innerHTML=r&&r.m===S.meter?`<p><b>${esc(r.n)}:</b> ${esc(r.why)}</p>`:'<p><b>Mi ritmo:</b> toca las casillas para crear tu propio patrón. Un toque = golpe normal, dos = golpe acentuado, tres = borrar.</p>';
 }
@@ -812,7 +825,7 @@ function useMood(i){
   const m=MOODS[i]; if(m.m!==S.key.mode){ S.key=keyNorm(S.key.t.pc,m.m); renderKeySel(); renderPresets(); }
   const g=graph(S.key);
   S.prog=m.p.map(id=>({k:S.key.id,id})); S.sel={...S.prog[S.prog.length-1]};
-  S.bpm=m.bpm; S.style=m.st; $('rBpm').value=m.bpm; $('vBpm').textContent=m.bpm; $('selSty').value=m.st;
+  setBpm(m.bpm); S.style=m.st; $('selSty').value=m.st;
   const names=m.p.map(id=>cname(g.nodes.get(id).ch)).join(' – ');
   const o=$('moodOut'); o.hidden=false;
   o.innerHTML=`<h3>${esc(m.n)} · ${esc(kname(S.key))}</h3><p class="prg">${esc(names)}<br><small>${esc(m.p.join(' – '))}</small></p><p><b>Por qué funciona:</b> ${esc(m.why)}</p><p><b>Consejo:</b> ${esc(m.tip)}</p>`;
@@ -912,7 +925,17 @@ $('bPlay').addEventListener('click',()=>S.playing?stop():play());
 $('bUndo').addEventListener('click',()=>{S.prog.pop(); const l=S.prog[S.prog.length-1]; S.sel=l?{...l}:null; if(S.playing)stop(); renderAll();});
 $('bClear').addEventListener('click',()=>{if(S.prog.length && !confirm('¿Vaciar la progresión?'))return; stop(); S.prog=[]; S.sel=null; renderAll();});
 $('bComp').addEventListener('click',compose);
-$('rBpm').addEventListener('input',e=>{S.bpm=+e.target.value; $('vBpm').textContent=S.bpm; save();});
+$('rBpm').addEventListener('input',e=>setBpm(e.target.value));
+$('nBpm').addEventListener('change',e=>setBpm(e.target.value));
+$('bpmDn').addEventListener('click',()=>setBpm(S.bpm-1));
+$('bpmUp').addEventListener('click',()=>setBpm(S.bpm+1));
+let taps=[];
+$('bTap').addEventListener('click',()=>{
+  const now=performance.now(); taps=taps.filter(t=>now-t<2500); taps.push(now);
+  if(taps.length>=2){ const d=[]; for(let i=1;i<taps.length;i++) d.push(taps[i]-taps[i-1]); setBpm(60000/(d.reduce((a,b)=>a+b)/d.length)); toast('Tempo: '+S.bpm+' bpm'); }
+  else toast('Sigue tocando al ritmo del pulso…');
+  ac(); drum('r',AC.currentTime+.005,1);
+});
 $('selSty').addEventListener('change',e=>{S.style=e.target.value; save();});
 $('chkLoop').addEventListener('change',e=>S.loop=e.target.checked);
 $('selPre').addEventListener('change',e=>{
@@ -931,10 +954,10 @@ $('bShare').addEventListener('click',async()=>{
 });
 
 const bpm0=S.bpm; loadRit(1); S.bpm=bpm0; load();
-$('rBpm').value=S.bpm; $('vBpm').textContent=S.bpm; $('selSty').value=S.style;
+setBpm(S.bpm); $('selSty').value=S.style;
 [...$('segCif').children].forEach(x=>x.classList.toggle('on',(x.dataset.v==='lat')===S.lat));
 $('chkDr').checked=S.drOn; $('rDv').value=Math.round(S.drVol*100); $('rSw').value=Math.round(S.swing/.66*100);
-renderKeySel(); renderPresets(); renderMoods(); renderDrums(); renderAll();
+renderKeySel(); renderPresets(); renderMoods(); renderDrums(); READY=true; renderAll();
 })();
 </script>
 </body>
