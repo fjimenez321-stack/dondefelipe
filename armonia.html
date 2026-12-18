@@ -78,11 +78,11 @@ select{background:var(--slab2);border:1px solid var(--line2);border-radius:10px;
 .sugs{display:flex;flex-direction:column;gap:7px;margin-top:8px}
 .sg{display:flex;gap:10px;align-items:center;text-align:left;background:var(--slab2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;width:100%}
 .sg:hover{border-color:var(--acid)}
-.sg b{font:900 26px/1 var(--ff-d);min-width:62px}
-.sg span{font-size:13.5px;color:#cfcfd8;line-height:1.35}
+.sg>b{font:900 26px/1 var(--ff-d);min-width:58px;flex-shrink:0}
+.sg span{flex:1;font-size:13.5px;color:#cfcfd8;line-height:1.35}
 .sg em{font-style:normal;font-size:11px;color:var(--mute);display:block}
 .sg.mod{border-color:#2b4c6a}
-.sg .st{margin-left:auto;color:var(--acid);font-size:12px;white-space:nowrap}
+.sg .st{flex-shrink:0;color:var(--acid);font-size:11px;font-style:normal;writing-mode:vertical-rl;letter-spacing:-1px}
 .c-maj{color:var(--maj)}.c-min{color:var(--min)}.c-dom{color:var(--dom)}.c-dim{color:var(--dim)}
 .prog{display:flex;flex-wrap:wrap;gap:7px;min-height:54px;padding:8px;border:1px dashed var(--line2);border-radius:12px;margin:8px 0}
 .prog .vac{color:var(--mute);font-size:14px;align-self:center}
@@ -102,6 +102,27 @@ summary{cursor:pointer;font-weight:800;color:var(--acid)}
 details p,details li{color:#cfcfd8;font-size:14.5px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--acid);color:#111;font-weight:800;padding:10px 16px;border-radius:12px;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .stack{display:flex;flex-direction:column;gap:16px}
+.car{margin-top:10px;font-size:14.5px;color:#dcdce4}
+.car p{margin:0 0 6px}
+.car .fa-lightbulb{color:var(--acid)}
+details.mini{margin:6px 0 4px;background:var(--slab2);border-radius:10px;padding:8px 10px}
+details.mini summary{color:#bfe3ff;font-weight:700;font-size:14px}
+details.mini p{font-size:13.5px;margin:6px 0 0}
+.mel{font-size:14px;color:#dcdce4;margin-top:8px}
+.mel p{margin:0 0 6px}
+.mct{color:var(--acid);font-weight:800}.mtn{color:#7cc4ff;font-weight:800}
+.mo{font-size:15px;margin:8px 0 0!important}.mo small{color:var(--mute);font-size:12px}
+.sg .mv{font-size:11.5px;color:#9fb6c9;margin-top:3px}
+.moods{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:7px}
+.mood{background:var(--slab2);border:1px solid var(--line2);border-radius:12px;padding:9px 10px;cursor:pointer;font-weight:800;text-align:left;font-size:14px}
+.mood:hover{border-color:var(--acid)}
+.mood i{color:var(--acid);margin-right:4px}
+.mood small{display:block;font-weight:600;color:var(--mute);font-size:11px}
+.moodout{margin-top:10px;border-left:3px solid var(--acid);padding:2px 0 2px 12px;font-size:14.5px;color:#dcdce4}
+.moodout h3{font:900 24px var(--ff-d);margin:0 0 4px;text-transform:uppercase}
+.moodout .prg{font:800 18px var(--ff-d);color:var(--ink);letter-spacing:.5px}
+.moodout .prg small{font:600 12px var(--ff);color:var(--mute)}
+.moodout p{margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -157,6 +178,13 @@ details p,details li{color:#cfcfd8;font-size:14.5px}
       </section>
 
       <section class="card">
+        <h2><i class="fa-solid fa-palette"></i> Atmósferas</h2>
+        <p class="sub" style="margin:0 0 8px">Elige una emoción: suena una progresión que la produce y te explico por qué.</p>
+        <div class="moods" id="moods"></div>
+        <div id="moodOut" class="moodout" hidden></div>
+      </section>
+
+      <section class="card">
         <details>
           <summary>¿Cómo leer el mapa?</summary>
           <p>En el anillo interior están los <b>7 acordes de la tonalidad</b>, ordenados por quintas: los vecinos se llevan bien. Cada acorde cumple una función:</p>
@@ -167,6 +195,47 @@ details p,details li{color:#cfcfd8;font-size:14.5px}
           </ul>
           <p>En el anillo exterior están las <b>dominantes secundarias</b> (amarillas) y los <b>disminuidos</b> (rosados): cada uno "apunta" a un acorde y lo hace sonar como un hogar por un momento. Son la puerta para <b>modular</b>: si llegas a un acorde que comparten dos tonalidades (acorde pivote) y tocas la dominante de la nueva, ya cambiaste de casa. Toca el portal azul para mover el centro del mapa.</p>
           <p>Los números romanos indican el grado: mayúscula = mayor, minúscula = menor, ° = disminuido.</p>
+        </details>
+        <details>
+          <summary>¿Por qué unos acordes suenan bien juntos?</summary>
+          <p>Un sonido musical no es una sola frecuencia: trae armónicos (2×, 3×, 4×, 5×… la fundamental). Dos notas suenan <b>consonantes</b> cuando sus armónicos coinciden, y eso pasa cuando sus frecuencias forman razones simples: octava 2:1, quinta 3:2, cuarta 4:3, tercera mayor 5:4.</p>
+          <p>Cuando las razones son complejas, como el tritono (≈ √2), los armónicos quedan muy cerca sin coincidir y producen <b>batimientos</b>: una vibración áspera que el oído percibe como tensión.</p>
+          <p>La armonía alterna tensión y reposo: el V7 tiene un tritono y el I no. Pasar de uno al otro es pasar de la rugosidad a la calma, y eso se siente como "llegar".</p>
+        </details>
+        <details>
+          <summary>Las cadencias: cómo terminar una frase</summary>
+          <ul>
+            <li><b>Auténtica (V → I):</b> punto final. La sensible sube medio tono a la tónica.</li>
+            <li><b>Plagal (IV → I):</b> el "amén". Un cierre suave, sin sensible.</li>
+            <li><b>Semicadencia (… → V):</b> una coma o una pregunta. La frase queda abierta y pide continuar.</li>
+            <li><b>Rota (V → vi):</b> engaño. El oído espera el I y aparece su gemelo menor. Sirve para alargar una canción.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>Conducción de voces: el secreto de que suene "pegado"</summary>
+          <p>Cuando dos acordes comparten notas, esas notas se quedan quietas y las demás se mueven lo menos posible. El mapa lo hace solo al tocar: elige la inversión más cercana a la anterior.</p>
+          <p>Fíjate en cada sugerencia: dice cuántas notas tienen en común y cómo se mueve el bajo. Regla práctica: si el bajo <b>baja una quinta</b>, el movimiento suena fuerte y decidido; si el acorde comparte <b>dos notas</b>, el cambio suena suave.</p>
+        </details>
+        <details>
+          <summary>Modular: cambiarse de casa</summary>
+          <ol>
+            <li>Llega a un <b>acorde pivote</b>: uno que existe en ambas tonalidades (en C mayor, el Am también es el ii de G mayor).</li>
+            <li>Toca la <b>dominante de la nueva tonalidad</b> (D7 para ir a G). Trae una nota nueva (F♯) que borra la antigua.</li>
+            <li>Resuelve en la nueva tónica y quédate un rato: con un par de cadencias, el oído acepta la nueva casa.</li>
+          </ol>
+          <p>Las tonalidades vecinas (los portales) comparten casi todas sus notas: por eso la mudanza no suena brusca.</p>
+        </details>
+        <details>
+          <summary>Consejos para componer una canción</summary>
+          <ul>
+            <li><b>Empieza con 4 acordes</b> que se repitan. La repetición da identidad; los cambios dan interés.</li>
+            <li><b>Verso y coro distintos:</b> si el verso empieza en el I, prueba el coro desde el IV o el vi.</li>
+            <li><b>Termina el verso en el V</b> (semicadencia): queda abierto y "lanza" el coro.</li>
+            <li><b>Un solo acorde de afuera</b> (una dominante secundaria) en el momento clave vale más que muchos.</li>
+            <li><b>El ritmo armónico importa:</b> cambiar de acorde cada compás da calma; cada dos tiempos da energía.</li>
+            <li><b>La melodía manda:</b> canta sobre la progresión, apoyándote en notas del acorde en los tiempos fuertes.</li>
+            <li>Al final, una <b>modulación un tono arriba</b> del último coro es un truco clásico para subir la emoción.</li>
+          </ul>
         </details>
       </section>
     </div>
@@ -184,7 +253,7 @@ const ascii=n=>{const a=acc(n);return L[n.l]+(a>0?'#'.repeat(a):'b'.repeat(-a));
 
 const S={lat:false,add:true,prog:[],sel:null,bpm:88,style:'bloque',loop:true,playing:false,pIdx:-1,key:null};
 
-function nname(n){const a=acc(n);return (S.lat?LAT[n.l]:L[n.l])+(a>0?'♯'.repeat(a):'♭'.repeat(-a));}
+function nname(n){let a=acc(n); if(Math.abs(a)>=2){n=N(n.l+Math.sign(a),n.pc); a=acc(n);} return (S.lat?LAT[n.l]:L[n.l])+(a>0?'♯'.repeat(a):'♭'.repeat(-a));}
 
 const TYPES={
   M:{iv:[[0,0],[2,4],[4,7]],suf:'',col:'maj',txt:'mayor'},
@@ -238,6 +307,85 @@ const SPECIAL={
   'vi>IV':'vi–IV: el corazón de mil canciones pop.',
   'I>vi':'I–vi: el clásico de los años 50.'
 };
+
+// ---------- contenido didáctico ----------
+const CAR={
+  M:{
+    I:['Hogar','Estabilidad y luz. Es el punto de partida y de llegada: si una frase termina aquí, se siente cerrada.','Abre y cierra frases, versos y la canción completa.'],
+    ii:['Movimiento amable','Un menor suave, sin drama. Comparte dos notas con el IV, por eso puede reemplazarlo.','Justo antes del V: el par ii–V es la preparación más usada en jazz y pop.'],
+    iii:['Ambiguo, soñador','Comparte dos notas con el I y dos con el V: suena "entre" reposo y tensión, algo flotante.','Colorea la tónica o camina hacia el vi. Úsalo poco: es un condimento.'],
+    IV:['Apertura, esperanza','Sale de casa sin tensión, como mirar el horizonte. Su raíz está una quinta bajo la tónica.','Inicio de coros, puentes y la cadencia plagal IV→I (el "amén").'],
+    V:['Tensión, expectativa','Contiene la sensible (7.º grado), que está a medio tono de la tónica y "quiere" subir.','Antes de un final, de un coro o de repetir la vuelta.'],
+    vi:['Melancolía cercana','El gemelo menor del I (comparten dos notas): el lado triste de la misma casa.','Clave del pop (I–V–vi–IV) y de la cadencia rota V→vi.'],
+    'vii°':['Inquietud','Tiene un tritono, el intervalo más inestable. Funciona como un V sin su raíz.','Acorde de paso hacia el I; dura poco.']
+  },
+  m:{
+    i:['Hogar en penumbra','Reposo, pero serio e introspectivo. La tercera menor oscurece la casa.','Abre y cierra; da el tono emocional de toda la pieza.'],
+    'ii°':['Fragilidad','Un disminuido que prepara el V con tensión contenida.','ii°–V–i: la cadencia más clásica del modo menor.'],
+    III:['Rayo de luz','El relativo mayor dentro de lo menor: un momento de esperanza.','Puentes y estribillos que buscan alivio; puerta para modular al mayor.'],
+    iv:['Solemnidad','Melancolía profunda, como un suspiro. iv→i suena a lamento o despedida.','Antes del V o en la cadencia plagal menor.'],
+    V:['Drama','Gracias a la sensible elevada (escala menor armónica) empuja con fuerza hacia el i.','Clímax y finales; súmale la séptima (V7) para más empuje.'],
+    VI:['Épico y cálido','Un mayor que abre el paisaje; muy de bandas sonoras.','En progresiones épicas (i–VI–III–VII) y como cadencia rota V→VI.'],
+    VII:['Fuerza modal','Mayor y sin sensible: suena a rock, folk o cine más que a música clásica.','Empuja hacia el III o vuelve al i con aire "eólico".']
+  }
+};
+const FIS={
+  M:{rat:'4 : 5 : 6',txt:'Las tres notas vibran como los armónicos 4.º, 5.º y 6.º de una misma fundamental: el oído las "funde" en un solo sonido. Por eso suena estable y luminoso.'},
+  m:{rat:'10 : 12 : 15',txt:'Mismas notas externas (quinta justa 3:2) pero la tercera menor (6:5) no calza con la serie armónica de la raíz: razones más complejas, color más oscuro.'},
+  d:{rat:'≈ 160 : 192 : 231',txt:'Dos terceras menores apiladas forman un tritono (≈ √2 : 1). Esa razón irracional produce batimientos y "rugosidad": el cerebro lo oye como tensión.'},
+  D7:{rat:'4 : 5 : 6 : 7',txt:'Un acorde mayor más la séptima menor, cercana al 7.º armónico. Entre su 3.ª y su 7.ª hay un tritono que se resuelve cerrándose por semitonos: por eso pide avanzar.'}
+};
+const INTN={1:'2.ª menor',2:'2.ª mayor',3:'3.ª menor (6:5)',4:'3.ª mayor (5:4)',5:'4.ª justa (4:3)',6:'tritono (≈√2)',7:'5.ª justa (3:2)',8:'6.ª menor',9:'6.ª mayor',10:'7.ª menor',11:'7.ª mayor'};
+function moveTxt(a,b){
+  const com=a.notes.filter(n=>b.notes.some(m=>m.pc===n.pc)).length;
+  const iv=mod(b.root.pc-a.root.pc,12);
+  const bajo={0:'el bajo se queda',5:'el bajo baja una quinta: el paso más fuerte de la armonía',7:'el bajo sube una quinta',2:'el bajo sube un tono',10:'el bajo baja un tono',1:'el bajo sube medio tono (cromático)',11:'el bajo baja medio tono',3:'el bajo sube una tercera',4:'el bajo sube una tercera',8:'el bajo baja una tercera',9:'el bajo baja una tercera',6:'el bajo salta un tritono'}[iv];
+  return `${com} nota${com===1?'':'s'} en común · ${bajo}`;
+}
+const MOODS=[
+  {n:'Alegre',ic:'fa-sun',m:'M',p:['I','IV','I','V','I','IV','V7','I'],bpm:120,st:'pop',why:'Solo acordes mayores y raíces que se mueven por cuartas y quintas: todo es claro y predecible, y la predicción cumplida se siente bien.',tip:'Tempo rápido y estilo pop. En la melodía, salta entre notas del acorde.'},
+  {n:'Nostálgico',ic:'fa-cloud-sun',m:'M',p:['vi','IV','I','V'],bpm:76,st:'arpegio',why:'Empezar en el vi tiñe todo de tristeza, pero IV–I–V devuelve la luz. Esa mezcla de lo triste y lo alegre es la nostalgia.',tip:'Arpegio lento. Deja notas largas en la melodía y termina frases en el V para que quede "abierto".'},
+  {n:'Épico',ic:'fa-mountain-sun',m:'m',p:['i','VI','III','VII'],bpm:84,st:'bloque',why:'En tonalidad menor, VI, III y VII son mayores: grandeza dentro de lo oscuro. Además nunca aparece la sensible, así que la vuelta gira sin cerrarse.',tip:'Bloques fuertes y tempo medio. Repite la vuelta subiendo la melodía una octava.'},
+  {n:'Misterio',ic:'fa-user-secret',m:'m',p:['i','VI','ii°','V7'],bpm:62,st:'arpegio',why:'El ii° (con tritono) y el V7 acumulan tensión que no se resuelve hasta volver a empezar: sensación de que algo va a pasar.',tip:'Muy lento. Una melodía que se mueva por semitonos aumenta el suspenso.'},
+  {n:'Melancólico',ic:'fa-cloud-rain',m:'m',p:['i','iv','VII','III','VI','ii°','V7','i'],bpm:70,st:'arpegio',why:'Es el círculo de quintas descendente: cada raíz baja una quinta, un camino natural e inevitable, como algo que se va.',tip:'Arpegio lento. Deja que el bajo se escuche bajar.'},
+  {n:'Romántico',ic:'fa-heart',m:'M',p:['I','V7/vi','vi','IV','ii','V7'],bpm:72,st:'arpegio',why:'La dominante secundaria (V7/vi) trae una nota de fuera de la escala justo antes del vi: un giro emotivo inesperado que luego vuelve a lo conocido.',tip:'Balada a 70 bpm. La nota extraña del V7/vi es un buen lugar para que la melodía suba.'},
+  {n:'Triunfal',ic:'fa-trophy',m:'M',p:['I','IV','V7','I','IV','I'],bpm:92,st:'bloque',why:'Primero la cadencia perfecta (V7→I), la más contundente, y después la plagal (IV→I), el "amén": doble confirmación de que llegamos.',tip:'Bloques a tempo de marcha. Ideal para finales.'},
+  {n:'Flotante',ic:'fa-feather',m:'M',p:['I','iii','IV','ii'],bpm:64,st:'arpegio',why:'Nunca aparece el V: sin sensible no hay tensión ni necesidad de resolver. La música queda suspendida, como un sueño.',tip:'Arpegio muy lento y melodía con pocas notas largas.'},
+  {n:'Jazzero',ic:'fa-martini-glass',m:'M',p:['ii','V7','I','V7/ii'],bpm:104,st:'pop',why:'El ii–V–I más una dominante secundaria (V7/ii) que relanza la vuelta: una cadena de tensiones y resoluciones que nunca se detiene.',tip:'Swing ligero. Prueba melodías que usen la 7.ª de cada acorde.'},
+  {n:'Tensión de cine',ic:'fa-film',m:'m',p:['i','V7/iv','iv','V7'],bpm:58,st:'bloque',why:'Cada acorde es la dominante del siguiente: nunca hay reposo real. La tensión se encadena como en una escena de persecución lenta.',tip:'Bloques largos y graves. Pocas notas en la melodía, o ninguna.'}
+];
+function scaleSet(g,ch){
+  const ks=[0,1,2,3,4,5,6].map(d=>N(g.k.t.l+d,g.k.t.pc+INT[g.k.mode][d]));
+  const cps=ch.notes.map(n=>n.pc);
+  let sc=ks.filter(n=>!ch.notes.some(c=>c.l===n.l && c.pc!==n.pc)); // la nota del acorde manda (G vs G♯)
+  for(const c of ch.notes) if(!sc.some(n=>n.pc===c.pc)) sc.push(c);
+  sc.sort((a,b)=>a.pc-b.pc);
+  return {all:sc,ct:sc.filter(n=>cps.includes(n.pc)),tn:sc.filter(n=>!cps.includes(n.pc))};
+}
+function motif(g,ch){
+  const ss=scaleSet(g,ch);
+  const pool=[]; for(let m=67;m<=86;m++){const n=ss.all.find(x=>x.pc===m%12); if(n) pool.push({m,n,ct:ss.ct.some(x=>x.pc===m%12)});}
+  const cts=pool.filter(x=>x.ct), st=cts[Math.floor(Math.random()*Math.min(3,cts.length))];
+  const i0=pool.indexOf(st), step=k=>pool[Math.max(0,Math.min(pool.length-1,i0+k))];
+  const ctUp=k=>{let c=0;for(let i=i0+1;i<pool.length;i++){if(pool[i].ct&&++c===k)return pool[i];}return st;};
+  const T=[
+    ()=>[[st,1],[ctUp(1),1],[ctUp(2),1],[step(pool.indexOf(ctUp(2))-i0+1),.5],[ctUp(2),1.5]],
+    ()=>[[ctUp(2),1],[step(pool.indexOf(ctUp(2))-i0-1),.5],[ctUp(1),1],[step(1),.5],[st,2]],
+    ()=>[[st,.5],[st,.5],[ctUp(1),1],[st,.5],[step(-1),.5],[st,2]],
+    ()=>[[ctUp(1),1.5],[step(pool.indexOf(ctUp(1))-i0+1),.5],[ctUp(1),1],[st,1]]
+  ];
+  return T[Math.floor(Math.random()*T.length)]();
+}
+let motifTxt='';
+function playMotif(g,ch){
+  const a=ac(), beat=60/S.bpm, t0=a.currentTime+.05;
+  const v=voice(ch); tone(v.bass,t0,beat*4.5,.38); v.up.forEach(m=>tone(m,t0,beat*4.5,.16));
+  const mot=motif(g,ch); let t=t0;
+  mot.forEach(([x,d])=>{tone(x.m,t,d*beat*1.1,.34); t+=d*beat;});
+  kbOn=[v.bass,...v.up,...mot.map(([x])=>x.m)]; drawKb();
+  motifTxt=mot.map(([x])=>`<b class="${x.ct?'mct':'mtn'}">${esc(nname(x.n))}</b>`).join(' – ');
+  const el=$('motifOut'); if(el) el.innerHTML='Motivo: '+motifTxt+'<br><small>Amarillo = nota del acorde (apoyo) · azul = nota de paso o tensión</small>';
+}
 
 const C0=550,R1=250,R2=402,R3=520;
 const pol=(deg,r)=>({x:C0+r*Math.cos(deg*Math.PI/180),y:C0+r*Math.sin(deg*Math.PI/180)});
@@ -429,14 +577,14 @@ function renderMap(){
   }
   let P='';
   for(const p of g.portals){
-    P+=`<g class="portal${modPortals.has(p.key.id)?' hm':''}" data-portal="${p.key.id}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><rect x="-78" y="-25" width="156" height="50" rx="25"/><text y="7">${esc(kname(p.key))} ›</text></g>`;
+    P+=`<g class="portal${modPortals.has(p.key.id)?' hm':''}" role="button" tabindex="0" aria-label="Ir a ${esc(kname(p.key))}" data-portal="${p.key.id}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><rect x="-78" y="-25" width="156" height="50" rx="25"/><text y="7">${esc(kname(p.key))} ›</text></g>`;
   }
   let V='';
   for(const n of g.nodes.values()){
     const col=TYPES[n.ch.type].col, cls=['n','t-'+col];
     if(n.id===sid) cls.push('sel'); if(sugIds.has(n.id)) cls.push('sug'); if(n.id===playId) cls.push('play');
     const big=n.kind==='dia', name=cname(n.ch), fs=big?(name.length>4?32:40):(name.length>4?24:30);
-    V+=`<g class="${cls.join(' ')}" data-id="${esc(n.id)}" transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})"><circle r="${n.r}"/><text class="nm" y="${big?5:4}" font-size="${fs}">${esc(name)}</text><text class="ro" y="${big?33:27}" font-size="${big?17:14}">${esc(n.roman)}</text></g>`;
+    V+=`<g class="${cls.join(' ')}" role="button" tabindex="0" aria-label="${esc(name+' '+n.roman)}" data-id="${esc(n.id)}" transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})"><circle r="${n.r}"/><text class="nm" y="${big?5:4}" font-size="${fs}">${esc(name)}</text><text class="ro" y="${big?33:27}" font-size="${big?17:14}">${esc(n.roman)}</text></g>`;
   }
   const mk=(id,c)=>`<marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="17" markerHeight="17" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`;
   const svg=$('map');
@@ -467,14 +615,29 @@ function renderInfo(){
   box.innerHTML=`<h3><span class="c-${col}">${esc(cname(ch))}</span><small>${esc(kindTxt)}</small></h3>
   <span class="pill ${n.fn}">${FN[n.fn]}</span><span class="pill">${TYPES[ch.type].txt}</span><span class="pill">${ch.notes.map(nname).join(' · ')}</span>
   <svg id="kb" viewBox="0 0 700 90"></svg>
-  <h2 style="margin-top:10px;font-size:20px">¿Y después?</h2>
+  ${charHtml(g,n)}
+  <h2 style="margin-top:14px;font-size:20px">¿Y después?</h2>
   <div class="sugs">${sug.map(s=>{const t=g.nodes.get(s.id);const c=TYPES[t.ch.type].col;const st='★'.repeat(Math.max(1,Math.min(5,Math.round(s.w))));
-    return `<button class="sg${s.mod?' mod':''}" data-add="${esc(s.id)}"><b class="c-${c}">${esc(cname(t.ch))}<em>${esc(t.roman)}</em></b><span>${esc(s.txt)}</span><i class="st">${st}</i></button>`;}).join('')}
-  ${g.portals.filter(p=>p.sec===sid).map(p=>`<button class="sg mod" data-portal="${p.key.id}"><b style="color:#7cc4ff"><i class="fa-solid fa-door-open"></i></b><span>Mudar el centro del mapa a <b>${esc(kname(p.key))}</b>: desde aquí resuelves en su tónica.</span></button>`).join('')}
+    return `<button class="sg${s.mod?' mod':''}" data-add="${esc(s.id)}"><b class="c-${c}">${esc(cname(t.ch))}<em>${esc(t.roman)}</em></b><span>${esc(s.txt)}<em class="mv">${esc(moveTxt(ch,t.ch))} · ${esc(CAR[g.k.mode][t.id]?CAR[g.k.mode][t.id][0].toLowerCase():(t.kind==='sec'?'giro brillante':'paso cromático'))}</em></span><i class="st">${st}</i></button>`;}).join('')}
+  ${g.portals.filter(p=>p.sec===sid).map(p=>`<button class="sg mod" data-portal="${p.key.id}"><b style="color:#7cc4ff">⇢</b><span>Mudar el centro del mapa a <b>${esc(kname(p.key))}</b>: desde aquí resuelves en su tónica.</span></button>`).join('')}
   </div>`;
   drawKb();
 }
 
+function charHtml(g,n){
+  const ch=n.ch, car=CAR[g.k.mode][n.id], tg=n.target?cname(g.nodes.get(n.target).ch):'';
+  const c=car||(n.kind==='sec'
+    ? ['Brillo inesperado',`Trae una nota que no está en ${kname(g.k)}: la sensible de ${tg}. Esa nota "extraña" es la que suena a giro o sorpresa.`,`Justo antes de ${tg}, para que ese acorde se sienta como un pequeño final.`]
+    : ['Paso cromático',`Su raíz está medio tono bajo ${tg} y la empuja hacia arriba. Suena a pasaje, como alguien que sube una escalera.`,`Entre dos acordes cuyas raíces están a un tono: el bajo sube por semitonos. Muy usado en baladas y gospel.`]);
+  const fx=FIS[ch.type], ss=scaleSet(g,ch);
+  const ints=[]; for(let i=1;i<ch.notes.length;i++) ints.push(INTN[mod(ch.notes[i].pc-ch.notes[i-1].pc,12)]);
+  const hz=ch.notes.map((x,i)=>{let m=60+mod(x.pc,12); if(i&&m<=60+mod(ch.notes[0].pc,12)) m+=12; return `${nname(x)} ${(440*2**((m-69)/12)).toFixed(0)} Hz`;}).join(' · ');
+  return `<div class="car"><p><b>${esc(c[0])}.</b> ${esc(c[1])}</p><p><i class="fa-solid fa-lightbulb"></i> <b>Cuándo usarlo:</b> ${esc(c[2])}</p></div>
+  <details class="mini"><summary><i class="fa-solid fa-wave-square"></i> ¿Por qué suena así? (física)</summary>
+   <p>Intervalos desde abajo: ${esc(ints.join(' + '))}.<br>Frecuencias: ${esc(hz)}.<br>Razón aproximada: <b>${fx.rat}</b>.</p><p>${esc(fx.txt)}</p></details>
+  <div class="mel"><p><b>Para la melodía:</b> apóyate en <span class="mct">${ss.ct.map(nname).join(', ')}</span> (suenan estables). Usa <span class="mtn">${ss.tn.map(nname).join(', ')}</span> de paso: crean tensión y piden volver a una nota del acorde.</p>
+  <button class="btn" data-motif="1"><i class="fa-solid fa-feather-pointed"></i> Escuchar un motivo</button><p id="motifOut" class="mo"></p></div>`;
+}
 function drawKb(){
   const svg=$('kb'); if(!svg) return;
   const lo=36,hi=84, whites=[]; for(let m=lo;m<hi;m++) if(![1,3,6,8,10].includes(m%12)) whites.push(m);
@@ -503,6 +666,19 @@ function renderKeySel(){
 function renderPresets(){
   const sel=$('selPre'), list=PRESETS[S.key.mode];
   sel.innerHTML='<option value="">Progresiones famosas…</option>'+list.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('');
+}
+function renderMoods(){
+  $('moods').innerHTML=MOODS.map((m,i)=>`<button class="mood" data-mood="${i}"><i class="fa-solid ${m.ic}"></i> ${esc(m.n)}<small>${m.m==='M'?'mayor':'menor'}</small></button>`).join('');
+}
+function useMood(i){
+  const m=MOODS[i]; if(m.m!==S.key.mode){ S.key=keyNorm(S.key.t.pc,m.m); renderKeySel(); renderPresets(); }
+  const g=graph(S.key);
+  S.prog=m.p.map(id=>({k:S.key.id,id})); S.sel={...S.prog[S.prog.length-1]};
+  S.bpm=m.bpm; S.style=m.st; $('rBpm').value=m.bpm; $('vBpm').textContent=m.bpm; $('selSty').value=m.st;
+  const names=m.p.map(id=>cname(g.nodes.get(id).ch)).join(' – ');
+  const o=$('moodOut'); o.hidden=false;
+  o.innerHTML=`<h3>${esc(m.n)} · ${esc(kname(S.key))}</h3><p class="prg">${esc(names)}<br><small>${esc(m.p.join(' – '))}</small></p><p><b>Por qué funciona:</b> ${esc(m.why)}</p><p><b>Consejo:</b> ${esc(m.tip)}</p>`;
+  renderAll(); play();
 }
 function renderAll(){renderMap();renderInfo();renderProg();save();}
 
@@ -558,8 +734,10 @@ $('map').addEventListener('click',e=>{
   const p=e.target.closest('[data-portal]'); if(p){setKey(p.dataset.portal); toast('Nuevo centro: '+kname(S.key)); return;}
   const n=e.target.closest('[data-id]'); if(n) pick(n.dataset.id);
 });
+$('map').addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ') && e.target.closest('[data-id],[data-portal]')){e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));} });
 $('info').addEventListener('click',e=>{
   const p=e.target.closest('[data-portal]'); if(p){setKey(p.dataset.portal); toast('Nuevo centro: '+kname(S.key)); return;}
+  if(e.target.closest('[data-motif]')){const g=graph(S.key),id=selId(g); if(id) playMotif(g,g.nodes.get(id).ch); return;}
   const b=e.target.closest('[data-add]'); if(!b) return;
   const g=graph(S.key), n=g.nodes.get(b.dataset.add); preview(n.ch);
   S.prog.push({k:S.key.id,id:n.id}); S.sel={k:S.key.id,id:n.id}; renderAll();
@@ -571,6 +749,7 @@ $('prog').addEventListener('click',e=>{
   preview(r.n.ch); S.sel={...it};
   if(it.k!==S.key.id) setKey(it.k); else renderAll();
 });
+$('moods').addEventListener('click',e=>{const b=e.target.closest('[data-mood]'); if(b) useMood(+b.dataset.mood);});
 $('selKey').addEventListener('change',e=>setKey(e.target.value,false));
 $('segCif').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return; S.lat=b.dataset.v==='lat'; [...$('segCif').children].forEach(x=>x.classList.toggle('on',x===b)); renderKeySel(); renderAll();});
 $('chkAdd').addEventListener('change',e=>S.add=e.target.checked);
@@ -599,7 +778,7 @@ $('bShare').addEventListener('click',async()=>{
 load();
 $('rBpm').value=S.bpm; $('vBpm').textContent=S.bpm; $('selSty').value=S.style;
 [...$('segCif').children].forEach(x=>x.classList.toggle('on',(x.dataset.v==='lat')===S.lat));
-renderKeySel(); renderPresets(); renderAll();
+renderKeySel(); renderPresets(); renderMoods(); renderAll();
 })();
 </script>
 </body>
