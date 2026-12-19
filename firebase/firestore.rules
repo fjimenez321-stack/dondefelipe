@@ -2647,5 +2647,32 @@ service cloud.firestore {
         && opsDespues(request.resource.data.cuenta) == opsAntes(request.resource.data.cuenta) + 1
         && getAfter(rutaOp(request.resource.data.cuenta, opsDespues(request.resource.data.cuenta))).data.tipo == 'juego-envio';
     }
+    // ── Avisos de novedades (notificaciones push · avisos.html) ──
+    // Cada dispositivo que activa los avisos guarda su token de Firebase Cloud Messaging.
+    // No se guarda quién es: solo el token y la fecha. Nadie puede leer ni listar los tokens;
+    // la Cloud Function «suscribirToken» lo suscribe al tema «novedades».
+    // Borrar = darse de baja (solo lo hace quien conoce su propio token, es decir, su dispositivo).
+    match /push_tokens/{tok} {
+      allow read, update: if false;
+      allow create: if tok.size() >= 20 && tok.size() <= 400 && tok.matches('^[A-Za-z0-9:_-]+$')
+        && request.resource.data.keys().hasOnly(['token', 'fecha', 'temas'])
+        && request.resource.data.token == tok
+        && request.resource.data.temas == ['novedades']
+        && request.resource.data.fecha == request.time;
+      allow delete: if true;
+    }
+    // El profe escribe un aviso y la Cloud Function «enviarAviso» lo manda al tema «novedades»
+    // y anota el resultado (estado, mensajeId o error).
+    match /avisos/{id} {
+      allow read, delete: if esProfe();
+      allow create: if esProfe()
+        && request.resource.data.keys().hasOnly(['titulo', 'cuerpo', 'url', 'autor', 'fecha'])
+        && texto(request.resource.data.titulo, 60) && request.resource.data.titulo.size() > 0
+        && texto(request.resource.data.cuerpo, 180)
+        && texto(request.resource.data.url, 300)
+        && request.resource.data.autor == request.auth.token.email
+        && request.resource.data.fecha == request.time;
+      allow update: if false;
+    }
   }
 }

@@ -127,6 +127,7 @@ h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;
     <p class="fuente">Datos: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), a partir de servicios meteorológicos nacionales.</p>
     <div class="ciudades" id="ciudades"></div>
     <div id="clima"><p class="cargando">Cargando el clima…</p></div>
+    <div class="fila" style="margin:0 0 1rem"><button class="btn s" id="ig-clima" disabled>📸 Imagen para Instagram</button></div>
     <p class="uso" style="--tc:var(--cyan)"><b>Para pensar:</b> ¿por qué la sensación térmica no es igual a la temperatura? Compara la humedad y el viento entre la costa (Viña) y el interior (Villa Alemana): el mar regula la temperatura.</p>
   </section>
 
@@ -135,6 +136,7 @@ h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;
     <p class="fuente">Datos: <a href="https://earthquake.usgs.gov" target="_blank" rel="noopener">Servicio Geológico de EE.UU. (USGS)</a>, magnitud 2,5 o más. La fuente oficial en Chile es el <a href="https://www.sismologia.cl" target="_blank" rel="noopener">Centro Sismológico Nacional</a>.</p>
     <div class="leyenda"><span style="--c:#1fdd6c">menor a 4</span><span style="--c:#ffd60a">4 a 5</span><span style="--c:#ff9f43">5 a 6</span><span style="--c:#ff2b3d">6 o más</span></div>
     <div id="sismos"><p class="cargando">Buscando temblores…</p></div>
+    <div class="fila" style="margin:0 0 1rem"><button class="btn s" id="ig-sismos" disabled>📸 Imagen para Instagram</button></div>
     <p class="uso" style="--tc:var(--tyrian)"><b>Para pensar:</b> Chile tiembla tanto porque la placa de Nazca se mete bajo la placa Sudamericana. Fíjate en la profundidad: ¿los temblores del norte y del centro son más profundos lejos de la costa?</p>
   </section>
 
@@ -167,7 +169,7 @@ h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;
   function hora(iso){return iso?iso.slice(11,16):'–'}
   var DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
 
-  var cajaC=document.getElementById('ciudades'), clima=document.getElementById('clima');
+  var cajaC=document.getElementById('ciudades'), clima=document.getElementById('clima'), ultimoClima=null, ultimosSismos=null;
   var actual=0, pedido=0;
 
   function pintarChips(){
@@ -223,6 +225,7 @@ h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;
       }
       h+='</div>';
       clima.innerHTML=h;
+      ultimoClima={c:c,d:d,aqi:aqi,pm:pm}; document.getElementById('ig-clima').disabled=false;
     }).catch(function(){
       if(yo!==pedido) return;
       clima.innerHTML='<p class="error">No se pudo cargar el clima. Revisa tu conexión e intenta de nuevo.</p>';
@@ -256,15 +259,83 @@ h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;
       h+='</div>';
       if(fs.length>15) h+='<p class="nota" style="margin-top:.8rem">Se muestran los 15 más recientes.</p>';
       caja.innerHTML=h;
+      ultimosSismos={fs:fs,mayor:mayor}; document.getElementById('ig-sismos').disabled=false;
     }).catch(function(){
       caja.innerHTML='<p class="error">No se pudieron cargar los temblores. Intenta de nuevo más tarde.</p>';
     });
   }
+
+
+  // ---- Imágenes para Instagram (compartir-ig.js) ----
+  document.getElementById('ig-clima').addEventListener('click',function(){
+    if(!ultimoClima||!window.EMFIG) return;
+    var c=ultimoClima.c, d=ultimoClima.d, k=d.current, dd=d.daily, w=wmo(k.weather_code);
+    var emoji=(k.is_day===0&&k.weather_code<=1)?'🌙':w[1];
+    EMFIG.abrir({nombre:'clima-'+c.n.toLowerCase().replace(/[^a-z]+/g,'-'),etiqueta:'Ciencia en vivo · clima',titulo:'El clima en '+(c.n==='tu ubicación'?'mi ciudad':c.n),color:'#1fdd6c',fuente:'Datos: Open-Meteo (CC BY 4.0)',
+      dibujar:function(g){
+        var ctx=g.ctx, y=g.y;
+        ctx.font='170px serif'; ctx.textBaseline='alphabetic'; ctx.fillText(emoji,g.x0,y+165);
+        g.texto(num(k.temperature_2m)+'°',{y:y-20,size:230,peso:900,fuente:'d',color:g.C.acid,alinear:'right'});
+        g.y=y+215;
+        g.texto(w[0],{size:50,peso:700});
+        g.texto('Sensación térmica '+num(k.apparent_temperature)+'° · máx '+num(dd.temperature_2m_max[0])+'° / mín '+num(dd.temperature_2m_min[0])+'°',{size:30,color:g.C.mute});
+        g.espacio(30);
+        var meds=[['Humedad',num(k.relative_humidity_2m)+'%'],['Viento',num(k.wind_speed_10m)+' km/h '+dirViento(k.wind_direction_10m)],['Índice UV',num(dd.uv_index_max[0],1)+' '+uvTxt(dd.uv_index_max[0])],
+          ultimoClima.aqi!=null?['Calidad del aire',num(ultimoClima.aqi)+' '+aireTxt(ultimoClima.aqi)]:['Presión',num(k.surface_pressure)+' hPa']];
+        var cols=g.historia?2:4, bw=(g.x1-g.x0-20*(cols-1))/cols, bh=g.historia?128:132, pq=!g.historia;
+        meds.forEach(function(m,i){var x=g.x0+(i%cols)*(bw+20), yy=g.y+Math.floor(i/cols)*(bh+20);
+          g.caja(x,yy,bw,bh,{color:g.C.slab2});
+          g.texto(m[0],{x:x+20,y:yy+14,size:pq?18:22,peso:700,color:g.C.mute,mayus:true,ancho:bw-30,max:1});
+          var v=m[1].split(' '), v1=v.shift();
+          g.texto(v1,{x:x+20,y:yy+(pq?40:52),size:pq?44:46,peso:800,fuente:'d',ancho:bw-30,max:1});
+          if(pq&&v.length) g.texto(v.join(' '),{x:x+20,y:yy+92,size:20,color:g.C.mute,ancho:bw-30,max:1});
+          else if(v.length) g.texto(v.join(' '),{x:x+24+g.ctx.measureText(v1).width+14,y:yy+66,size:28,color:g.C.mute});
+        });
+        g.y+=Math.ceil(meds.length/cols)*(bh+20)+20;
+        var n=g.historia?7:5, dw=(g.x1-g.x0-(n-1)*14)/n, dh=g.historia?250:210, DS=['dom','lun','mar','mié','jue','vie','sáb'];
+        if(g.y+dh<g.limite) for(var i=0;i<n&&i<dd.time.length;i++){
+          var x=g.x0+i*(dw+14), f=new Date(dd.time[i]+'T12:00:00'), wd=wmo(dd.weather_code[i]);
+          g.caja(x,g.y,dw,dh,{color:g.C.slab});
+          g.texto(i===0?'hoy':DS[f.getDay()],{x:x+dw/2,y:g.y+14,size:26,peso:700,alinear:'center',color:g.C.mute});
+          ctx.font='58px serif'; ctx.textAlign='center'; ctx.fillText(wd[1],x+dw/2,g.y+118); ctx.textAlign='left';
+          g.texto(num(dd.temperature_2m_max[i])+'°',{x:x+dw/2,y:g.y+128,size:40,peso:800,fuente:'d',color:g.C.acid,alinear:'center'});
+          g.texto(num(dd.temperature_2m_min[i])+'°',{x:x+dw/2,y:g.y+172,size:28,color:g.C.mute,alinear:'center'});
+        }
+      }});
+  });
+  document.getElementById('ig-sismos').addEventListener('click',function(){
+    if(!ultimosSismos||!window.EMFIG) return;
+    var fs=ultimosSismos.fs, mayor=ultimosSismos.mayor;
+    EMFIG.abrir({nombre:'temblores-chile',etiqueta:'Ciencia en vivo · sismología',titulo:'Temblores en Chile',subtitulo:'Últimos 7 días · magnitud 2,5 o más',color:'#ff2b3d',fuente:'Datos: USGS · fuente oficial en Chile: CSN (sismologia.cl)',
+      dibujar:function(g){
+        var bw=(g.x1-g.x0-20)/2;
+        g.caja(g.x0,g.y,bw,170,{color:g.C.slab2}); g.caja(g.x0+bw+20,g.y,bw,170,{color:g.C.slab2});
+        g.texto(String(fs.length),{x:g.x0+28,y:g.y+10,size:96,peso:900,fuente:'d',color:g.C.acid});
+        g.texto('temblores',{x:g.x0+28,y:g.y+118,size:26,color:g.C.mute});
+        g.texto(num(mayor.properties.mag,1),{x:g.x0+bw+48,y:g.y+10,size:96,peso:900,fuente:'d',color:colorMag(mayor.properties.mag)});
+        g.texto('el mayor',{x:g.x0+bw+48,y:g.y+118,size:26,color:g.C.mute});
+        g.y+=200;
+        var lista=fs.slice().sort(function(a,b){return (b.properties.mag||0)-(a.properties.mag||0)}).slice(0,g.historia?8:5);
+        g.texto('Los más fuertes',{size:30,peso:700,color:g.C.mute,mayus:true}); g.espacio(14);
+        lista.forEach(function(f){
+          var p=f.properties, m=p.mag||0, prof=f.geometry.coordinates[2], h=124;
+          if(g.y+h>g.limite) return;
+          g.caja(g.x0,g.y,g.x1-g.x0,h,{color:g.C.slab});
+          g.circulo(g.x0+66,g.y+h/2,44,colorMag(m));
+          g.texto(num(m,1),{x:g.x0+66,y:g.y+h/2-30,size:44,peso:900,fuente:'d',color:'#08080c',alinear:'center'});
+          g.texto(lugarEs(p.place),{x:g.x0+134,y:g.y+18,size:32,peso:700,ancho:g.x1-g.x0-160,max:1});
+          var cuando=new Date(p.time).toLocaleString('es-CL',{timeZone:'America/Santiago',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+          g.texto(cuando+' · profundidad '+num(prof)+' km',{x:g.x0+134,y:g.y+64,size:24,color:g.C.mute,ancho:g.x1-g.x0-160,max:1});
+          g.y+=h+14;
+        });
+      }});
+  });
 
   pintarChips();
   cargarClima(CIUDADES[0]);
   cargarSismos();
 })();
 </script>
+<script src="compartir-ig.js"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
  * Para publicar cambios a quienes ya instalaron la app,
  * sube el número de CACHE_VERSION: al activarse se borran las cachés viejas.
  */
-const CACHE_VERSION = 'v139';
+const CACHE_VERSION = 'v140';
 const CACHE_NAME = `mundo-felipe-${CACHE_VERSION}`;
 
 // Portada y piezas mínimas para abrir la app sin conexión.
@@ -104,4 +104,34 @@ self.addEventListener('fetch', event => {
       })
     )
   );
+});
+
+/* ── Avisos de novedades (notificaciones push) ──
+   El mensaje llega desde Firebase Cloud Messaging (Cloud Function «enviarAviso»)
+   con { data: { titulo, cuerpo, url } } y aquí se muestra la notificación. */
+self.addEventListener('push', event => {
+  let p = {};
+  try { p = event.data ? event.data.json() : {}; } catch (e) { p = { data: { cuerpo: event.data ? event.data.text() : '' } }; }
+  const d = Object.assign({}, p.notification || {}, p.data || {});
+  const titulo = d.titulo || d.title || 'El Mundo de Felipe';
+  event.waitUntil(self.registration.showNotification(titulo, {
+    body: d.cuerpo || d.body || 'Hay algo nuevo en el sitio.',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    tag: 'emf-novedad',
+    renotify: true,
+    data: { url: d.url || './' }
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const destino = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+  event.waitUntil((async () => {
+    const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const v of ventanas) {
+      if (v.url === destino && 'focus' in v) return v.focus();
+    }
+    return self.clients.openWindow(destino);
+  })());
 });

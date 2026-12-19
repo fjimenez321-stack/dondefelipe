@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08080c">
+<title>Avisos de novedades · El Mundo de Felipe</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#08080c; --ink:#0e0f16; --slab:#14161f; --slab-2:#1b1e2b; --slab-3:#232739;
+  --acid:#ffd60a; --acid-deep:#7a5c00; --tyrian:#ff2b3d; --cyan:#1fdd6c; --brass:#e9b949;
+  --bone:#f2f0e9; --mute:#9498ab; --line:rgba(255,214,10,.16); --line-2:rgba(255,255,255,.08);
+  --ff-display:'Big Shoulders Display','Impact',sans-serif;
+  --ff-body:'Space Grotesk',-apple-system,'Segoe UI',sans-serif;
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{min-height:100vh;font-family:var(--ff-body);color:var(--bone);background:var(--void);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 12% 0%,rgba(122,15,61,.5),transparent 62%),radial-gradient(ellipse 60% 45% at 88% 8%,rgba(94,122,0,.3),transparent 60%)}
+a{color:var(--acid);text-decoration:none} a:hover{color:var(--cyan)}
+button,textarea,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acid);outline-offset:3px}
+.frieze{position:relative;z-index:5;height:4px;background:linear-gradient(90deg,var(--void),var(--tyrian) 26%,var(--acid) 50%,var(--cyan) 74%,var(--void))}
+nav{position:sticky;top:0;z-index:50;background:rgba(10,11,16,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line-2)}
+.nav-in{max-width:1140px;margin:0 auto;padding:0 1.2rem;height:56px;display:flex;align-items:center;gap:14px}
+.brand{font:900 1.3rem var(--ff-display);letter-spacing:2px;color:var(--acid)}
+.nav-in .esp{flex:1}
+.yo{font-size:.74rem;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.yo b{color:var(--bone)}
+.lnk{background:none;border:0;color:var(--acid);text-decoration:underline;font-size:.74rem;padding:0}
+main{position:relative;z-index:5;max-width:1140px;margin:1.6rem auto 3rem;padding:0 1rem}
+.tablet{background:linear-gradient(170deg,rgba(20,22,31,.94),rgba(12,13,19,.96));border:1px solid var(--line-2);border-top:3px solid var(--acid);border-radius:var(--r-lg);padding:2.2rem 2.4rem}
+.cab{padding-bottom:1.4rem;margin-bottom:1.4rem;border-bottom:1px solid var(--line-2)}
+h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;text-transform:uppercase}
+.sub{font-size:.74rem;color:var(--mute);letter-spacing:2.4px;text-transform:uppercase;margin-top:10px}
+.intro{font-size:.92rem;color:var(--mute);max-width:62ch;margin-top:12px;line-height:1.6}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 1.6rem}
+.tab{padding:9px 16px;border-radius:2px;border:1.5px solid var(--line-2);background:transparent;color:var(--mute);font-size:.68rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;display:inline-flex;gap:8px;align-items:center}
+.tab:hover{color:var(--bone);border-color:rgba(255,255,255,.28)}
+.tab.on{background:var(--acid);border-color:var(--acid);color:#0a0c00}
+.tab small{font-weight:700;opacity:.7}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:var(--r-sm);padding:.75rem 1.3rem;font-size:.74rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;background:var(--acid);color:#0a0c00}
+.btn:hover:not(:disabled){background:var(--cyan)}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.s{background:transparent;color:var(--acid);border:1.5px solid rgba(255,214,10,.4)}
+.btn.s:hover{background:rgba(255,214,10,.1)}
+
+
+.lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.app{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--slab);border:1px solid var(--line-2);border-top:3px solid var(--tc,var(--acid));border-radius:var(--r-md);padding:1.2rem 1.2rem 1.1rem;min-width:0}
+.app .ico{font-size:2rem;line-height:1}
+.app h2{font:800 1.35rem/1.1 var(--ff-display);text-transform:uppercase;letter-spacing:.5px;overflow-wrap:anywhere}
+.area{font-size:.62rem;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--tc,var(--acid))}
+.datos{display:flex;gap:6px;flex-wrap:wrap}
+.dato{font-size:.6rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:4px 8px;border-radius:2px;background:rgba(255,255,255,.06);color:var(--bone)}
+.dato.g{background:rgba(255,214,10,.12);color:var(--acid)}
+.desc{font-size:.9rem;color:#c6c9d6;line-height:1.55}
+.uso{font-size:.84rem;line-height:1.5;color:var(--bone);border-left:3px solid var(--tc,var(--acid));padding:4px 0 4px 10px;flex:1}
+.uso b{color:var(--tc,var(--acid))}
+.aviso{font-size:.8rem;line-height:1.5;color:var(--bone);background:rgba(233,185,73,.1);border:1px solid rgba(233,185,73,.35);border-radius:var(--r-sm);padding:8px 10px}
+.aviso b{color:var(--brass)}
+.info{border-left:4px solid var(--cyan);background:rgba(31,221,108,.06);padding:12px 16px;border-radius:0 var(--r-sm) var(--r-sm) 0;margin:0 0 1.6rem;font-size:.86rem;line-height:1.6;color:#c6c9d6}
+.info b{color:var(--cyan)}
+.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+/* ---- Avisos ---- */
+.nota{font-size:.74rem;color:var(--mute);line-height:1.5}
+.panel{background:var(--slab);border:1px solid var(--line-2);border-top:3px solid var(--tc,var(--acid));border-radius:var(--r-md);padding:1.2rem;margin-bottom:1.4rem}
+.panel h2{font:800 1.4rem/1.1 var(--ff-display);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.6rem}
+.estado{display:flex;align-items:center;gap:12px;font-size:.95rem;margin:.6rem 0 1rem}
+.estado .punto{width:14px;height:14px;border-radius:50%;background:var(--mute);flex:none}
+.estado.on .punto{background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.lista-p{font-size:.88rem;line-height:1.7;color:#c6c9d6;padding-left:1.1rem}
+.campo{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.campo label{font-size:.66rem;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--mute)}
+.campo input,.campo textarea,.campo select{background:var(--slab-2);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:10px 12px;font-size:.9rem}
+.campo textarea{min-height:80px;resize:vertical}
+.cuenta{font-size:.66rem;color:var(--mute);text-align:right}
+.hist{display:flex;flex-direction:column;gap:8px;margin-top:1rem}
+.av{background:var(--slab-2);border-radius:var(--r-sm);padding:10px 12px;font-size:.84rem}
+.av b{display:block}
+.av .m{font-size:.7rem;color:var(--mute);margin-top:3px}
+.ok{color:var(--cyan)} .err{color:var(--tyrian)}
+.vista-n{display:flex;gap:10px;background:#f2f0e9;color:#111;border-radius:12px;padding:10px 12px;margin:.4rem 0 1rem;font-size:.82rem}
+.vista-n img{width:36px;height:36px;border-radius:8px}
+.vista-n b{display:block}
+@media (max-width:600px){.tablet{padding:1.4rem 1.1rem}}
+</style>
+</head>
+<body>
+<div class="frieze"></div>
+<nav><div class="nav-in">
+  <a class="brand" href="index.html" aria-label="Volver al inicio">EMF</a>
+  <a href="index.html" style="font-size:.74rem">← Volver al sitio</a>
+  <span class="esp"></span>
+</div></nav>
+
+<main><div class="tablet">
+  <div class="cab">
+    <h1>Avisos de novedades</h1>
+    <p class="sub">Entérate cuando el profe suba algo nuevo</p>
+    <p class="intro">Activa los avisos y te llegará una notificación al celular o al computador cada vez que haya un recurso, un juego o un evento nuevo en El Mundo de Felipe.</p>
+  </div>
+
+  <section class="panel" style="--tc:var(--cyan)">
+    <h2>🔔 En este dispositivo</h2>
+    <div class="estado" id="estado"><span class="punto"></span><span id="estado-t">Revisando…</span></div>
+    <div class="fila"><button class="btn" id="b-activar" hidden>Activar avisos</button><button class="btn s" id="b-desactivar" hidden>Desactivar avisos</button></div>
+    <p class="nota" id="msg" style="margin-top:.8rem"></p>
+    <ul class="lista-p" style="margin-top:1rem">
+      <li>No necesitas cuenta y no guardamos tu nombre ni tu correo: solo un código anónimo de este dispositivo para poder enviarle el aviso.</li>
+      <li>Puedes desactivarlos aquí cuando quieras.</li>
+      <li><b>iPhone:</b> primero instala EMF en la pantalla de inicio (Compartir → «Agregar a inicio») y abre la app desde ese ícono.</li>
+    </ul>
+  </section>
+
+  <section class="panel" style="--tc:var(--acid)">
+    <h2>⚡ Accesos directos</h2>
+    <p style="font-size:.88rem;line-height:1.6;color:#c6c9d6">Si instalaste EMF en tu Android, <b>mantén presionado el ícono</b> y aparecen atajos: Novedades, Ciencia en vivo, Anime y K-pop, y Banco Hipopesos. Puedes arrastrar cualquiera a tu pantalla de inicio.</p>
+  </section>
+
+  <section class="panel" id="admin" style="--tc:var(--tyrian)" hidden>
+    <h2>📣 Enviar un aviso (solo profe)</h2>
+    <div class="campo"><label for="a-titulo">Título</label><input id="a-titulo" maxlength="60" placeholder="Nuevo en EMF: Ciencia en vivo"><span class="cuenta" id="c-titulo">0/60</span></div>
+    <div class="campo"><label for="a-cuerpo">Mensaje</label><textarea id="a-cuerpo" maxlength="180" placeholder="Mira el clima y los temblores de Chile en tiempo real."></textarea><span class="cuenta" id="c-cuerpo">0/180</span></div>
+    <div class="campo"><label for="a-url">Al tocar, abre</label>
+      <select id="a-url-sel"><option value="./">Portada</option><option value="ciencia-en-vivo.html">Ciencia en vivo</option><option value="anime-kpop.html">Anime y K-pop</option><option value="subastas.html">Subastas</option><option value="banco-felipesos.html">Banco Hipopesos</option><option value="otra">Otra página del sitio…</option></select>
+      <input id="a-url" placeholder="ej: cuarto/fisica/impulso.html" hidden></div>
+    <p class="nota">Así se verá:</p>
+    <div class="vista-n"><img src="icons/icon-192.png" alt=""><div><b id="v-t">Título</b><span id="v-c">Mensaje</span></div></div>
+    <div class="fila"><button class="btn" id="b-enviar">Enviar a todos</button><span class="nota" id="msg-a"></span></div>
+    <div class="hist" id="hist"></div>
+  </section>
+</div></main>
+
+<script src="firebase/df.js" data-sin-aviso></script>
+<script>
+(function(){
+  'use strict';
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+  var K='emf_push_token', msg=$('msg');
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
+  function estado(on,t){$('estado').classList.toggle('on',!!on);$('estado-t').textContent=t;$('b-activar').hidden=!!on;$('b-desactivar').hidden=!on}
+
+  var esIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var instalada=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+
+  function cfg(){return window.DF_CONFIG||{}}
+  var _msg=null;
+  function mensajeria(){
+    if(_msg) return _msg;
+    _msg=DF.listo().then(function(fb){
+      var CDN=cfg().cdn||('https://www.gstatic.com/firebasejs/'+DF.version+'/');
+      return import(CDN+'firebase-messaging.js').then(function(M){
+        return M.isSupported().then(function(ok){
+          if(!ok) throw new Error('noSoporta');
+          return {M:M,m:M.getMessaging(fb.app),fb:fb};
+        });
+      });
+    });
+    _msg.catch(function(){_msg=null});
+    return _msg;
+  }
+  function registroSW(){
+    return navigator.serviceWorker.register('sw.js',{scope:'./'}).then(function(){return navigator.serviceWorker.ready});
+  }
+
+  function revisar(){
+    if(!('serviceWorker' in navigator)||!('Notification' in window)||!('PushManager' in window)){
+      if(esIOS&&!instalada){estado(false,'En iPhone, primero instala EMF en la pantalla de inicio.');return}
+      estado(false,'Este navegador no permite avisos.');$('b-activar').hidden=true;return;
+    }
+    if(!cfg().vapidKey&&window.DF_CONFIG){estado(false,'Los avisos todavía no están activados en el sitio. ¡Pronto!');$('b-activar').hidden=true;return}
+    if(Notification.permission==='denied'){estado(false,'Bloqueaste las notificaciones. Actívalas en la configuración del navegador para este sitio.');$('b-activar').hidden=true;return}
+    if(ls(K)&&Notification.permission==='granted') estado(true,'Los avisos están activados en este dispositivo.');
+    else estado(false,'Los avisos están desactivados.');
+  }
+
+  $('b-activar').addEventListener('click',function(){
+    var b=this; b.disabled=true; msg.textContent='Pidiendo permiso…';
+    Notification.requestPermission().then(function(p){
+      if(p!=='granted') throw new Error('permiso');
+      msg.textContent='Activando…';
+      return Promise.all([mensajeria(),registroSW()]);
+    }).then(function(r){
+      var X=r[0], reg=r[1];
+      return X.M.getToken(X.m,{vapidKey:cfg().vapidKey,serviceWorkerRegistration:reg}).then(function(tok){
+        if(!tok) throw new Error('token');
+        var F=X.fb.F;
+        return F.setDoc(F.doc(X.fb.db,'push_tokens',tok),{token:tok,fecha:F.serverTimestamp(),temas:['novedades']}).then(function(){ls(K,tok)});
+      });
+    }).then(function(){
+      msg.textContent='¡Listo! Te avisaremos cuando haya novedades.'; revisar();
+    }).catch(function(e){
+      var m=String(e&&e.message||e);
+      msg.textContent=m==='permiso'?'No diste permiso para las notificaciones.':m==='noSoporta'?'Este navegador no permite avisos.':'No se pudo activar ('+m.slice(0,80)+'). Intenta de nuevo más tarde.';
+      revisar();
+    }).then(function(){b.disabled=false});
+  });
+
+  $('b-desactivar').addEventListener('click',function(){
+    var b=this, tok=ls(K); b.disabled=true; msg.textContent='Desactivando…';
+    mensajeria().then(function(X){
+      var F=X.fb.F;
+      return Promise.all([
+        tok?F.deleteDoc(F.doc(X.fb.db,'push_tokens',tok)).catch(function(){}):null,
+        X.M.deleteToken(X.m).catch(function(){})
+      ]);
+    }).catch(function(){}).then(function(){ls(K,null);msg.textContent='Avisos desactivados.';revisar();b.disabled=false});
+  });
+
+  /* ---------- Panel del profe ---------- */
+  function contar(inp,out,max){inp.addEventListener('input',function(){out.textContent=inp.value.length+'/'+max;vista()})}
+  contar($('a-titulo'),$('c-titulo'),60); contar($('a-cuerpo'),$('c-cuerpo'),180);
+  function vista(){$('v-t').textContent=$('a-titulo').value||'Título';$('v-c').textContent=$('a-cuerpo').value||'Mensaje'}
+  $('a-url-sel').addEventListener('change',function(){$('a-url').hidden=this.value!=='otra'});
+  function urlAviso(){var v=$('a-url-sel').value;return v==='otra'?$('a-url').value.trim():v}
+
+  var quitarHist=null;
+  function panel(u){
+    var esP=window.DF&&DF.esProfe(u);
+    $('admin').hidden=!esP;
+    if(quitarHist){quitarHist();quitarHist=null}
+    if(!esP) return;
+    DF.listo().then(function(fb){
+      var F=fb.F, q=F.query(F.collection(fb.db,'avisos'),F.orderBy('fecha','desc'),F.limit(10));
+      quitarHist=F.onSnapshot(q,function(s){
+        $('hist').innerHTML='<p class="nota">Últimos avisos enviados:</p>'+(s.empty?'<p class="nota">Todavía no hay avisos.</p>':s.docs.map(function(d){
+          var a=d.data(), f=a.fecha&&a.fecha.toDate?a.fecha.toDate().toLocaleString('es-CL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+          var e=a.estado==='enviado'?'<span class="ok">✓ enviado</span>':a.estado==='error'?'<span class="err">✕ error: '+esc(a.error||'')+'</span>':'⏳ enviando…';
+          return '<div class="av"><b>'+esc(a.titulo)+'</b>'+esc(a.cuerpo)+'<div class="m">'+f+' · '+e+'</div></div>';
+        }).join(''));
+      },function(){});
+    });
+  }
+  $('b-enviar').addEventListener('click',function(){
+    var t=$('a-titulo').value.trim(), c=$('a-cuerpo').value.trim(), u=urlAviso(), b=this;
+    if(!t){$('msg-a').textContent='Falta el título.';return}
+    if(/^(https?:)?\/\//i.test(u)&&u.indexOf('dondefelipe.vercel.app')<0){$('msg-a').textContent='El enlace debe ser una página del sitio.';return}
+    if(!confirm('¿Enviar este aviso a todos los dispositivos suscritos?\n\n'+t+'\n'+c)) return;
+    b.disabled=true; $('msg-a').textContent='Enviando…';
+    DF.listo().then(function(fb){
+      var F=fb.F;
+      return F.addDoc(F.collection(fb.db,'avisos'),{titulo:t,cuerpo:c,url:u,autor:DF.usuario().email,fecha:F.serverTimestamp()});
+    }).then(function(){
+      $('msg-a').textContent='Aviso creado. El estado aparece abajo.';$('a-titulo').value='';$('a-cuerpo').value='';vista();
+    }).catch(function(e){$('msg-a').textContent='No se pudo crear el aviso: '+(e.message||e)}).then(function(){b.disabled=false});
+  });
+
+  if(window.DF){
+    DF.listo().then(revisar,revisar);
+    DF.alCambiarUsuario(panel);
+  } else revisar();
+})();
+</script>
+</body>
+</html>

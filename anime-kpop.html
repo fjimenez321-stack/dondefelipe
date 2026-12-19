@@ -160,6 +160,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
       <button class="tab" data-t="buscar">Buscar</button>
     </div>
     <form class="buscar" id="f-anime" hidden><input id="q-anime" type="search" placeholder="Busca un anime (ej: Frieren, Haikyuu…)" autocomplete="off"><button class="btn" type="submit">Buscar</button></form>
+    <div class="fila" style="margin:0 0 1rem"><button class="btn s" id="ig-anime" disabled>📸 Imagen para Instagram</button></div>
     <div id="anime"><p class="cargando">Cargando…</p></div>
     <p class="nota" style="margin-top:1rem">Datos: <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Solo se muestran títulos aptos para todo público (sin contenido adulto). Las sinopsis vienen en inglés desde AniList.</p>
   </section>
@@ -230,7 +231,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 
   function cargarAnime(mas){
     var yo=++pedido;
-    if(!mas){estado.page=1;estado.items=[];cajaA.innerHTML='<p class="cargando">Cargando…</p>'}
+    if(!mas){estado.page=1;estado.items=[];cajaA.innerHTML='<p class="cargando">Cargando…</p>';$('ig-anime').disabled=true}
     var t=estado.tab, q, v={page:estado.page};
     if(t==='temporada'){var ta=temporadaActual();q='query($page:Int,$s:MediaSeason,$y:Int){Page(page:$page,perPage:24){pageInfo{hasNextPage} media(season:$s,seasonYear:$y,type:ANIME,isAdult:false,sort:POPULARITY_DESC){'+CAMPOS+'}}}';v.s=ta.s;v.y=ta.y}
     else if(t==='top'){q='query($page:Int){Page(page:$page,perPage:24){pageInfo{hasNextPage} media(type:ANIME,isAdult:false,sort:SCORE_DESC,format_in:[TV,MOVIE,TV_SHORT]){'+CAMPOS+'}}}'}
@@ -248,6 +249,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
       if(mas){var g=cajaA.querySelector('.grid');g.insertAdjacentHTML('beforeend',grid)}
       else cajaA.innerHTML=h+'<div class="grid">'+grid+'</div>';
       var bm=cajaA.querySelector('.mas'); if(bm) bm.remove();
+      $('ig-anime').disabled=!estado.items.length;
       if(d.Page.pageInfo.hasNextPage&&estado.page<5) cajaA.insertAdjacentHTML('beforeend','<button class="btn s mas">Ver más</button>');
     }).catch(errorA(yo));
   }
@@ -262,7 +264,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
     pag(1).then(function(){
       if(yo!==pedido) return;
       var lista=todos.filter(function(s){return apto(s.media)});
-      estado.items=lista.map(function(s){return s.media});
+      estado.items=lista.map(function(s){return s.media}); estado.cal=lista; $('ig-anime').disabled=!lista.length;
       if(!lista.length){cajaA.innerHTML='<p class="cargando">No hay estrenos en los próximos 7 días.</p>';return}
       var h='<p class="nota">Próximos episodios de los 7 días que vienen, en hora de Chile.</p>', dia='';
       lista.forEach(function(s,i){
@@ -287,7 +289,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
         fila('Episodios',m.episodes||'–')+fila('Estado',EST[m.status]||'–')+fila('Estudio',est||'–')+fila('Temporada',m.season?TEMP[m.season]+' '+m.seasonYear:'–')+
       '</div>'+(prox?'<p class="cumple" style="margin-top:1rem"><b>Próximo:</b> '+esc(prox)+'</p>':'')+
       (sin?'<p class="sin">'+esc(sin)+'</p>':'')+
-      '<a class="btn" href="'+esc(m.siteUrl)+'" target="_blank" rel="noopener">Ver en AniList ↗</a>');
+      '<div class="fila"><a class="btn" href="'+esc(m.siteUrl)+'" target="_blank" rel="noopener">Ver en AniList ↗</a><button class="btn s" id="ig-ficha">📸 Instagram</button></div>');
+    $('ig-ficha').onclick=function(){igFicha(m)};
   }
   function fila(k,v){return '<div style="background:var(--slab-2);border-radius:6px;padding:8px 10px"><div style="font-size:.6rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);font-weight:700">'+k+'</div><div style="font-weight:700">'+esc(v)+'</div></div>'}
 
@@ -323,7 +326,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
     var d=new Date(), md=('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
     var hoy=K.idols.filter(function(i){return i.b===md});
     if(!hoy.length) return '';
-    return '<div class="cumple">🎂 <b>Hoy están de cumpleaños:</b> '+hoy.slice(0,12).map(function(i){var g=i.g.map(function(x){return gPorId[x]?gPorId[x].n:''}).filter(Boolean)[0];return esc(i.n)+(g?' ('+esc(g)+')':'')}).join(', ')+(hoy.length>12?' y '+(hoy.length-12)+' más':'')+'.</div>';
+    return '<div class="cumple">🎂 <b>Hoy están de cumpleaños:</b> '+hoy.slice(0,12).map(function(i){var g=i.g.map(function(x){return gPorId[x]?gPorId[x].n:''}).filter(Boolean)[0];return esc(i.n)+(g?' ('+esc(g)+')':'')}).join(', ')+(hoy.length>12?' y '+(hoy.length-12)+' más':'')+'. <button class="lnk" id="ig-cumple" style="background:none;border:0;color:var(--acid);text-decoration:underline;font-size:.8rem;cursor:pointer">📸 Imagen para Instagram</button></div>';
   }
   var filtroG={q:'',orden:'reciente'};
   function pintarGrupos(){
@@ -332,6 +335,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
       '<select id="o-kpop" style="flex:0 0 auto;width:auto"><option value="reciente">Más recientes</option><option value="antiguo">Más antiguos</option><option value="az">A–Z</option><option value="grandes">Más integrantes</option></select></div>'+
       '<p class="nota" id="n-kpop" style="margin-bottom:.6rem"></p><div id="l-kpop"></div>';
     $('o-kpop').value=filtroG.orden;
+    if($('ig-cumple')) $('ig-cumple').onclick=igCumple;
     $('q-kpop').addEventListener('input',function(){filtroG.q=this.value;listar()});
     $('o-kpop').addEventListener('change',function(){filtroG.orden=this.value;listar()});
     listar();
@@ -367,7 +371,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
       '<p style="font-size:.84rem;color:#c6c9d6">Debut: <b>'+fecha(g.d)+'</b>'+(g.x?' · Separación: <b>'+fecha(g.x)+'</b>':'')+'</p>'+
       (padre?'<p class="nota" style="margin-top:4px">Subunidad de '+esc(padre.n)+'.</p>':'')+
       (sub.length?'<p class="nota" style="margin-top:4px">Subunidades: '+sub.map(function(s){return esc(s.n)}).join(', ')+'.</p>':'')+
-      '<div class="miembros">'+ms.map(function(m){return '<div class="miembro'+(m.c?'':' ex')+'"><b>'+esc(m.n)+'</b>'+esc(m.k)+'<br><span>'+esc(m.r||(m.c?'integrante':'ex integrante'))+(m.c||!m.r?'':' · ex')+'</span></div>'}).join('')+'</div>');
+      '<div class="fila" style="margin:.6rem 0"><button class="btn s" id="ig-grupo">📸 Imagen para Instagram</button></div><div class="miembros">'+ms.map(function(m){return '<div class="miembro'+(m.c?'':' ex')+'"><b>'+esc(m.n)+'</b>'+esc(m.k)+'<br><span>'+esc(m.r||(m.c?'integrante':'ex integrante'))+(m.c||!m.r?'':' · ex')+'</span></div>'}).join('')+'</div>');
+    $('ig-grupo').onclick=function(){igGrupo(g,ms)};
   }
 
   // Desafío: ¿a qué grupo pertenece este idol?
@@ -394,8 +399,109 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
     $('sig-q').addEventListener('click',pintarQuiz);
   }
 
+
+  /* ======================= Imágenes para Instagram ======================= */
+  var NOMBRE_TAB={temporada:'Lo más visto esta temporada',top:'Los mejores animes de la historia',buscar:'Resultados'};
+  function rankGrid(g,lista,conRank){
+    var cols=g.historia?3:4, gap=g.historia?20:16, w=(g.x1-g.x0-gap*(cols-1))/cols, tH=g.historia?84:52, filas=2, h=Math.min(Math.round(w*1.42),Math.floor((g.limite-g.y)/filas)-tH);
+    lista.slice(0,cols*filas).forEach(function(m,i){
+      var x=g.x0+(i%cols)*(w+gap), y=g.y+Math.floor(i/cols)*(h+tH);
+      g.imagen(m.coverImage.large,x,y,w,h,14,m.coverImage.color);
+      if(conRank){g.caja(x+12,y+12,72,52,{color:g.C.acid,radio:8});g.texto('#'+(i+1),{x:x+48,y:y+10,size:36,peso:900,fuente:'d',color:'#08080c',alinear:'center'})}
+      if(m.averageScore&&w>200){g.caja(x+w-110,y+h-60,98,48,{color:'rgba(8,8,12,.85)',radio:8});g.texto('★ '+(m.averageScore/10).toFixed(1),{x:x+w-61,y:y+h-62,size:30,peso:800,fuente:'d',color:g.C.acid,alinear:'center'})}
+      g.texto(titulo(m),{x:x,y:y+h+6,size:g.historia?28:24,peso:700,ancho:w,max:g.historia?2:1,alto:32});
+    });
+  }
+  $('ig-anime').addEventListener('click',function(){
+    if(!estado.items.length||!window.EMFIG) return;
+    if(estado.tab==='calendario'){
+      var cal=estado.cal||[];
+      EMFIG.abrir({nombre:'anime-calendario',etiqueta:'Anime · calendario',titulo:'Próximos episodios',subtitulo:'Hora de Chile',color:'#ffd60a',fuente:'Datos e imágenes: AniList',
+        imagenes:cal.slice(0,10).map(function(s){return s.media.coverImage.large}),
+        dibujar:function(g){
+          var dia='';
+          cal.slice(0,10).forEach(function(s){
+            var f=new Date(s.airingAt*1000), dn=DIAS[f.getDay()]+' '+f.getDate();
+            if(dn!==dia){ if(g.y+60>g.limite) return; dia=dn; g.texto(dn,{size:32,peso:800,fuente:'d',color:g.C.acid,mayus:true}); g.espacio(8)}
+            var h=120; if(g.y+h>g.limite) return;
+            g.caja(g.x0,g.y,g.x1-g.x0,h,{color:g.C.slab});
+            g.texto(f.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}),{x:g.x0+22,y:g.y+34,size:40,peso:800,fuente:'d',color:g.C.cyan});
+            g.imagen(s.media.coverImage.large,g.x0+150,g.y+12,68,96,8,s.media.coverImage.color);
+            g.texto(titulo(s.media),{x:g.x0+240,y:g.y+20,size:30,peso:700,ancho:g.x1-g.x0-270,max:1});
+            g.texto('Episodio '+s.episode,{x:g.x0+240,y:g.y+64,size:24,color:g.C.mute});
+            g.y+=h+12;
+          });
+        }});
+      return;
+    }
+    var lista=estado.items.slice(0,8), ta=temporadaActual();
+    EMFIG.abrir({nombre:'anime-'+estado.tab,etiqueta:estado.tab==='temporada'?'Anime · temporada de '+TEMP[ta.s]+' '+ta.y:'Anime',titulo:estado.tab==='buscar'?'«'+estado.q+'»':NOMBRE_TAB[estado.tab],color:'#ffd60a',fuente:'Datos e imágenes: AniList',
+      imagenes:lista.map(function(m){return m.coverImage.large}),
+      dibujar:function(g){rankGrid(g,lista,estado.tab!=='buscar')}});
+  });
+  function igFicha(m){
+    var est=(m.studios&&m.studios.nodes[0])?m.studios.nodes[0].name:'';
+    EMFIG.abrir({nombre:'anime-'+m.id,etiqueta:'Anime · '+(m.season?TEMP[m.season]+' '+m.seasonYear:(FMT[m.format]||'')),titulo:titulo(m),subtitulo:m.title.native||'',color:'#ffd60a',fuente:'Datos e imágenes: AniList',
+      imagenes:[m.coverImage.large],
+      dibujar:function(g){
+        var w=g.historia?440:360, h=Math.round(w*1.42), y=g.y;
+        g.imagen(m.coverImage.large,g.x0,y,w,h,18,m.coverImage.color);
+        var x=g.x0+w+36, aw=g.x1-x;
+        if(m.averageScore){g.texto('★ '+(m.averageScore/10).toFixed(1),{x:x,y:y-10,size:110,peso:900,fuente:'d',color:g.C.acid});g.texto('nota en AniList',{x:x,y:y+120,size:24,color:g.C.mute})}
+        var yy=y+180;
+        [['Estudio',est||'–'],['Episodios',m.episodes||'–'],['Estado',EST[m.status]||'–']].forEach(function(f){
+          g.texto(f[0],{x:x,y:yy,size:22,peso:700,color:g.C.mute,mayus:true}); yy=g.texto(String(f[1]),{x:x,y:yy+28,size:38,peso:800,fuente:'d',ancho:aw,max:2})+14;
+        });
+        g.y=Math.max(y+h,yy)+30;
+        var gx=g.x0;
+        (m.genres||[]).slice(0,5).forEach(function(ge){
+          var t=(GEN[ge]||ge).toUpperCase(); g.ctx.font='700 24px '+g.FB; var tw=g.ctx.measureText(t).width+36;
+          if(gx+tw>g.x1){gx=g.x0;g.y+=64}
+          g.caja(gx,g.y,tw,50,{color:g.C.slab2,radio:8}); g.texto(t,{x:gx+18,y:g.y+6,size:24,peso:700}); gx+=tw+12;
+        });
+        g.y+=80;
+        if(m.nextAiringEpisode&&g.y+120<g.limite){
+          g.caja(g.x0,g.y,g.x1-g.x0,110,{color:'rgba(233,185,73,.12)',borde:'rgba(233,185,73,.45)'});
+          g.texto('Próximo: episodio '+m.nextAiringEpisode.episode,{x:g.x0+26,y:g.y+14,size:32,peso:700,color:'#e9b949'});
+          g.texto(new Date(m.nextAiringEpisode.airingAt*1000).toLocaleString('es-CL',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}),{x:g.x0+26,y:g.y+58,size:26});
+        }
+      }});
+  }
+  function igGrupo(gr,ms){
+    var act=ms.filter(function(m){return m.c});
+    var lista=act.length?act:ms;
+    EMFIG.abrir({nombre:'kpop-'+gr.n.toLowerCase().replace(/[^a-z0-9]+/g,'-'),etiqueta:'K-pop · '+(gr.a||''),titulo:gr.n,subtitulo:gr.k+' · debut '+fecha(gr.d)+(gr.x?' · separado '+fecha(gr.x):''),color:'#ff2b3d',fuente:'Datos: kpopnet.json (CC0), hasta nov 2023',
+      dibujar:function(g){
+        g.texto(lista.length+' integrantes',{size:34,peso:700,color:g.C.mute,mayus:true}); g.espacio(18);
+        var cols=2, gap=20, w=(g.x1-g.x0-gap)/cols, h=g.historia?190:150;
+        lista.slice(0,g.historia?14:10).forEach(function(m,i){
+          var x=g.x0+(i%cols)*(w+gap), y=g.y+Math.floor(i/cols)*(h+gap);
+          if(y+h>g.limite) return;
+          g.caja(x,y,w,h,{color:g.C.slab}); g.ctx.fillStyle=g.C.tyrian; g.ctx.fillRect(x,y+20,6,h-40);
+          g.texto(m.n,{x:x+30,y:y+(g.historia?30:20),size:g.historia?56:48,peso:900,fuente:'d',ancho:w-50,max:1});
+          g.texto(m.k+(m.r?' · '+m.r:''),{x:x+30,y:y+(g.historia?104:84),size:26,color:g.C.mute,ancho:w-50,max:1});
+        });
+      }});
+  }
+  function igCumple(){
+    var d=new Date(), md=('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    var hoy=K.idols.filter(function(i){return i.b===md});
+    EMFIG.abrir({nombre:'kpop-cumpleanos',etiqueta:'K-pop',titulo:'🎂 Cumpleaños de hoy',subtitulo:d.toLocaleDateString('es-CL',{day:'numeric',month:'long'}),color:'#e9b949',fuente:'Datos: kpopnet.json (CC0), hasta nov 2023',
+      dibujar:function(g){
+        hoy.forEach(function(i){
+          var gr=i.g.map(function(x){return gPorId[x]?gPorId[x].n:''}).filter(Boolean).join(' · '), h=130;
+          if(g.y+h>g.limite) return;
+          g.caja(g.x0,g.y,g.x1-g.x0,h,{color:g.C.slab});
+          g.texto(i.n,{x:g.x0+30,y:g.y+18,size:54,peso:900,fuente:'d',color:g.C.acid,ancho:g.x1-g.x0-60,max:1});
+          g.texto((i.k||'')+(gr?' · '+gr:''),{x:g.x0+30,y:g.y+82,size:26,color:g.C.mute,ancho:g.x1-g.x0-60,max:1});
+          g.y+=h+14;
+        });
+      }});
+  }
+
   cargarAnime(false);
 })();
 </script>
+<script src="compartir-ig.js"></script>
 </body>
 </html>

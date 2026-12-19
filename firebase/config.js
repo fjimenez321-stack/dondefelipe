@@ -24,6 +24,12 @@ window.DF_CONFIG = {
   // Vacío = se acepta cualquier cuenta Google. Debe coincidir con firestore.rules.
   dominioColegio: "",
 
+  // Avisos de novedades (notificaciones push). Clave pública «Web Push» de Firebase:
+  // Consola de Firebase → ⚙️ Configuración del proyecto → Cloud Messaging →
+  // Certificados push web → «Generar par de claves». Copia la clave (empieza con «B…»).
+  // Vacío = los avisos aparecen como «todavía no activados». Ver firebase/LEEME.md.
+  vapidKey: "",
+
   // Correos con permiso de profe (panel, banco, ver resultados).
   // Deben ser los mismos que pongas en firestore.rules.
   profes: ["fjimenez321@gmail.com"],

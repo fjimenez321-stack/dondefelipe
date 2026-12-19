@@ -134,3 +134,32 @@ Las reglas no cambian: el enlace deja el correo verificado (`email_verified`), i
 - Quien organiza no ve los resultados en pantalla: solo «abierto / sin abrir», y botones para copiar el mensaje, enviarlo por WhatsApp o mostrarlo «en persona» pasando el celular.
 - Sortear de nuevo borra los sobres anteriores (los enlaces viejos dejan de servir).
 - Requiere publicar el `firestore.rules` actualizado (colecciones `amigo_secreto` y `amigo_secreto_sobres`).
+
+## Avisos de novedades (notificaciones push · `avisos.html`)
+- Quien quiera, activa los avisos en `avisos.html` (enlazada en la portada, bajo «Novedades», y en Misceláneos). No necesita cuenta: se guarda solo un token anónimo del dispositivo en `push_tokens` (nadie puede leerlos ni listarlos).
+- El profe, con su cuenta, ve en la misma página el panel **«Enviar un aviso»**: título (60), mensaje (180) y qué página abre al tocarlo. Abajo aparece el historial con el estado (✓ enviado / ✕ error).
+- Las notificaciones las muestra `sw.js` (eventos `push` y `notificationclick`).
+- En iPhone solo funcionan con EMF instalado en la pantalla de inicio (iOS 16.4 o superior).
+
+Para activarlos (una sola vez):
+1. **Clave Web Push:** Firebase → ⚙️ Configuración del proyecto → **Cloud Messaging** → «Certificados push web» → **Generar par de claves**. Copia la clave pública (empieza con «B…») en `vapidKey` de `firebase/config.js`.
+2. **Reglas:** publica el `firestore.rules` actualizado (colecciones `push_tokens` y `avisos`).
+3. **Cloud Functions** (carpeta `functions/`, región `southamerica-east1`; requiere el plan Blaze, que ya está). En un computador con Node 20:
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   cd dondefelipe            # la carpeta del repositorio
+   cd functions && npm install && cd ..
+   firebase deploy --only functions
+   ```
+   Se crean `suscribirToken`, `desuscribirToken` y `enviarAviso`. Si la consola pide habilitar APIs (Cloud Functions, Cloud Build, Eventarc, Artifact Registry), acepta.
+   Ojo: `firebase deploy` sin `--only` también publicaría las reglas desde `firebase/firestore.rules` (que es lo mismo que pegarlas en la consola).
+- Mientras falte el paso 1, la página dice «todavía no están activados» y no ofrece el botón.
+
+## Imágenes para Instagram (`compartir-ig.js`)
+- En «Ciencia en vivo» (clima y temblores) y en «Anime y K-pop» (temporada, ranking, calendario, ficha de un anime, grupos y cumpleaños) hay botones **📸 Imagen para Instagram**.
+- Arma una imagen con la estética Ciudad-Estado en formato **Post 4:5** (1080×1350) o **Historia 9:16** (1080×1920; deja libres las zonas que tapa Instagram). En el celular, «Compartir» abre la hoja de compartir (Instagram, WhatsApp…); en el computador, «Descargar».
+- Para usarlo en otra página: `<script src="compartir-ig.js"></script>` y `EMFIG.abrir({ titulo, etiqueta, color, fuente, imagenes, dibujar(g){…} })` (detalle al inicio del archivo).
+
+## Accesos directos del ícono
+- `manifest.json` trae `shortcuts`: al mantener presionado el ícono de EMF instalado (Android con Chrome) aparecen Novedades, Ciencia en vivo, Anime y K-pop y Banco Hipopesos.
