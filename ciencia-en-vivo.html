@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08080c">
+<title>Ciencia en vivo · El Mundo de Felipe</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#08080c; --ink:#0e0f16; --slab:#14161f; --slab-2:#1b1e2b; --slab-3:#232739;
+  --acid:#ffd60a; --acid-deep:#7a5c00; --tyrian:#ff2b3d; --cyan:#1fdd6c; --brass:#e9b949;
+  --bone:#f2f0e9; --mute:#9498ab; --line:rgba(255,214,10,.16); --line-2:rgba(255,255,255,.08);
+  --ff-display:'Big Shoulders Display','Impact',sans-serif;
+  --ff-body:'Space Grotesk',-apple-system,'Segoe UI',sans-serif;
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{min-height:100vh;font-family:var(--ff-body);color:var(--bone);background:var(--void);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 12% 0%,rgba(122,15,61,.5),transparent 62%),radial-gradient(ellipse 60% 45% at 88% 8%,rgba(94,122,0,.3),transparent 60%)}
+a{color:var(--acid);text-decoration:none} a:hover{color:var(--cyan)}
+button,textarea,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acid);outline-offset:3px}
+.frieze{position:relative;z-index:5;height:4px;background:linear-gradient(90deg,var(--void),var(--tyrian) 26%,var(--acid) 50%,var(--cyan) 74%,var(--void))}
+nav{position:sticky;top:0;z-index:50;background:rgba(10,11,16,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line-2)}
+.nav-in{max-width:1140px;margin:0 auto;padding:0 1.2rem;height:56px;display:flex;align-items:center;gap:14px}
+.brand{font:900 1.3rem var(--ff-display);letter-spacing:2px;color:var(--acid)}
+.nav-in .esp{flex:1}
+.yo{font-size:.74rem;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.yo b{color:var(--bone)}
+.lnk{background:none;border:0;color:var(--acid);text-decoration:underline;font-size:.74rem;padding:0}
+main{position:relative;z-index:5;max-width:1140px;margin:1.6rem auto 3rem;padding:0 1rem}
+.tablet{background:linear-gradient(170deg,rgba(20,22,31,.94),rgba(12,13,19,.96));border:1px solid var(--line-2);border-top:3px solid var(--acid);border-radius:var(--r-lg);padding:2.2rem 2.4rem}
+.cab{padding-bottom:1.4rem;margin-bottom:1.4rem;border-bottom:1px solid var(--line-2)}
+h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;text-transform:uppercase}
+.sub{font-size:.74rem;color:var(--mute);letter-spacing:2.4px;text-transform:uppercase;margin-top:10px}
+.intro{font-size:.92rem;color:var(--mute);max-width:62ch;margin-top:12px;line-height:1.6}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 1.6rem}
+.tab{padding:9px 16px;border-radius:2px;border:1.5px solid var(--line-2);background:transparent;color:var(--mute);font-size:.68rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;display:inline-flex;gap:8px;align-items:center}
+.tab:hover{color:var(--bone);border-color:rgba(255,255,255,.28)}
+.tab.on{background:var(--acid);border-color:var(--acid);color:#0a0c00}
+.tab small{font-weight:700;opacity:.7}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:var(--r-sm);padding:.75rem 1.3rem;font-size:.74rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;background:var(--acid);color:#0a0c00}
+.btn:hover:not(:disabled){background:var(--cyan)}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.s{background:transparent;color:var(--acid);border:1.5px solid rgba(255,214,10,.4)}
+.btn.s:hover{background:rgba(255,214,10,.1)}
+
+
+.lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.app{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--slab);border:1px solid var(--line-2);border-top:3px solid var(--tc,var(--acid));border-radius:var(--r-md);padding:1.2rem 1.2rem 1.1rem;min-width:0}
+.app .ico{font-size:2rem;line-height:1}
+.app h2{font:800 1.35rem/1.1 var(--ff-display);text-transform:uppercase;letter-spacing:.5px;overflow-wrap:anywhere}
+.area{font-size:.62rem;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--tc,var(--acid))}
+.datos{display:flex;gap:6px;flex-wrap:wrap}
+.dato{font-size:.6rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:4px 8px;border-radius:2px;background:rgba(255,255,255,.06);color:var(--bone)}
+.dato.g{background:rgba(255,214,10,.12);color:var(--acid)}
+.desc{font-size:.9rem;color:#c6c9d6;line-height:1.55}
+.uso{font-size:.84rem;line-height:1.5;color:var(--bone);border-left:3px solid var(--tc,var(--acid));padding:4px 0 4px 10px;flex:1}
+.uso b{color:var(--tc,var(--acid))}
+.aviso{font-size:.8rem;line-height:1.5;color:var(--bone);background:rgba(233,185,73,.1);border:1px solid rgba(233,185,73,.35);border-radius:var(--r-sm);padding:8px 10px}
+.aviso b{color:var(--brass)}
+.info{border-left:4px solid var(--cyan);background:rgba(31,221,108,.06);padding:12px 16px;border-radius:0 var(--r-sm) var(--r-sm) 0;margin:0 0 1.6rem;font-size:.86rem;line-height:1.6;color:#c6c9d6}
+.info b{color:var(--cyan)}
+.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+/* ---- Ciencia en vivo ---- */
+.nota{font-size:.74rem;color:var(--mute);line-height:1.5}
+.ciudades{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+.chip{background:var(--slab-2);border:1px solid var(--line-2);border-radius:999px;padding:7px 13px;font-size:.78rem;font-weight:600;color:var(--bone)}
+.chip.on{background:var(--acid);color:var(--void);border-color:var(--acid)}
+.panel{background:var(--slab);border:1px solid var(--line-2);border-top:3px solid var(--tc,var(--acid));border-radius:var(--r-md);padding:1.2rem;margin-bottom:1.4rem}
+.panel h2{font:800 1.5rem/1.1 var(--ff-display);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.2rem}
+.panel .fuente{font-size:.68rem;color:var(--mute);margin-bottom:1rem}
+.ahora{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:1rem}
+.ahora .emoji{font-size:3.4rem;line-height:1}
+.ahora .temp{font:900 3.6rem/1 var(--ff-display);color:var(--acid)}
+.ahora .cond{font-size:1rem;font-weight:600}
+.ahora .sens{font-size:.8rem;color:var(--mute)}
+.medidas{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:1rem}
+.medida{background:var(--slab-2);border-radius:var(--r-sm);padding:10px 12px}
+.medida .k{font-size:.6rem;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--mute)}
+.medida .v{font:800 1.35rem/1.2 var(--ff-display);margin-top:2px}
+.medida .v small{font:600 .7rem var(--ff-body);color:var(--mute)}
+.dias{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(78px,1fr);gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:1rem}
+.dia{background:var(--slab-2);border-radius:var(--r-sm);padding:10px 6px;text-align:center;font-size:.75rem}
+.dia .e{font-size:1.6rem;margin:4px 0}
+.dia .mx{font-weight:700;color:var(--acid)}
+.dia .mn{color:var(--mute)}
+.dia .ll{font-size:.65rem;color:#7fc8ff;margin-top:2px}
+.sismos{display:flex;flex-direction:column;gap:8px;margin-bottom:1rem}
+.sismo{display:flex;gap:12px;align-items:center;background:var(--slab-2);border-radius:var(--r-sm);padding:10px 12px}
+.mag{flex:none;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 1.25rem var(--ff-display);color:var(--void)}
+.sismo .lugar{font-size:.88rem;font-weight:600;overflow-wrap:anywhere}
+.sismo .det{font-size:.72rem;color:var(--mute);margin-top:2px}
+.resumen{font-size:.86rem;color:#c6c9d6;margin-bottom:1rem;line-height:1.5}
+.resumen b{color:var(--bone)}
+.cargando,.error{font-size:.85rem;color:var(--mute);padding:10px 0}
+.error{color:var(--tyrian)}
+.leyenda{display:flex;gap:10px;flex-wrap:wrap;font-size:.68rem;color:var(--mute);margin-bottom:.8rem}
+.leyenda span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:var(--c)}
+@media (max-width:600px){.tablet{padding:1.4rem 1.1rem}.ahora .temp{font-size:3rem}}
+</style>
+</head>
+<body>
+<div class="frieze"></div>
+<nav><div class="nav-in">
+  <a class="brand" href="index.html" aria-label="Volver al inicio">EMF</a>
+  <a href="index.html" style="font-size:.74rem">← Volver al sitio</a>
+  <span class="esp"></span>
+</div></nav>
+
+<main><div class="tablet">
+  <div class="cab">
+    <h1>Ciencia en vivo</h1>
+    <p class="sub">Datos reales, actualizados al momento</p>
+    <p class="intro">El clima y los temblores no son solo noticias: son datos que miden estaciones meteorológicas y sismógrafos en todo el mundo. Aquí los ves en directo, tal como los usan los científicos.</p>
+  </div>
+
+  <section class="panel" style="--tc:var(--cyan)" aria-labelledby="t-clima">
+    <h2 id="t-clima">🌦️ El clima ahora</h2>
+    <p class="fuente">Datos: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), a partir de servicios meteorológicos nacionales.</p>
+    <div class="ciudades" id="ciudades"></div>
+    <div id="clima"><p class="cargando">Cargando el clima…</p></div>
+    <p class="uso" style="--tc:var(--cyan)"><b>Para pensar:</b> ¿por qué la sensación térmica no es igual a la temperatura? Compara la humedad y el viento entre la costa (Viña) y el interior (Villa Alemana): el mar regula la temperatura.</p>
+  </section>
+
+  <section class="panel" style="--tc:var(--tyrian)" aria-labelledby="t-sismos">
+    <h2 id="t-sismos">🌋 Temblores en Chile · últimos 7 días</h2>
+    <p class="fuente">Datos: <a href="https://earthquake.usgs.gov" target="_blank" rel="noopener">Servicio Geológico de EE.UU. (USGS)</a>, magnitud 2,5 o más. La fuente oficial en Chile es el <a href="https://www.sismologia.cl" target="_blank" rel="noopener">Centro Sismológico Nacional</a>.</p>
+    <div class="leyenda"><span style="--c:#1fdd6c">menor a 4</span><span style="--c:#ffd60a">4 a 5</span><span style="--c:#ff9f43">5 a 6</span><span style="--c:#ff2b3d">6 o más</span></div>
+    <div id="sismos"><p class="cargando">Buscando temblores…</p></div>
+    <p class="uso" style="--tc:var(--tyrian)"><b>Para pensar:</b> Chile tiembla tanto porque la placa de Nazca se mete bajo la placa Sudamericana. Fíjate en la profundidad: ¿los temblores del norte y del centro son más profundos lejos de la costa?</p>
+  </section>
+
+  <p class="nota">Esta página no pide datos ni guarda nada. Si usas «Mi ubicación», tus coordenadas solo se usan para consultar el clima y no se guardan.</p>
+</div></main>
+
+<script>
+(function(){
+  'use strict';
+  var CIUDADES=[
+    {n:'Viña del Mar',la:-33.0245,lo:-71.5518},
+    {n:'Villa Alemana',la:-33.0422,lo:-71.3733},
+    {n:'Quilpué',la:-33.0475,lo:-71.4425},
+    {n:'Valparaíso',la:-33.0472,lo:-71.6127},
+    {n:'Santiago',la:-33.4489,lo:-70.6693}
+  ];
+  // Códigos del tiempo de la OMM (WMO)
+  var WMO={0:['Despejado','☀️'],1:['Mayormente despejado','🌤️'],2:['Parcialmente nublado','⛅'],3:['Nublado','☁️'],
+    45:['Neblina','🌫️'],48:['Neblina con escarcha','🌫️'],51:['Llovizna débil','🌦️'],53:['Llovizna','🌦️'],55:['Llovizna intensa','🌧️'],
+    56:['Llovizna helada','🌧️'],57:['Llovizna helada intensa','🌧️'],61:['Lluvia débil','🌧️'],63:['Lluvia','🌧️'],65:['Lluvia intensa','🌧️'],
+    66:['Lluvia helada','🌧️'],67:['Lluvia helada intensa','🌧️'],71:['Nieve débil','🌨️'],73:['Nieve','🌨️'],75:['Nieve intensa','❄️'],77:['Granizo fino','🌨️'],
+    80:['Chubascos débiles','🌦️'],81:['Chubascos','🌧️'],82:['Chubascos fuertes','⛈️'],85:['Chubascos de nieve','🌨️'],86:['Chubascos de nieve fuertes','❄️'],
+    95:['Tormenta eléctrica','⛈️'],96:['Tormenta con granizo','⛈️'],99:['Tormenta con granizo fuerte','⛈️']};
+  function wmo(c){return WMO[c]||['Sin datos','❔']}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+  function num(x,d){return (x==null||isNaN(x))?'–':Number(x).toLocaleString('es-CL',{maximumFractionDigits:d||0})}
+  function uvTxt(u){if(u==null)return '';return u<3?'bajo':u<6?'moderado':u<8?'alto':u<11?'muy alto':'extremo'}
+  function aireTxt(a){if(a==null)return '';return a<=50?'buena':a<=100?'moderada':a<=150?'regular':a<=200?'mala':'muy mala'}
+  function dirViento(g){if(g==null)return '';return ['N','NE','E','SE','S','SO','O','NO'][Math.round(g/45)%8]}
+  function hora(iso){return iso?iso.slice(11,16):'–'}
+  var DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
+
+  var cajaC=document.getElementById('ciudades'), clima=document.getElementById('clima');
+  var actual=0, pedido=0;
+
+  function pintarChips(){
+    var h=CIUDADES.map(function(c,i){return '<button class="chip'+(i===actual?' on':'')+'" data-i="'+i+'">'+esc(c.n)+'</button>'}).join('');
+    if(navigator.geolocation) h+='<button class="chip'+(actual===-1?' on':'')+'" data-i="-1">📍 Mi ubicación</button>';
+    cajaC.innerHTML=h;
+  }
+  cajaC.addEventListener('click',function(e){
+    var b=e.target.closest('.chip'); if(!b) return;
+    var i=+b.dataset.i;
+    if(i===-1){
+      clima.innerHTML='<p class="cargando">Pidiendo tu ubicación…</p>';
+      navigator.geolocation.getCurrentPosition(function(p){
+        actual=-1; pintarChips();
+        cargarClima({n:'tu ubicación',la:+p.coords.latitude.toFixed(3),lo:+p.coords.longitude.toFixed(3)});
+      },function(){clima.innerHTML='<p class="error">No se pudo obtener tu ubicación. Elige una ciudad.</p>'},{timeout:10000,maximumAge:600000});
+      return;
+    }
+    actual=i; pintarChips(); cargarClima(CIUDADES[i]);
+  });
+
+  function cargarClima(c){
+    var yo=++pedido;
+    clima.innerHTML='<p class="cargando">Cargando el clima de '+esc(c.n)+'…</p>';
+    var base='latitude='+c.la+'&longitude='+c.lo+'&timezone=America%2FSantiago';
+    var uC='https://api.open-meteo.com/v1/forecast?'+base+
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,is_day'+
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&forecast_days=7';
+    var uA='https://air-quality-api.open-meteo.com/v1/air-quality?'+base+'&current=us_aqi,pm2_5';
+    Promise.all([
+      fetch(uC).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}),
+      fetch(uA).then(function(r){return r.ok?r.json():null}).catch(function(){return null})
+    ]).then(function(res){
+      if(yo!==pedido) return;
+      var d=res[0], a=res[1], k=d.current, dd=d.daily, w=wmo(k.weather_code);
+      var emoji=(k.is_day===0&&k.weather_code<=1)?'🌙':w[1];
+      var aqi=a&&a.current?a.current.us_aqi:null, pm=a&&a.current?a.current.pm2_5:null;
+      var h='<div class="ahora"><div class="emoji">'+emoji+'</div><div><div class="temp">'+num(k.temperature_2m)+'°</div></div>'+
+        '<div><div class="cond">'+esc(w[0])+' · '+esc(c.n)+'</div><div class="sens">Sensación térmica '+num(k.apparent_temperature)+'° · máx '+num(dd.temperature_2m_max[0])+'° / mín '+num(dd.temperature_2m_min[0])+'°</div></div></div>'+
+        '<div class="medidas">'+
+          med('Humedad',num(k.relative_humidity_2m),'%')+
+          med('Viento',num(k.wind_speed_10m),'km/h '+dirViento(k.wind_direction_10m))+
+          med('Presión',num(k.surface_pressure),'hPa')+
+          med('Índice UV',num(dd.uv_index_max[0],1),uvTxt(dd.uv_index_max[0]))+
+          (aqi!=null?med('Calidad del aire',num(aqi),aireTxt(aqi)+(pm!=null?' · PM2,5 '+num(pm,1):'')):'')+
+          med('Sol',hora(dd.sunrise[0]),'a '+hora(dd.sunset[0]))+
+        '</div><div class="dias">';
+      for(var i=0;i<dd.time.length;i++){
+        var f=new Date(dd.time[i]+'T12:00:00'), wd=wmo(dd.weather_code[i]);
+        h+='<div class="dia" title="'+esc(wd[0])+'"><div>'+(i===0?'hoy':DIAS[f.getDay()])+'</div><div class="e">'+wd[1]+'</div>'+
+          '<div class="mx">'+num(dd.temperature_2m_max[i])+'°</div><div class="mn">'+num(dd.temperature_2m_min[i])+'°</div>'+
+          '<div class="ll">💧 '+num(dd.precipitation_probability_max[i])+'%</div></div>';
+      }
+      h+='</div>';
+      clima.innerHTML=h;
+    }).catch(function(){
+      if(yo!==pedido) return;
+      clima.innerHTML='<p class="error">No se pudo cargar el clima. Revisa tu conexión e intenta de nuevo.</p>';
+    });
+  }
+  function med(k,v,u){return '<div class="medida"><div class="k">'+k+'</div><div class="v">'+v+' <small>'+esc(u||'')+'</small></div></div>'}
+
+  // ---- Sismos (USGS) ----
+  // "45 km WSW of Ovalle, Chile" -> "45 km al OSO de Ovalle, Chile"
+  function lugarEs(s){
+    if(!s) return 'Sin ubicación';
+    return s.replace(/^(\d+) km ([NSEW]{1,3}) of /,function(_,km,dir){return km+' km al '+dir.replace(/W/g,'O')+' de '}).replace(/ region$/,' (zona)').replace(/^off the coast of /,'frente a la costa de ');
+  }
+  function colorMag(m){return m>=6?'#ff2b3d':m>=5?'#ff9f43':m>=4?'#ffd60a':'#1fdd6c'}
+  function cargarSismos(){
+    var caja=document.getElementById('sismos');
+    var desde=new Date(Date.now()-7*864e5).toISOString().slice(0,10);
+    var u='https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime='+desde+
+      '&minlatitude=-56&maxlatitude=-17.5&minlongitude=-76&maxlongitude=-66&minmagnitude=2.5&orderby=time&limit=200';
+    fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+      var fs=d.features||[];
+      if(!fs.length){caja.innerHTML='<p class="cargando">No hay temblores de magnitud 2,5 o más en los últimos 7 días.</p>';return}
+      var mayor=fs.reduce(function(a,b){return (b.properties.mag||0)>(a.properties.mag||0)?b:a});
+      var h='<p class="resumen">En los últimos 7 días hubo <b>'+fs.length+' temblores</b> de magnitud 2,5 o más en Chile y sus costas. El mayor fue de <b>magnitud '+num(mayor.properties.mag,1)+'</b> ('+esc(lugarEs(mayor.properties.place))+').</p><div class="sismos">';
+      fs.slice(0,15).forEach(function(f){
+        var p=f.properties, m=p.mag||0, prof=f.geometry&&f.geometry.coordinates?f.geometry.coordinates[2]:null;
+        var cuando=new Date(p.time).toLocaleString('es-CL',{timeZone:'America/Santiago',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+        h+='<div class="sismo"><div class="mag" style="background:'+colorMag(m)+'">'+num(m,1)+'</div><div><div class="lugar">'+esc(lugarEs(p.place))+'</div>'+
+          '<div class="det">'+esc(cuando)+' · profundidad '+num(prof)+' km</div></div></div>';
+      });
+      h+='</div>';
+      if(fs.length>15) h+='<p class="nota" style="margin-top:.8rem">Se muestran los 15 más recientes.</p>';
+      caja.innerHTML=h;
+    }).catch(function(){
+      caja.innerHTML='<p class="error">No se pudieron cargar los temblores. Intenta de nuevo más tarde.</p>';
+    });
+  }
+
+  pintarChips();
+  cargarClima(CIUDADES[0]);
+  cargarSismos();
+})();
+</script>
+</body>
+</html>
