@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08080c">
+<title>Anime y K-pop · El Mundo de Felipe</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#08080c; --ink:#0e0f16; --slab:#14161f; --slab-2:#1b1e2b; --slab-3:#232739;
+  --acid:#ffd60a; --acid-deep:#7a5c00; --tyrian:#ff2b3d; --cyan:#1fdd6c; --brass:#e9b949;
+  --bone:#f2f0e9; --mute:#9498ab; --line:rgba(255,214,10,.16); --line-2:rgba(255,255,255,.08);
+  --ff-display:'Big Shoulders Display','Impact',sans-serif;
+  --ff-body:'Space Grotesk',-apple-system,'Segoe UI',sans-serif;
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{min-height:100vh;font-family:var(--ff-body);color:var(--bone);background:var(--void);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 12% 0%,rgba(122,15,61,.5),transparent 62%),radial-gradient(ellipse 60% 45% at 88% 8%,rgba(94,122,0,.3),transparent 60%)}
+a{color:var(--acid);text-decoration:none} a:hover{color:var(--cyan)}
+button,textarea,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acid);outline-offset:3px}
+.frieze{position:relative;z-index:5;height:4px;background:linear-gradient(90deg,var(--void),var(--tyrian) 26%,var(--acid) 50%,var(--cyan) 74%,var(--void))}
+nav{position:sticky;top:0;z-index:50;background:rgba(10,11,16,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line-2)}
+.nav-in{max-width:1140px;margin:0 auto;padding:0 1.2rem;height:56px;display:flex;align-items:center;gap:14px}
+.brand{font:900 1.3rem var(--ff-display);letter-spacing:2px;color:var(--acid)}
+.nav-in .esp{flex:1}
+.yo{font-size:.74rem;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.yo b{color:var(--bone)}
+.lnk{background:none;border:0;color:var(--acid);text-decoration:underline;font-size:.74rem;padding:0}
+main{position:relative;z-index:5;max-width:1140px;margin:1.6rem auto 3rem;padding:0 1rem}
+.tablet{background:linear-gradient(170deg,rgba(20,22,31,.94),rgba(12,13,19,.96));border:1px solid var(--line-2);border-top:3px solid var(--acid);border-radius:var(--r-lg);padding:2.2rem 2.4rem}
+.cab{padding-bottom:1.4rem;margin-bottom:1.4rem;border-bottom:1px solid var(--line-2)}
+h1{font:900 clamp(2.2rem,6vw,3.8rem)/.95 var(--ff-display);letter-spacing:-.5px;text-transform:uppercase}
+.sub{font-size:.74rem;color:var(--mute);letter-spacing:2.4px;text-transform:uppercase;margin-top:10px}
+.intro{font-size:.92rem;color:var(--mute);max-width:62ch;margin-top:12px;line-height:1.6}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 1.6rem}
+.tab{padding:9px 16px;border-radius:2px;border:1.5px solid var(--line-2);background:transparent;color:var(--mute);font-size:.68rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;display:inline-flex;gap:8px;align-items:center}
+.tab:hover{color:var(--bone);border-color:rgba(255,255,255,.28)}
+.tab.on{background:var(--acid);border-color:var(--acid);color:#0a0c00}
+.tab small{font-weight:700;opacity:.7}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:var(--r-sm);padding:.75rem 1.3rem;font-size:.74rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;background:var(--acid);color:#0a0c00}
+.btn:hover:not(:disabled){background:var(--cyan)}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.s{background:transparent;color:var(--acid);border:1.5px solid rgba(255,214,10,.4)}
+.btn.s:hover{background:rgba(255,214,10,.1)}
+
+
+.lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.app{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--slab);border:1px solid var(--line-2);border-top:3px solid var(--tc,var(--acid));border-radius:var(--r-md);padding:1.2rem 1.2rem 1.1rem;min-width:0}
+.app .ico{font-size:2rem;line-height:1}
+.app h2{font:800 1.35rem/1.1 var(--ff-display);text-transform:uppercase;letter-spacing:.5px;overflow-wrap:anywhere}
+.area{font-size:.62rem;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--tc,var(--acid))}
+.datos{display:flex;gap:6px;flex-wrap:wrap}
+.dato{font-size:.6rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:4px 8px;border-radius:2px;background:rgba(255,255,255,.06);color:var(--bone)}
+.dato.g{background:rgba(255,214,10,.12);color:var(--acid)}
+.desc{font-size:.9rem;color:#c6c9d6;line-height:1.55}
+.uso{font-size:.84rem;line-height:1.5;color:var(--bone);border-left:3px solid var(--tc,var(--acid));padding:4px 0 4px 10px;flex:1}
+.uso b{color:var(--tc,var(--acid))}
+.aviso{font-size:.8rem;line-height:1.5;color:var(--bone);background:rgba(233,185,73,.1);border:1px solid rgba(233,185,73,.35);border-radius:var(--r-sm);padding:8px 10px}
+.aviso b{color:var(--brass)}
+.info{border-left:4px solid var(--cyan);background:rgba(31,221,108,.06);padding:12px 16px;border-radius:0 var(--r-sm) var(--r-sm) 0;margin:0 0 1.6rem;font-size:.86rem;line-height:1.6;color:#c6c9d6}
+.info b{color:var(--cyan)}
+.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+/* ---- Anime y K-pop ---- */
+.nota{font-size:.74rem;color:var(--mute);line-height:1.5}
+.mundos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.4rem}
+.mundo{background:var(--slab-2);border:1px solid var(--line-2);border-radius:var(--r-md);padding:14px;font:800 1.3rem var(--ff-display);text-transform:uppercase;letter-spacing:.5px;color:var(--bone)}
+.mundo.on{background:var(--tc);color:var(--void);border-color:var(--tc)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+.tab{background:var(--slab-2);border:1px solid var(--line-2);border-radius:999px;padding:7px 13px;font-size:.78rem;font-weight:600;color:var(--bone)}
+.tab.on{background:var(--acid);color:var(--void);border-color:var(--acid)}
+.buscar{display:flex;gap:8px;margin-bottom:1rem}
+.buscar input,.buscar select{flex:1;min-width:0;background:var(--slab-2);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:10px 12px;font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.anime{position:relative;background:var(--slab);border:1px solid var(--line-2);border-radius:var(--r-md);overflow:hidden;cursor:pointer;text-align:left;padding:0;display:flex;flex-direction:column}
+.anime img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:var(--c,#222)}
+.anime .info{padding:8px 10px 10px;display:flex;flex-direction:column;gap:4px}
+.anime .t{font-size:.84rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.anime .m{font-size:.68rem;color:var(--mute)}
+.nota-a{position:absolute;top:8px;left:8px;background:rgba(8,8,12,.85);color:var(--acid);font:800 .8rem var(--ff-display);padding:3px 7px;border-radius:4px}
+.rank{position:absolute;top:8px;right:8px;background:var(--acid);color:var(--void);font:900 .85rem var(--ff-display);padding:3px 7px;border-radius:4px}
+.cal-dia{margin:1rem 0 .5rem;font:800 1.05rem var(--ff-display);text-transform:uppercase;letter-spacing:.5px;color:var(--acid)}
+.cal{display:flex;gap:10px;align-items:center;background:var(--slab-2);border-radius:var(--r-sm);padding:8px 10px;margin-bottom:6px;cursor:pointer;width:100%;border:0;text-align:left}
+.cal img{width:42px;height:60px;object-fit:cover;border-radius:4px;flex:none}
+.cal .h{font:800 1.05rem var(--ff-display);color:var(--cyan);flex:none;width:48px}
+.cal .t{font-size:.84rem;font-weight:600}
+.cal .m{font-size:.7rem;color:var(--mute)}
+.mas{margin:1rem auto 0;display:block}
+dialog{margin:auto;border:1px solid var(--line-2);border-top:3px solid var(--acid);border-radius:var(--r-lg);background:var(--ink);color:var(--bone);max-width:560px;width:calc(100% - 24px);padding:0;max-height:88vh}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.dlg{padding:1.2rem;overflow:auto;max-height:88vh}
+.dlg .top{display:flex;gap:14px;margin-bottom:1rem}
+.dlg .top img{width:110px;border-radius:var(--r-sm);flex:none;align-self:flex-start}
+.dlg h3{font:800 1.4rem/1.1 var(--ff-display);text-transform:uppercase;margin-bottom:4px}
+.dlg .jp{font-size:.8rem;color:var(--mute);margin-bottom:8px}
+.dlg .sin{font-size:.86rem;line-height:1.6;color:#c6c9d6;margin:.6rem 0 1rem}
+.cerrar{position:sticky;top:0;float:right;background:var(--slab-3);border:0;border-radius:50%;width:34px;height:34px;font-size:1rem;color:var(--bone)}
+.gen{display:flex;gap:5px;flex-wrap:wrap}
+.gen span{font-size:.62rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 7px;border-radius:2px;background:rgba(255,255,255,.07)}
+.grupo{background:var(--slab);border:1px solid var(--line-2);border-left:4px solid var(--tc,var(--tyrian));border-radius:var(--r-sm);padding:10px 12px;cursor:pointer;width:100%;text-align:left;margin-bottom:8px;display:block}
+.grupo .t{font:800 1.15rem var(--ff-display);text-transform:uppercase;letter-spacing:.4px}
+.grupo .t small{font:600 .78rem var(--ff-body);color:var(--mute);text-transform:none;letter-spacing:0;margin-left:6px}
+.grupo .m{font-size:.72rem;color:var(--mute);margin-top:3px}
+.miembros{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:.6rem}
+.miembro{background:var(--slab-2);border-radius:var(--r-sm);padding:8px 10px;font-size:.82rem}
+.miembro b{display:block}
+.miembro span{font-size:.68rem;color:var(--mute)}
+.miembro.ex{opacity:.55}
+.cumple{border-left:4px solid var(--brass);background:rgba(233,185,73,.08);padding:12px 14px;border-radius:0 var(--r-sm) var(--r-sm) 0;margin-bottom:1rem;font-size:.86rem;line-height:1.6}
+.cumple b{color:var(--brass)}
+.quiz{background:var(--slab);border:1px solid var(--line-2);border-radius:var(--r-md);padding:1.2rem;text-align:center}
+.quiz .q{font-size:.9rem;color:var(--mute)}
+.quiz .idol{font:900 2.2rem/1.1 var(--ff-display);margin:.4rem 0 .2rem;color:var(--acid)}
+.quiz .kr{font-size:1rem;color:var(--mute);margin-bottom:1rem}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.op{background:var(--slab-2);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:12px 8px;font-weight:700;font-size:.88rem}
+.op.ok{background:#1fdd6c;color:var(--void)}
+.op.mal{background:var(--tyrian);color:#fff}
+.marcador{font-size:.8rem;color:var(--mute);margin-bottom:.6rem}
+.cargando,.error{font-size:.85rem;color:var(--mute);padding:10px 0}
+.error{color:var(--tyrian)}
+[hidden]{display:none!important}
+@media (max-width:600px){.tablet{padding:1.4rem 1.1rem}.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="frieze"></div>
+<nav><div class="nav-in">
+  <a class="brand" href="index.html" aria-label="Volver al inicio">EMF</a>
+  <a href="index.html" style="font-size:.74rem">← Volver al sitio</a>
+  <span class="esp"></span>
+</div></nav>
+
+<main><div class="tablet">
+  <div class="cab">
+    <h1>Anime y K-pop</h1>
+    <p class="sub">Japón y Corea en datos</p>
+    <p class="intro">Lo que está en emisión esta temporada, los mejores animes de la historia, el calendario de estrenos y una enciclopedia de grupos de K-pop con un desafío para fans.</p>
+  </div>
+
+  <div class="mundos" id="mundos">
+    <button class="mundo on" data-m="anime" style="--tc:var(--acid)">🎌 Anime</button>
+    <button class="mundo" data-m="kpop" style="--tc:var(--tyrian)">🎤 K-pop</button>
+  </div>
+
+  <!-- ============ ANIME ============ -->
+  <section id="sec-anime">
+    <div class="tabs" id="tabs-anime">
+      <button class="tab on" data-t="temporada">Esta temporada</button>
+      <button class="tab" data-t="calendario">Calendario</button>
+      <button class="tab" data-t="top">Los mejores</button>
+      <button class="tab" data-t="buscar">Buscar</button>
+    </div>
+    <form class="buscar" id="f-anime" hidden><input id="q-anime" type="search" placeholder="Busca un anime (ej: Frieren, Haikyuu…)" autocomplete="off"><button class="btn" type="submit">Buscar</button></form>
+    <div id="anime"><p class="cargando">Cargando…</p></div>
+    <p class="nota" style="margin-top:1rem">Datos: <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Solo se muestran títulos aptos para todo público (sin contenido adulto). Las sinopsis vienen en inglés desde AniList.</p>
+  </section>
+
+  <!-- ============ K-POP ============ -->
+  <section id="sec-kpop" hidden>
+    <div class="tabs" id="tabs-kpop">
+      <button class="tab on" data-t="grupos">Grupos</button>
+      <button class="tab" data-t="quiz">Desafío fan</button>
+    </div>
+    <div id="kpop"><p class="cargando">Cargando…</p></div>
+    <p class="nota" style="margin-top:1rem">Datos: <a href="https://github.com/kpopnet/kpopnet.json" target="_blank" rel="noopener">kpopnet.json</a> (dominio público, CC0), actualizados hasta noviembre de 2023: los grupos que debutaron después no aparecen. Por privacidad no incluimos fotos, nombres legales, estatura ni peso.</p>
+  </section>
+</div></main>
+
+<dialog id="dlg"><div class="dlg" id="dlg-in"></div></dialog>
+
+<script>
+(function(){
+  'use strict';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+  function $(id){return document.getElementById(id)}
+  var dlg=$('dlg'), dlgIn=$('dlg-in');
+  function abrir(html){dlgIn.innerHTML='<button class="cerrar" aria-label="Cerrar" onclick="this.closest(\'dialog\').close()">✕</button>'+html; dlgIn.scrollTop=0; dlg.showModal()}
+  dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
+
+  // Cambiar Anime / K-pop
+  $('mundos').addEventListener('click',function(e){
+    var b=e.target.closest('.mundo'); if(!b) return;
+    document.querySelectorAll('.mundo').forEach(function(x){x.classList.toggle('on',x===b)});
+    var k=b.dataset.m==='kpop';
+    $('sec-anime').hidden=k; $('sec-kpop').hidden=!k;
+    if(k) iniciarKpop();
+  });
+
+  /* ======================= ANIME (AniList) ======================= */
+  var GEN={'Action':'Acción','Adventure':'Aventura','Comedy':'Comedia','Drama':'Drama','Fantasy':'Fantasía','Horror':'Terror','Mahou Shoujo':'Chicas mágicas','Mecha':'Mecha','Music':'Música','Mystery':'Misterio','Psychological':'Psicológico','Romance':'Romance','Sci-Fi':'Ciencia ficción','Slice of Life':'Vida cotidiana','Sports':'Deportes','Supernatural':'Sobrenatural','Thriller':'Suspenso'};
+  var FMT={'TV':'Serie','TV_SHORT':'Serie corta','MOVIE':'Película','SPECIAL':'Especial','OVA':'OVA','ONA':'ONA','MUSIC':'Video musical'};
+  var EST={'FINISHED':'Terminado','RELEASING':'En emisión','NOT_YET_RELEASED':'Próximamente','CANCELLED':'Cancelado','HIATUS':'En pausa'};
+  var TEMP={WINTER:'invierno',SPRING:'primavera',SUMMER:'verano',FALL:'otoño'};
+  var CAMPOS='id siteUrl title{romaji english native} coverImage{large color} averageScore genres episodes format status season seasonYear isAdult nextAiringEpisode{episode airingAt} studios(isMain:true){nodes{name}} description(asHtml:false)';
+  var cajaA=$('anime'), estado={tab:'temporada',page:1,q:'',items:[]}, pedido=0, cache={};
+
+  function gql(query,vars){
+    var key=query+JSON.stringify(vars);
+    if(cache[key]) return Promise.resolve(cache[key]);
+    return fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:query,variables:vars})})
+      .then(function(r){if(r.status===429)throw new Error('limite');return r.json()})
+      .then(function(j){if(j.errors)throw new Error(j.errors[0].message);cache[key]=j.data;return j.data});
+  }
+  function apto(m){return m && !m.isAdult && (m.genres||[]).indexOf('Ecchi')<0 && (m.genres||[]).indexOf('Hentai')<0}
+  function titulo(m){return m.title.english||m.title.romaji||m.title.native}
+  // Temporadas de anime: la de Japón (invierno = ene-mar…)
+  function temporadaActual(){
+    var d=new Date(), mes=d.getUTCMonth(), y=d.getUTCFullYear();
+    return {s:['WINTER','WINTER','WINTER','SPRING','SPRING','SPRING','SUMMER','SUMMER','SUMMER','FALL','FALL','FALL'][mes],y:y};
+  }
+
+  function tarjeta(m,i,rank){
+    var est=(m.studios&&m.studios.nodes[0])?m.studios.nodes[0].name:'';
+    var extra=m.nextAiringEpisode?'Ep. '+m.nextAiringEpisode.episode+' pronto':(m.episodes?m.episodes+' ep.':(FMT[m.format]||''));
+    return '<button class="anime" data-i="'+i+'">'+
+      (m.averageScore?'<span class="nota-a">★ '+(m.averageScore/10).toFixed(1)+'</span>':'')+
+      (rank?'<span class="rank">#'+rank+'</span>':'')+
+      '<img loading="lazy" alt="" src="'+esc(m.coverImage.large)+'" style="--c:'+esc(m.coverImage.color||'#222')+'">'+
+      '<div class="info"><div class="t">'+esc(titulo(m))+'</div><div class="m">'+esc([est,extra].filter(Boolean).join(' · '))+'</div></div></button>';
+  }
+
+  function cargarAnime(mas){
+    var yo=++pedido;
+    if(!mas){estado.page=1;estado.items=[];cajaA.innerHTML='<p class="cargando">Cargando…</p>'}
+    var t=estado.tab, q, v={page:estado.page};
+    if(t==='temporada'){var ta=temporadaActual();q='query($page:Int,$s:MediaSeason,$y:Int){Page(page:$page,perPage:24){pageInfo{hasNextPage} media(season:$s,seasonYear:$y,type:ANIME,isAdult:false,sort:POPULARITY_DESC){'+CAMPOS+'}}}';v.s=ta.s;v.y=ta.y}
+    else if(t==='top'){q='query($page:Int){Page(page:$page,perPage:24){pageInfo{hasNextPage} media(type:ANIME,isAdult:false,sort:SCORE_DESC,format_in:[TV,MOVIE,TV_SHORT]){'+CAMPOS+'}}}'}
+    else if(t==='buscar'){if(!estado.q){cajaA.innerHTML='<p class="cargando">Escribe el nombre de un anime y presiona Buscar.</p>';return}
+      q='query($page:Int,$q:String){Page(page:$page,perPage:24){pageInfo{hasNextPage} media(search:$q,type:ANIME,isAdult:false,sort:POPULARITY_DESC){'+CAMPOS+'}}}';v.q=estado.q}
+    else return cargarCalendario(yo);
+    gql(q,v).then(function(d){
+      if(yo!==pedido) return;
+      var nuevos=d.Page.media.filter(apto);
+      var base=estado.items.length; estado.items=estado.items.concat(nuevos);
+      var h='';
+      if(!mas&&t==='temporada'){var ta=temporadaActual();h+='<p class="nota" style="margin-bottom:.8rem">Temporada de '+TEMP[ta.s]+' '+ta.y+' en Japón (el anime se estrena por temporadas: invierno, primavera, verano y otoño de allá), ordenada por popularidad.</p>'}
+      if(!estado.items.length){cajaA.innerHTML='<p class="cargando">No encontré resultados.</p>';return}
+      var grid=nuevos.map(function(m,k){return tarjeta(m,base+k,t==='top'?base+k+1:0)}).join('');
+      if(mas){var g=cajaA.querySelector('.grid');g.insertAdjacentHTML('beforeend',grid)}
+      else cajaA.innerHTML=h+'<div class="grid">'+grid+'</div>';
+      var bm=cajaA.querySelector('.mas'); if(bm) bm.remove();
+      if(d.Page.pageInfo.hasNextPage&&estado.page<5) cajaA.insertAdjacentHTML('beforeend','<button class="btn s mas">Ver más</button>');
+    }).catch(errorA(yo));
+  }
+  function errorA(yo){return function(e){if(yo!==pedido)return;cajaA.innerHTML='<p class="error">'+(String(e.message)==='limite'?'Demasiadas consultas seguidas. Espera un minuto e intenta de nuevo.':'No se pudo conectar con AniList. Revisa tu conexión.')+'</p>'}}
+
+  var DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  function cargarCalendario(yo){
+    var ahora=Math.floor(Date.now()/1000);
+    var q='query($a:Int,$b:Int,$page:Int){Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(airingAt_greater:$a,airingAt_lesser:$b,sort:TIME){airingAt episode media{'+CAMPOS+'}}}}';
+    var todos=[];
+    function pag(p){return gql(q,{a:ahora,b:ahora+7*86400,page:p}).then(function(d){todos=todos.concat(d.Page.airingSchedules);if(d.Page.pageInfo.hasNextPage&&p<3)return pag(p+1)})}
+    pag(1).then(function(){
+      if(yo!==pedido) return;
+      var lista=todos.filter(function(s){return apto(s.media)});
+      estado.items=lista.map(function(s){return s.media});
+      if(!lista.length){cajaA.innerHTML='<p class="cargando">No hay estrenos en los próximos 7 días.</p>';return}
+      var h='<p class="nota">Próximos episodios de los 7 días que vienen, en hora de Chile.</p>', dia='';
+      lista.forEach(function(s,i){
+        var f=new Date(s.airingAt*1000);
+        var dn=DIAS[f.getDay()]+' '+f.getDate();
+        if(dn!==dia){dia=dn;h+='<div class="cal-dia">'+esc(dn)+'</div>'}
+        h+='<button class="cal" data-i="'+i+'"><span class="h">'+f.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'</span><img loading="lazy" alt="" src="'+esc(s.media.coverImage.large)+'"><span><span class="t">'+esc(titulo(s.media))+'</span><br><span class="m">Episodio '+s.episode+'</span></span></button>';
+      });
+      cajaA.innerHTML=h;
+    }).catch(errorA(yo));
+  }
+
+  function detalle(m){
+    var sin=(m.description||'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/\(Source:[^)]*\)/i,'').trim();
+    if(sin.length>700) sin=sin.slice(0,700).replace(/\s\S*$/,'')+'…';
+    var est=(m.studios&&m.studios.nodes[0])?m.studios.nodes[0].name:'';
+    var prox=m.nextAiringEpisode?'Episodio '+m.nextAiringEpisode.episode+': '+new Date(m.nextAiringEpisode.airingAt*1000).toLocaleString('es-CL',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
+    abrir('<div class="top"><img alt="" src="'+esc(m.coverImage.large)+'"><div><h3>'+esc(titulo(m))+'</h3><div class="jp">'+esc(m.title.native||'')+(m.title.romaji&&m.title.romaji!==titulo(m)?' · '+esc(m.title.romaji):'')+'</div>'+
+      '<div class="gen">'+(m.genres||[]).map(function(g){return '<span>'+esc(GEN[g]||g)+'</span>'}).join('')+'</div></div></div>'+
+      '<div class="medidas" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;font-size:.82rem">'+
+        fila('Nota',m.averageScore?(m.averageScore/10).toFixed(1)+' / 10':'–')+fila('Formato',FMT[m.format]||m.format||'–')+
+        fila('Episodios',m.episodes||'–')+fila('Estado',EST[m.status]||'–')+fila('Estudio',est||'–')+fila('Temporada',m.season?TEMP[m.season]+' '+m.seasonYear:'–')+
+      '</div>'+(prox?'<p class="cumple" style="margin-top:1rem"><b>Próximo:</b> '+esc(prox)+'</p>':'')+
+      (sin?'<p class="sin">'+esc(sin)+'</p>':'')+
+      '<a class="btn" href="'+esc(m.siteUrl)+'" target="_blank" rel="noopener">Ver en AniList ↗</a>');
+  }
+  function fila(k,v){return '<div style="background:var(--slab-2);border-radius:6px;padding:8px 10px"><div style="font-size:.6rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);font-weight:700">'+k+'</div><div style="font-weight:700">'+esc(v)+'</div></div>'}
+
+  cajaA.addEventListener('click',function(e){
+    var b=e.target.closest('[data-i]'); if(b){detalle(estado.items[+b.dataset.i]);return}
+    if(e.target.closest('.mas')){estado.page++;e.target.disabled=true;cargarAnime(true)}
+  });
+  $('tabs-anime').addEventListener('click',function(e){
+    var b=e.target.closest('.tab'); if(!b) return;
+    document.querySelectorAll('#tabs-anime .tab').forEach(function(x){x.classList.toggle('on',x===b)});
+    estado.tab=b.dataset.t; $('f-anime').hidden=estado.tab!=='buscar';
+    if(estado.tab==='buscar') $('q-anime').focus();
+    cargarAnime(false);
+  });
+  $('f-anime').addEventListener('submit',function(e){e.preventDefault();estado.q=$('q-anime').value.trim();cargarAnime(false)});
+
+  /* ======================= K-POP (kpopnet.json) ======================= */
+  var K=null, cajaK=$('kpop'), tabK='grupos', iniciado=false, gPorId={};
+  function iniciarKpop(){
+    if(iniciado) return; iniciado=true;
+    fetch('kpop/kpop-datos.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+      K=d; d.grupos.forEach(function(g){gPorId[g.id]=g}); pintarKpop();
+    }).catch(function(){cajaK.innerHTML='<p class="error">No se pudieron cargar los datos de K-pop.</p>';iniciado=false});
+  }
+  $('tabs-kpop').addEventListener('click',function(e){
+    var b=e.target.closest('.tab'); if(!b||!K) return;
+    document.querySelectorAll('#tabs-kpop .tab').forEach(function(x){x.classList.toggle('on',x===b)});
+    tabK=b.dataset.t; pintarKpop();
+  });
+  function pintarKpop(){ if(tabK==='quiz') return pintarQuiz(); pintarGrupos() }
+
+  function cumpleHoy(){
+    var d=new Date(), md=('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    var hoy=K.idols.filter(function(i){return i.b===md});
+    if(!hoy.length) return '';
+    return '<div class="cumple">🎂 <b>Hoy están de cumpleaños:</b> '+hoy.slice(0,12).map(function(i){var g=i.g.map(function(x){return gPorId[x]?gPorId[x].n:''}).filter(Boolean)[0];return esc(i.n)+(g?' ('+esc(g)+')':'')}).join(', ')+(hoy.length>12?' y '+(hoy.length-12)+' más':'')+'.</div>';
+  }
+  var filtroG={q:'',orden:'reciente'};
+  function pintarGrupos(){
+    cajaK.innerHTML=cumpleHoy()+
+      '<div class="buscar"><input id="q-kpop" type="search" placeholder="Busca grupo, idol o agencia" autocomplete="off" value="'+esc(filtroG.q)+'">'+
+      '<select id="o-kpop" style="flex:0 0 auto;width:auto"><option value="reciente">Más recientes</option><option value="antiguo">Más antiguos</option><option value="az">A–Z</option><option value="grandes">Más integrantes</option></select></div>'+
+      '<p class="nota" id="n-kpop" style="margin-bottom:.6rem"></p><div id="l-kpop"></div>';
+    $('o-kpop').value=filtroG.orden;
+    $('q-kpop').addEventListener('input',function(){filtroG.q=this.value;listar()});
+    $('o-kpop').addEventListener('change',function(){filtroG.orden=this.value;listar()});
+    listar();
+  }
+  function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+  function listar(){
+    var q=norm(filtroG.q.trim());
+    var gs=K.grupos.filter(function(g){
+      if(!q) return true;
+      return norm(g.n).indexOf(q)>=0||g.k.indexOf(filtroG.q.trim())>=0||norm(g.a).indexOf(q)>=0||g.m.some(function(m){return norm(m.n).indexOf(q)>=0||m.k.indexOf(filtroG.q.trim())>=0});
+    });
+    var o=filtroG.orden;
+    gs.sort(function(a,b){
+      if(o==='az') return a.n.localeCompare(b.n);
+      if(o==='grandes') return b.m.length-a.m.length;
+      var x=a.d||'0000', y=b.d||'0000'; return o==='antiguo'?x.localeCompare(y):y.localeCompare(x);
+    });
+    $('n-kpop').textContent=gs.length+' grupos';
+    $('l-kpop').innerHTML=gs.slice(0,60).map(function(g){
+      var act=g.m.filter(function(m){return m.c}).length;
+      return '<button class="grupo" data-g="'+esc(g.id)+'" style="--tc:'+(g.x?'var(--mute)':'var(--tyrian)')+'"><div class="t">'+esc(g.n)+'<small>'+esc(g.k)+'</small></div>'+
+        '<div class="m">'+esc(g.a||'Agencia sin dato')+' · debut '+esc(g.d?g.d.slice(0,4):'¿?')+(g.x?' · separado en '+esc(g.x.slice(0,4)):'')+' · '+act+' integrantes</div></button>';
+    }).join('')+(gs.length>60?'<p class="nota">Mostrando 60 de '+gs.length+'. Usa el buscador para encontrar otros.</p>':'');
+  }
+  cajaK.addEventListener('click',function(e){
+    var b=e.target.closest('.grupo'); if(b) return detalleGrupo(gPorId[b.dataset.g]);
+  });
+  function fecha(s){if(!s)return '¿?';var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+  function detalleGrupo(g){
+    var sub=K.grupos.filter(function(x){return x.p===g.id}), padre=g.p?gPorId[g.p]:null;
+    var ms=g.m.slice().sort(function(a,b){return b.c-a.c});
+    abrir('<h3>'+esc(g.n)+'</h3><div class="jp">'+esc(g.k)+' · '+esc(g.a||'')+'</div>'+
+      '<p style="font-size:.84rem;color:#c6c9d6">Debut: <b>'+fecha(g.d)+'</b>'+(g.x?' · Separación: <b>'+fecha(g.x)+'</b>':'')+'</p>'+
+      (padre?'<p class="nota" style="margin-top:4px">Subunidad de '+esc(padre.n)+'.</p>':'')+
+      (sub.length?'<p class="nota" style="margin-top:4px">Subunidades: '+sub.map(function(s){return esc(s.n)}).join(', ')+'.</p>':'')+
+      '<div class="miembros">'+ms.map(function(m){return '<div class="miembro'+(m.c?'':' ex')+'"><b>'+esc(m.n)+'</b>'+esc(m.k)+'<br><span>'+esc(m.r||(m.c?'integrante':'ex integrante'))+(m.c||!m.r?'':' · ex')+'</span></div>'}).join('')+'</div>');
+  }
+
+  // Desafío: ¿a qué grupo pertenece este idol?
+  var puntaje={ok:0,total:0,racha:0};
+  function azar(a){return a[Math.floor(Math.random()*a.length)]}
+  function pintarQuiz(){
+    var conGrupo=K.idols.filter(function(i){return i.g.length===1&&gPorId[i.g[0]]&&!gPorId[i.g[0]].x});
+    var idol=azar(conGrupo), ok=gPorId[idol.g[0]];
+    var ops=[ok]; var tries=0;
+    while(ops.length<4&&tries<200){tries++;var g=azar(K.grupos);if(ops.indexOf(g)<0&&!g.p&&g.m.length>1)ops.push(g)}
+    ops.sort(function(){return Math.random()-.5});
+    cajaK.innerHTML='<div class="quiz"><div class="marcador">Aciertos: <b>'+puntaje.ok+'</b> de '+puntaje.total+' · Racha: '+puntaje.racha+'</div>'+
+      '<div class="q">¿A qué grupo pertenece…</div><div class="idol">'+esc(idol.n)+'</div><div class="kr">'+esc(idol.k)+'</div>'+
+      '<div class="ops">'+ops.map(function(g){return '<button class="op" data-ok="'+(g===ok?1:0)+'">'+esc(g.n)+'</button>'}).join('')+'</div>'+
+      '<p class="nota" id="res-q"></p><button class="btn s" id="sig-q" hidden>Siguiente →</button></div>';
+    cajaK.querySelector('.ops').addEventListener('click',function(e){
+      var b=e.target.closest('.op'); if(!b||this.dataset.listo) return; this.dataset.listo=1;
+      var bien=b.dataset.ok==='1'; puntaje.total++; if(bien){puntaje.ok++;puntaje.racha++}else puntaje.racha=0;
+      cajaK.querySelector('.marcador').innerHTML='Aciertos: <b>'+puntaje.ok+'</b> de '+puntaje.total+' · Racha: '+puntaje.racha;
+      this.querySelectorAll('.op').forEach(function(x){if(x.dataset.ok==='1')x.classList.add('ok');else if(x===b)x.classList.add('mal')});
+      $('res-q').innerHTML=bien?'¡Correcto! 🎉':'Era <b>'+esc(ok.n)+'</b> ('+esc(ok.a||'')+', debut '+esc(ok.d?ok.d.slice(0,4):'¿?')+').';
+      $('sig-q').hidden=false;
+    });
+    $('sig-q').addEventListener('click',pintarQuiz);
+  }
+
+  cargarAnime(false);
+})();
+</script>
+</body>
+</html>
