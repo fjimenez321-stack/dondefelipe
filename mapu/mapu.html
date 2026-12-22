@@ -203,6 +203,11 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #leu .bar i{display:block;height:100%;width:0;transition:width .6s}
 #leuC{background:linear-gradient(90deg,#3f86c9,#8fd0ff)}#leuQ{background:linear-gradient(90deg,#8a6a3a,#9fd36a)}
 #leu small{color:var(--ink2);font-size:12px}
+#bich{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,10,14,.9);padding:14px;z-index:10}
+#bich .bbox{width:min(560px,100%);max-height:94vh;overflow:auto;background:#0f171b;border:1px solid rgba(143,208,255,.4);border-top:4px solid #8fd0ff;border-radius:4px;padding:14px 16px}
+#bich h2{margin:0 0 4px;font:700 24px 'Alegreya',Georgia,serif}#bich #bS{margin:0 0 10px;color:var(--ink2);font-size:14px}
+#bich #bN{font:700 22px 'Alegreya',Georgia,serif;color:#bfe9ff;margin:6px 0}#bich #bD{font:500 18px/1.4 'Alegreya',Georgia,serif;min-height:3em}
+#bich .racts button{border-color:rgba(143,208,255,.6)}#bich #bF{min-height:1.4em;color:#cfe9b0;font-size:15px}
 </style>
 </head>
 <body>
@@ -665,7 +670,7 @@ function buildObjects(){
   let tries=0;while(items.filter(i=>i.k==='c').length<90&&tries++<4000){const x=2+rng()*(N-4),y=2+rng()*(N-4);if(free(x,y))items.push({k:'c',x,y,v:rng()<.15?1:0,ph:rng()*6})}
   for(const t of trees)if(t.a&&rng()<.8){for(let n=0;n<1+(rng()*2|0);n++){const a=rng()*6.28,d=1+rng()*.8,x=t.x+Math.cos(a)*d,y=t.y+Math.sin(a)*d*.8+.3;if(free(x,y))items.push({k:'p',x,y,a,ph:rng()*6})}}
   items.forEach((it,i)=>it.id=i);
-  placeC2();
+  placeC2();placeC2b();
   trees.sort((a,b)=>a.y-b.y);
   for(let i=0;i<80;i++)spawnWood();for(let i=0;i<60;i++)spawnStraw();
   for(let i=0;i<16;i++)spawnKollof();
@@ -950,7 +955,7 @@ function drawWisps(c){
 }
 function trialPassed(s){return !!saved.st.pass[s.id]||(s.id==='mawida'&&saved.st.tr.mawida!=null&&gatherLeft()===0)}
 function talkSpirit(s){
-  if(saved.greeted[s.id]){if(s.id==='ko'&&saved.ended&&LU.f>=1){openDialog(s.title,KO_SAD,()=>c2Note('ko'),s.hex);return}openDialog(s.title,s.after,null,s.hex);return}
+  if(saved.greeted[s.id]){if(s.id==='ko'&&saved.ended&&LU.f>=1){if(LU.f===7&&ready5()){c2Final(s);return}if(LU.f>=8){openDialog(s.title,KO_OK,null,s.hex);return}openDialog(s.title,KO_SAD,()=>c2Note('ko'),s.hex);return}openDialog(s.title,s.after,null,s.hex);return}
   const tr=TRIALS[s.id],intro=s.lines.slice(0,-1);
   if(trialPassed(s)){const pre=tr.done?[tr.done]:[];greetSpirit(s,pre);return}
   if(tr.type==='quiz'){
@@ -1023,7 +1028,7 @@ addEventListener('keydown',e=>{
   if(started&&dlg&&dlg.quiz&&/^[1-9]$/.test(k)){pickQuiz(+k-1);return}
   if(started&&(k==='e'||k===' '||k==='enter')){e.preventDefault();interact()}
   if(started&&!dlg&&k==='b')tryBuild();
-  if(k==='escape'&&dlg&&dlg.inRuka)closeRuka();
+  if(k==='escape'&&dlg&&dlg.inRuka){if(dlg.bich)closeBichos();else closeRuka()}
   if(started&&k==='m')toggleBig();
   if(k==='shift')run=true;
 });
@@ -1283,7 +1288,7 @@ function drawKuku(c){
   c.fillStyle='#2b1a10';c.beginPath();c.arc(-.05,-.71,.017,0,7);c.arc(.05,-.71,.017,0,7);c.fill();
   c.strokeStyle='#cfd5d8';c.lineWidth=.03;c.beginPath();c.arc(0,-.73,.17,Math.PI*1.1,Math.PI*1.9);c.stroke();
   c.restore();
-  const has=(!saved.intro)||(count()>=4&&!saved.ended)||(saved.ended&&LU.f===1);
+  const has=(!saved.intro)||(count()>=4&&!saved.ended)||(saved.ended&&(LU.f===1||(LU.f===4&&!LU.n.includes('kuku'))));
   if(has){const y=KUKU.y-1.25+Math.sin(T*3)*.06;c.fillStyle='#e9c98a';c.beginPath();c.moveTo(KUKU.x,y-.14);c.lineTo(KUKU.x+.1,y);c.lineTo(KUKU.x,y+.14);c.lineTo(KUKU.x-.1,y);c.closePath();c.fill()}
 }
 function drawFire(c){
@@ -1360,6 +1365,7 @@ function draw(){
   for(const d of docks)drawDock(c,d);
   for(const s of SPS)drawGroundRings(c,s);
   drawGuide(c);
+  drawC2b(c);
   for(const t of sacred){if(t.x<x0-3||t.x>x1+3||t.y<y0-3||t.y>y1+3)continue;const hd=saved.saberes.includes(t.id);
     for(let i=0;i<2;i++){const u=(T*.4+i/2+t.x*.1)%1,rr=.6+u*1.5*t.tr.s;c.strokeStyle=rgb(t.col,(1-u)*(hd?.22:.4));c.lineWidth=.05;
       c.beginPath();c.ellipse(t.x,t.y+.1,rr,rr*.5,0,0,7);c.stroke()}}
@@ -1390,7 +1396,7 @@ function draw(){
   for(const b of boats)objs.push({y:b.y-.05,k:7,o:b});if(shrine.x)objs.push({y:shrine.y,k:8});if(islet.x)objs.push({y:islet.y,k:9});
   objs.push({y:REWE.y,k:2},{y:KUKU.y,k:3},{y:FIRE.y+.1,k:4},{y:player.y,k:5});
   for(const s of SPS)objs.push({y:s.y,k:6,o:s});
-  if(saved.ended&&LU.f>=2)for(const n of npcs)if(n.machi||LU.f>=3)objs.push({y:n.y,k:10,o:n});
+  if(saved.ended&&LU.f>=2)for(const n of npcs)if(n.machi||(LU.f>=3&&(!n.late||LU.f>=6)))objs.push({y:n.y,k:10,o:n});
   if(c2.stk)objs.push({y:c2.stk.y,k:11});
   objs.sort((a,b)=>a.y-b.y);
   for(const ob of objs){
@@ -1544,7 +1550,7 @@ function updNewen(dt){
 }
 function updRes(dt){
   resT+=dt;if(resT<5)return;resT=0;let nw=0,ns=0,nk=0;for(const r of res){if(r.k==='w')nw++;else if(r.k==='k')nk++;else ns++}
-  if(nw<80)spawnWood();if(ns<60)spawnStraw();if(nk<(saved.ended&&LU.f>=1?9:16))spawnKollof();
+  if(nw<80)spawnWood();if(ns<60)spawnStraw();if(nk<(saved.ended&&LU.f>=1&&LU.q<70?9:16))spawnKollof();
 }
 
 /* ---------- construir rukas ---------- */
@@ -1826,9 +1832,9 @@ function addTreeC2(t){trees.push(t);const k=(t.x|0)*128+(t.y|0);(tgrid[k]||(tgri
 function c2Acts(){
   if(player.boat||!saved.ended||LU.f<2)return[];const out=[];
   for(const n of npcs){if(n.machi){out.push({id:'c2machi',x:n.x,y:n.y,r:2,label:'Hablar',c2:n});continue}
-    if(LU.f<3)continue;out.push({id:'c2'+n.v.id,x:n.x,y:n.y,r:2,label:LU.h.includes(n.v.id)?'Conversar':'Escuchar',c2:n})}
+    if(LU.f<3||(n.late&&LU.f<6))continue;out.push({id:'c2'+n.v.id,x:n.x,y:n.y,r:2,label:c2bPending(n)?c2bLabel(n):LU.h.includes(n.v.id)?'Conversar':'Escuchar',c2:n})}
   if(c2.pena&&LU.f>=3)out.push({id:'c2pena',x:c2.pena.x,y:c2.pena.y+.6,r:2.4,label:LU.pena?'Saludar la peña':'Acercarse con respeto',c2:{pena:1}});
-  return out}
+  return out.concat(c2bActs())}
 function startPewma(){
   $('pewma').classList.add('on');
   openDialog('Pewma · el sueño de Nawel',PEWMA,()=>{$('pewma').classList.remove('on');
@@ -1846,9 +1852,13 @@ function c2Kuku(){
     'Ve donde la machi Ayelen, junto al rewe. Ella sabrá leer tu sueño.'],()=>{LU.f=2;persist()},K);return true}
   if(LU.f===2){openDialog('Kuku · abuela',['La machi Ayelen te espera junto al rewe, pichi che.'],null,K);return true}
   if(LU.f===3){openDialog('Kuku · abuela',[heardN()>=VOICES.length?'Ya escuchaste a todos. Ahora ve donde el lonko Ñancu.':'Escucha con paciencia, también a quienes piensan distinto. Llevas '+heardN()+' de '+VOICES.length+' voces.'],null,K);return true}
-  if(LU.f===4){openDialog('Kuku · abuela',['Un trawün se prepara con tiempo. Descansa, Nawel: pronto te tocará llevar la palabra.'],null,K);return true}
+  if(LU.f===4){if(!LU.n.includes('kuku')){const N=NUTRAM.kuku;openDialog(N.who,N.lines,()=>{LU.n.push('kuku');addXP(20);persist();toast('Carpeta del leufü: nütram de la kuku ('+kimunN()+'/3).');checkAct3()},K);return true}
+    openDialog('Kuku · abuela',['Junta los nütram de doña Clara y de Rosa, y lo que midan con la doctora Isabel.'],null,K);return true}
+  if(LU.f===5||LU.f===6){openDialog('Kuku · abuela',[LU.f===5?'La carpeta está lista. Llévasela al lonko.':'Un werken camina mucho y habla con todos. Anda, Nawel.'],null,K);return true}
+  if(LU.f===7){openDialog('Kuku · abuela',['Lo que se rompe en años se sana en años, pichi che. Cada árbol en la ribera cuenta.'],null,K);return true}
   return false}
 function talkC2(n){
+  if(talkC2b(n))return;
   if(n.pena){const first=!LU.pena;
     openDialog('La peña de las cuevas',first?PENA_LINES:['Saludas otra vez a la peña: mari mari. El agua sigue sonando adentro.'],()=>{if(first){LU.pena=1;c2Note('pena');addXP(20,c2.pena.x,c2.pena.y-1);toast('Carpeta del leufü: guardaste lo que se sabe de la peña de las cuevas.')}persist()},'#cfd5d8');return}
   const v=n.v;
@@ -1886,18 +1896,19 @@ function lonkoFinal(v){
   openDialog(v.title,['Escuchaste a todos, Nawel, hasta a quienes no piensan como nosotros. Eso es más difícil que hablar.',d,
     'Ahora hay que hacer lo que hacían los antiguos cuando pasaba algo grande: un trawün, una gran reunión junto al rewe. Que vengan las otras lof, don Hernán, la doctora Isabel. Que todos hablen.',
     'Para eso necesitamos un werken, alguien que lleve la palabra de lof en lof. Prepárate, Nawel.'],
-    ()=>{LU.f=4;learn(['trawün','werken']);persist();setTimeout(()=>toast('Fin del Acto 2. El trawün y la Carpeta del leufü completa llegan en la próxima versión de Mapu.'),5000)},v.hex);
+    ()=>{LU.f=4;learn(['trawün','werken']);persist();setTimeout(()=>toast('Acto 3: pide nütram a los mayores y muestrea el río con la doctora Isabel para completar la Carpeta del leufü.'),5000)},v.hex);
 }
 function c2Guide(){
-  if(!saved.ended||LU.f<1||LU.f>=4||player.boat)return null;const col=[127,196,232];
+  if(!saved.ended||LU.f<1||LU.f>=8||player.boat)return null;if(LU.f>=4)return c2bGuide();const col=[127,196,232];
   if(LU.f===1)return{x:KUKU.x,y:KUKU.y,t:'Cuéntale tu pewma a la kuku',col:[233,201,138]};
   const m=npcs.find(n=>n.machi);
   if(LU.f===2&&m)return{x:m.x,y:m.y,t:'Busca a la machi Ayelen junto al rewe',col:[199,166,255]};
   if(heardN()>=VOICES.length){const l=npcs.find(n=>n.v.id==='lonko');return l?{x:l.x,y:l.y,t:'Vuelve donde el lonko Ñancu',col:[233,201,138]}:null}
-  const left=npcs.filter(n=>!n.machi&&!LU.h.includes(n.v.id));
+  const left=npcs.filter(n=>!n.machi&&!n.late&&!LU.h.includes(n.v.id));
   const t=near(left);return t?{x:t.x,y:t.y,t:'Escucha a '+t.v.name,col}:null}
 function updC2(dt){
   if(!started)return;
+  updC2b();
   if(saved.ended&&LU.f===0&&!dlg&&!ev.type&&!rukaOpen&&saved.intro){leuT+=dt;if(leuT>22){leuT=0;startPewma()}}
   c2T+=dt;if(c2T<.5)return;c2T=0;renderLeu();
 }
@@ -1908,7 +1919,7 @@ function carpetaHTML(){
   const it=VOICES.filter(v=>LU.h.includes(v.id)).map(v=>`<dt>${v.name}</dt><dd>${v.note}</dd>`);
   if(LU.pena)it.push('<dt>La peña de las cuevas</dt><dd>Lugar de significado: los mayores dicen que ahí vive un ngen. El embalse la dejaría bajo el agua.</dd>');
   if(LU.h.includes('ko'))it.push('<dt>Ngen-Ko</dt><dd>El agua está cansada: pide que escuchen a todos y que también la escuchen a ella.</dd>');
-  return '<h3>Carpeta del leufü</h3><dd>Voces escuchadas: '+heardN()+'/'+VOICES.length+'. Personas, empresas y lugares de este capítulo son ficticios, inspirados en conflictos reales por el agua en el sur de Chile.</dd>'+it.join('')}
+  return '<h3>Carpeta del leufü</h3><dd>Voces escuchadas: '+heardN()+'/'+VOICES.length+'. Personas, empresas y lugares de este capítulo son ficticios, inspirados en conflictos reales por el agua en el sur de Chile.</dd>'+it.join('')+carpetaHTMLb()}
 function leuTint(c,x0,y0,x1,y1,pw,ph,sx,sy,ex,ey,dx,dy,dw,dh){
   if(!saved.ended||LU.f<1)return;const k=(100-LU.q)/100*.8;if(k<.02)return;
   if(!wc3||wc3.width!==pw||wc3.height!==ph){wc3=document.createElement('canvas');wc3.width=pw;wc3.height=ph}
@@ -1934,7 +1945,7 @@ function drawNpc(c,n){
   if(L.cap){c.fillStyle=L.cap;c.beginPath();c.arc(0,-.96,.17,Math.PI,0);c.fill();c.fillRect(0,-.98,.24,.04)}
   c.fillStyle='#2b1a10';c.beginPath();c.arc(-.05,-.86,.017,0,7);c.arc(.05,-.86,.017,0,7);c.fill();
   c.restore();
-  const show=n.machi?LU.f===2:(LU.f===3&&(!LU.h.includes(n.v.id)||(n.v.id==='lonko'&&heardN()>=VOICES.length)));
+  const show=(n.machi?LU.f===2:(LU.f===3&&!n.late&&(!LU.h.includes(n.v.id)||(n.v.id==='lonko'&&heardN()>=VOICES.length))))||c2bPending(n);
   if(show){const y=n.y-1.45+Math.sin(T*3+n.x)*.06;c.fillStyle=n.v.hex;c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=.03;c.beginPath();c.moveTo(n.x,y-.14);c.lineTo(n.x+.1,y);c.lineTo(n.x,y+.14);c.lineTo(n.x-.1,y);c.closePath();c.fill();c.stroke()}
 }
 function drawStakes(c){const s=c2.stk;if(!s||!saved.ended||LU.f<1)return;
@@ -1942,6 +1953,226 @@ function drawStakes(c){const s=c2.stk;if(!s||!saved.ended||LU.f<1)return;
     c.fillStyle='#ff7a1a';c.beginPath();c.moveTo(x+.03,y-.6);c.lineTo(x+.26,y-.53+Math.sin(T*4+i)*.03);c.lineTo(x+.03,y-.46);c.closePath();c.fill()}
   c.fillStyle='#6a5a44';c.fillRect(s.x+2.3,s.y-.75,.06,.75);c.fillStyle='#f2f2ee';c.fillRect(s.x+1.95,s.y-1.15,.78,.45);
   c.fillStyle='#2a5a8a';c.fillRect(s.x+1.99,s.y-1.1,.7,.08);c.fillStyle='#555';for(let k=0;k<3;k++)c.fillRect(s.x+2.02,s.y-.97+k*.08,.6-k*.12,.035)}
+
+/* ---------- Capítulo 2 · actos 3 a 5: carpeta, trawün y sanar lento ---------- */
+for(const [k,v] of Object.entries({n:[],red:0,sm:{},inv:[],cam:-1,jd:-1,pt:0,pl:[],men:0,hum:0,fin:''}))if(LU[k]==null)LU[k]=v;
+const NUTRAM={
+ kuku:{who:'Kuku · abuela',hex:'#e9c98a',name:'La kuku',lines:['¿Un nütram del leufü? Siéntate, pichi che.',
+   'Cuando yo era niña, el estero corría todo el verano. Los niños nos bañábamos en la poza grande junto a la peña, y mi mamá lavaba lana en la orilla.',
+   'Después llegaron los pinos a las lomas. Al principio no pasó nada. A los años, el agua empezó a faltar en febrero.',
+   'Anota eso, Nawel: la memoria también es una medida.'],note:'Hace sesenta años el estero corría todo el verano; el agua empezó a faltar años después de que plantaron pinos en las lomas.'},
+ clara:{name:'Doña Clara',lines:['Te cuento lo que contaba mi abuelo.',
+   'La challwa subía por el leufü hasta el lago, a poner sus huevos. La gente esperaba esa época, y antes de pescar se pedía permiso al agua.',
+   'Si ponen un muro en el río, la challwa ya no sube. Y si no sube, tampoco vuelve.'],note:'Los peces subían por el leufü hasta el lago; un muro en el río les cortaría el camino.'},
+ rosa:{name:'Rosa',lines:['Mi abuela me enseñó dónde crecía cada lawen: el matico en la ladera, el natre junto al menoko.',
+   'Me decía: el lawen no se arranca, se pide. Y se deja que vuelva.',
+   'Hoy sé de memoria los lugares donde ya no vuelve. Esa también es una lista para tu carpeta.'],note:'Los lawen crecían en lugares precisos; hoy hay sitios donde ya no vuelven.'}};
+const BICHOS={ef:['Larva de efímera','Tiene tres colitas largas y branquias como hojitas a los costados.',1],
+ pl:['Larva de plecóptero','Tiene dos colitas y patas fuertes; se agarra a las piedras donde el agua corre.',1],
+ tr:['Larva de tricóptero','Se construye un tubito de piedritas o palitos para protegerse.',1],
+ pa:['Pancora','Un pequeño crustáceo nativo; vive bajo piedras en agua limpia.',1],
+ qu:['Larva de quironómido','Una larva roja de mosquito; aguanta agua con poco oxígeno.',0],
+ sa:['Sanguijuela','Un gusano plano que se estira y se encoge.',0],
+ ol:['Gusano oligoqueto','Parecido a una lombriz; vive enterrado en el barro.',0],
+ ca:['Caracol de agua','Algunos respiran aire en la superficie y resisten agua turbia.',0]};
+const MUESTRAS={a:{name:'Orilla del lago, bajo el bosque de ribera',list:['ef','pl','tr','pa','qu','ca']},b:{name:'Estero junto a las estacas',list:['qu','sa','ol','ca','qu','ef']}};
+const INVITE={
+ clara:['Un trawün… Hace años que no se hace uno tan grande. Allá estaremos, con la gente de la desembocadura.'],
+ hernan:['¿Yo, invitado a un trawün? Es un honor, Nawel. Llevo el mate y escucho con respeto.'],
+ isabel:['Claro que voy. Llevo los resultados de las muestras, pero voy sobre todo a escuchar.'],
+ antonia:['Mari mari, Nawel. Soy Antonia, werken de la lof del pewen, allá arriba en la cordillera.','El agua que baja al leufü nace en nuestras montañas. Lo que les pasa a ustedes nos pasa a nosotros. Iremos al trawün.'],
+ matias:['¿Me invitas a mí? ¿Aunque quiera el trabajo?','…Está bien. Voy, si me dejan hablar. Si me escuchan, yo también escucho.']};
+const ANTONIA={id:'antonia',name:'Antonia, werken pewenche',title:'Antonia · werken de la lof del pewen',at:[58,33],hex:'#ffaa50',look:{robe:'#5a2e2e',acc:'#e0d0a8',scarf:'#7a3a3a',hair:'#15110f'}};
+const PLANTS=['arrayán','foye','maqui','temu','arrayán','maqui'];
+const c2s={samp:{},spots:[],hum:null};
+const kimunN=()=>['kuku','clara','rosa'].filter(k=>LU.n.includes(k)).length;
+const sampN=()=>Object.keys(LU.sm).length;
+const fuerza=()=>LU.inv.length+(kimunN()>=3&&sampN()>=2?2:0)+(LU.dec===2?1:0)+(LU.jd===0?1:0);
+const ready5=()=>LU.pl.length>=PLANTS.length&&(LU.men||LU.hum);
+function leuAdj(dc,dq){LU.c=cl(LU.c+dc,0,100);LU.q=cl(LU.q+dq,0,100);renderLeu();
+  const t=[dc?'caudal '+(dc>0?'+':'')+dc:'',dq?'calidad '+(dq>0?'+':'')+dq:''].filter(Boolean).join(' · ');
+  if(t)floats.push({x:player.x,y:player.y-1.2,t:0,text:'Leufü: '+t,col:'#8fd0ff'})}
+/* lugares del acto 3 y 5 (se calculan una vez, sin tocar el capítulo 1) */
+function placeC2b(){
+  const ok=(x,y,lo,hi)=>{const e=elevAt(x,y);if(e<lo||e>hi)return false;
+    for(const n of npcs)if(Math.hypot(n.x-x,n.y-y)<2)return false;
+    const cx=x|0,cy=y|0;for(let j=cy-1;j<=cy+1;j++)for(let i=cx-1;i<=cx+1;i++){const a=tgrid[i*128+j];if(a)for(const t of a)if(Math.hypot(t.x-x,t.y-y)<t.r+.6)return false}
+    for(const s of SPS)if(Math.hypot(s.x-x,s.y-y)<2.5)return false;return true};
+  const near3=(x,y,f)=>{for(let r=0;r<12;r+=.5)for(let a=0;a<6.28;a+=.35){const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(f(px,py))return{x:px,y:py}}return null};
+  const ko=SPS.find(s=>s.id==='ko');
+  c2s.samp.a=near3(ko.x-2.5,ko.y+1.5,(x,y)=>ok(x,y,.345,.40));
+  c2s.samp.b=c2.stk?near3(c2.stk.x+.5,c2.stk.y+1.6,(x,y)=>ok(x,y,.345,.40)&&Math.hypot(x-c2.stk.x,y-c2.stk.y)>1.5):null;
+  // seis lugares de ribera para el mingako
+  for(let a=0;a<6.28&&c2s.spots.length<PLANTS.length;a+=.18){for(let r=6;r<16;r+=.4){const x=LAKE.x+Math.cos(a)*r,y=LAKE.y+Math.sin(a)*r*.9;
+      if(x<16)continue;if(ok(x,y,.35,.41)&&c2s.spots.every(s=>Math.hypot(s.x-x,s.y-y)>3.2)&&Object.values(c2s.samp).every(s=>!s||Math.hypot(s.x-x,s.y-y)>2)){c2s.spots.push({x,y});break}}}
+  if(c2.pena)c2s.hum=near3(c2.pena.x+.5,c2.pena.y+2.2,(x,y)=>ok(x,y,.34,.40)&&Math.hypot(x-c2.pena.x,y-c2.pena.y)>1.6);
+  const p=near3(ANTONIA.at[0],ANTONIA.at[1],(x,y)=>ok(x,y,.42,.75));if(p)npcs.push({x:p.x,y:p.y,v:ANTONIA,late:1});
+}
+function c2bActs(){
+  const out=[];if(player.boat||!saved.ended)return out;
+  if(LU.f===4&&LU.red){for(const k of ['a','b'])if(c2s.samp[k]&&LU.sm[k]==null)out.push({id:'c2s'+k,x:c2s.samp[k].x,y:c2s.samp[k].y,r:1.9,label:'Muestrear bichitos',c2:{samp:k}})}
+  if(LU.f===7){c2s.spots.forEach((s,i)=>{if(!LU.pl.includes(i))out.push({id:'c2p'+i,x:s.x,y:s.y,r:1.8,label:LU.pt>LU.pl.length?'Plantar '+PLANTS[LU.pl.length]:'Lugar para plantar',c2:{plant:i}})});
+    if(c2s.hum&&!LU.hum)out.push({id:'c2hum',x:c2s.hum.x,y:c2s.hum.y,r:2,label:'Plantar totora (8 paja)',c2:{hum:1}})}
+  return out}
+/* minijuego: muestreo de bichitos */
+let bichSt=null;
+function openBichos(site){
+  let el=$('bich');
+  if(!el){el=document.createElement('div');el.id='bich';el.innerHTML='<div class="bbox"><h2 id="bT">Muestreo de bichitos</h2><p id="bS"></p><div id="bN"></div><p id="bD"></p><div class="racts" id="bA"></div><p id="bF"></p></div>';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();bichPick(b.dataset.a)})}
+  const L=MUESTRAS[site].list.slice();for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}
+  bichSt={site,L,i:0,sens:0,wrong:0,fb:''};dlg={who:'',lines:[''],i:0,ch:0,inRuka:true,bich:true};
+  actEl.style.display='none';runEl.style.display='none';hideJoy();joy=null;el.style.display='flex';bichRender()}
+function bichRender(){const s=bichSt,m=MUESTRAS[s.site];
+  $('bS').textContent=m.name+(s.i<s.L.length?' · bichito '+(s.i+1)+' de '+s.L.length:'');
+  if(s.i<s.L.length){const b=BICHOS[s.L[s.i]];$('bN').textContent=b[0];$('bD').textContent=b[1];
+    $('bA').innerHTML='<button data-a="1">Sensible: necesita agua limpia</button><button data-a="0">Tolerante: resiste agua turbia</button>';$('bF').textContent=s.fb}
+  else{const pct=Math.round(s.sens/s.L.length*100);$('bN').textContent='Índice: '+pct+' % de bichitos sensibles';
+    $('bD').textContent=(pct>=50?'Aquí el agua todavía está sana: muchos bichitos sensibles.':'Aquí el agua está enferma: casi solo bichitos tolerantes.')+' Mirada de la ciencia: así se evalúan ríos de verdad, contando efímeras, plecópteros y tricópteros en una muestra del fondo.';
+    $('bA').innerHTML='<button data-a="ok">Guardar en la Carpeta del leufü</button>';$('bF').textContent=s.fb}}
+function bichPick(a){const s=bichSt;if(!s)return;
+  if(a==='ok'){const pct=Math.round(s.sens/s.L.length*100);LU.sm[s.site]=pct;closeBichos();addXP(30);persist();
+    toast('Carpeta del leufü: muestra guardada ('+pct+' % sensibles).');checkAct3();return}
+  const b=BICHOS[s.L[s.i]],sens=b[2]===1;if(sens)s.sens++;
+  s.fb=(+a===b[2])?'Bien: '+b[0].toLowerCase()+(sens?' es sensible.':' es tolerante.'):'Mira otra vez: '+b[0].toLowerCase()+(sens?' es sensible, solo vive en agua limpia.':' es tolerante, aguanta agua turbia.');
+  if(+a!==b[2])s.wrong++;s.i++;bichRender()}
+function closeBichos(){const el=$('bich');if(el)el.style.display='none';bichSt=null;dlg=null}
+function checkAct3(){if(LU.f===4&&kimunN()>=3&&sampN()>=2){LU.f=5;persist();setTimeout(()=>toast('La Carpeta del leufü está completa: kimün y ciencia. Llévasela al lonko Ñancu.'),4800)}}
+/* diálogos de los actos 3 a 5: devuelve true si se encargó */
+function talkC2b(n){
+  if(n.samp){openBichos(n.samp);return true}
+  if(n.plant!=null){if(LU.pt<=LU.pl.length){openDialog('Ribera del lago',['Aquí cabe un árbol nativo. Pídele plántulas a Rosa, la lawentuchefe.'],null,'#9fd36a');return true}
+    const sp=PLANTS[LU.pl.length];LU.pl.push(n.plant);leuAdj(1,4);addXP(10);persist();
+    toast('Plantaste un '+sp+' en la ribera ('+LU.pl.length+'/'+PLANTS.length+'). Mirada de la ciencia: sus raíces sujetan la orilla y su sombra enfría el agua.');
+    if(LU.pl.length===PLANTS.length)setTimeout(()=>toast(ready5()?'La ribera tiene sus seis árboles. Ve donde Ngen-Ko, en la orilla del lago.':'La ribera tiene sus seis árboles. Falta cuidar el agua: el humedal de totora o el cerco del menoko.'),4600);return true}
+  if(n.hum){if(saved.straw<8){openDialog('Junto a la peña',['Aquí se podría plantar totora para que el barro se quede antes de llegar al lago. Necesitas 8 de paja (la totora crece en la orilla del lago).'],null,'#9fd36a');return true}
+    saved.straw-=8;LU.hum=1;renderRes();leuAdj(0,10);addXP(30);persist();
+    openDialog('Humedal de totora',['Entre todos plantan totora y junquillo junto al estero.','Mirada de la ciencia: las plantas de humedal frenan el agua, dejan que el barro se asiente y sus raíces atrapan parte de la contaminación. Se llama fitorremediación.'],()=>{if(ready5())toast('Ve donde Ngen-Ko, en la orilla del lago.')},'#9fd36a');return true}
+  const v=n.v;if(!v)return false;
+  if(LU.f===4){
+    if(NUTRAM[v.id]&&!LU.n.includes(v.id)){const N=NUTRAM[v.id];openDialog(v.title,N.lines,()=>{LU.n.push(v.id);addXP(20,n.x,n.y-1);persist();toast('Carpeta del leufü: nütram de '+N.name+' ('+kimunN()+'/3).');checkAct3()},v.hex);return true}
+    if(v.id==='isabel'&&!LU.red){openDialog(v.title,['¡Volviste! Toma esta red de patada. Se pone en el fondo, se remueven las piedras con el pie y la corriente lleva los bichitos a la red.',
+      'Hagamos dos muestras: una en la orilla del lago, bajo el bosque de ribera, y otra en el estero junto a las estacas. Así podemos comparar.',
+      'Y no olvides los nütram de los mayores: la kuku, doña Clara y Rosa saben cómo era el río antes.'],()=>{LU.red=1;persist();toast('Muestrea en los dos lugares marcados con un anillo azul.')},v.hex);return true}
+    if(v.id==='lonko'){openDialog(v.title,['Junta la carpeta, Nawel: los nütram de los mayores y lo que mida la doctora Isabel. Con eso vamos al trawün.'],null,v.hex);return true}
+  }
+  if(LU.f===5&&v.id==='lonko'){openDialog(v.title,['Mira esto: lo que contaban los mayores y lo que midieron los bichitos dicen lo mismo. El agua está enferma donde se tocó el bosque y el río.',
+     'Desde hoy eres werken, Nawel. Lleva la palabra: invita al trawün a doña Clara, a don Hernán, a la doctora Isabel y a la lof del pewen, allá en la cordillera.',
+     'Y a tu primo Matías. Un trawün sin los que piensan distinto no sirve. Con tres que vengan ya podemos hacerlo; cuantos más vengan, más fuerza tiene la palabra.'],
+     ()=>{LU.f=6;persist();toast('Eres werken. Invita al trawün: doña Clara, don Hernán, Isabel, Antonia (lof del pewen) y Matías.')},v.hex);return true}
+  if(LU.f===6){
+    if(INVITE[v.id]&&!LU.inv.includes(v.id)){openDialog(v.title,INVITE[v.id],()=>{LU.inv.push(v.id);addXP(15,n.x,n.y-1);persist();
+       toast('Invitación aceptada ('+LU.inv.length+'/5).'+(LU.inv.length===3?' Ya puedes avisar al lonko para empezar el trawün.':''))},v.hex);return true}
+    if(v.id==='lonko'){if(LU.inv.length<3){openDialog(v.title,['Todavía son pocos, Nawel. Llevas '+LU.inv.length+' de al menos 3 invitaciones.'],null,v.hex);return true}
+      if(LU.inv.length<5){openChoice(v.title,v.hex,'Han aceptado '+LU.inv.length+' de 5. ¿Empezamos el trawün?',['Sí, empecemos ahora','Primero invito a los que faltan'],i=>{if(i===0)trawun()});return true}
+      trawun();return true}
+  }
+  if(LU.f===7){
+    if(v.id==='rosa'){
+      if(!LU.pt){openDialog(v.title,['Para sanar la ribera hay que devolverle sus árboles. Toma estas plántulas que cuidé en mi huerta: arrayán, foye, maqui y temu.','Plántalas en la orilla del lago, en los lugares que te mostré. Cada una que prende es un mingako con el agua.'],()=>{LU.pt=PLANTS.length;persist();toast('Recibiste 6 plántulas nativas. Plántalas en la ribera del lago.')},v.hex);return true}
+      if(!LU.men){if(saved.wood<6){openDialog(v.title,['El menoko necesita un cerco de ramas para que los animales no lo pisoteen. Tráeme 6 de madera, de ramas caídas.'],null,v.hex);return true}
+        openChoice(v.title,v.hex,'¿Cercamos el menoko con 6 de madera?',['Sí, cerquémoslo','Ahora no'],i=>{if(i)return;saved.wood-=6;LU.men=1;renderRes();leuAdj(6,2);addXP(30);persist();
+          openDialog(v.title,['Con el cerco, el agua del menoko vuelve a juntarse y el natre va a volver de a poco. Gracias, Nawel.'],()=>{if(ready5())toast('Ve donde Ngen-Ko, en la orilla del lago.')},v.hex)});return true}
+    }
+    if(v.id==='jorge'&&LU.jd<0){openChoice(v.title,v.hex,'¿Qué le pides a Jorge para la forestal?',['Que devuelvan bosque nativo a las quebradas y la ribera','Un acuerdo para no tocar el menoko','Nada; no va a servir'],i=>{LU.jd=i;
+        const r=[fuerza()>=4?['Después del trawün, la empresa no quiere quedar mal. Aceptaron dejar las quebradas para bosque nativo cuando cosechen.','Yo mismo voy a plantar ahí. Mi papá habría estado contento.']:['Lo voy a plantear, Nawel. No te prometo nada, pero lo voy a plantear.'],
+          ['Eso sí puedo asegurarlo: nadie de la cuadrilla va a pasar con máquinas por el menoko.'],['Como quieras. Si cambias de idea, aquí estoy.']][i];
+        if(i===0)leuAdj(fuerza()>=4?12:6,2);if(i===1)leuAdj(5,0);persist();openDialog(v.title,r,null,v.hex)});return true}
+  }
+  return false}
+function trawun(){
+  const has=id=>LU.inv.includes(id),L=['El trawün se hace junto al rewe. Llegan familias de varias lof; hay mate, sopaipillas y mucha conversación.',
+   'El lonko Ñancu abre la reunión: "Que nadie se quede sin hablar. Aquí se decide entre todos."',
+   'Nawel lee la Carpeta del leufü: los nütram de los mayores y los bichitos que midió con la doctora Isabel. Todos escuchan en silencio.'];
+  if(has('clara'))L.push('Doña Clara: "Lo que se hace arriba llega abajo. Las lof de la desembocadura estamos con ustedes."');
+  if(has('antonia'))L.push('Antonia, de la lof del pewen: "El agua nace en nuestras montañas. Este río es de muchas lof, no de una empresa."');
+  if(has('hernan'))L.push('Don Hernán: "No soy mapuche, pero el agua no alcanza para nadie. Cuenten conmigo."');
+  if(has('isabel'))L.push('Isabel: "Los datos dicen lo mismo que los mayores. Puedo explicar los resultados donde haga falta."');
+  if(has('matias'))L.push(LU.dec===1?'Matías: "Me dolió que dijeran que no sin preguntarnos. Pero si me escuchan, yo también estoy con el río."':'Matías: "Yo quería ese trabajo. Pero hoy entendí que el río no se recupera si nos peleamos entre nosotros."');
+  L.push('La machi Ayelen: "El az mapu nos pide pedir permiso, devolver y no tomar más de lo necesario. Decidan pensando en los que vienen."');
+  openDialog('Trawün junto al rewe',L,()=>openChoice('Lonko Ñancu','#e9c98a','Fuerza del trawün: '+fuerza()+'. ¿Qué camino propone Nawel?',
+   ['Seguir la vía institucional: consulta indígena y denuncia ambiental, con la carpeta como prueba','Una alianza amplia: lof, vecinos y universidad juntos, conversando con la empresa','Recuperar el terreno de la peña para impedir las obras'],i=>{
+    LU.cam=i;LU.f=7;
+    const R=[['El trawün acuerda pedir la consulta indígena y presentar la carpeta ante las autoridades ambientales.','Es un camino lento. Pero las pruebas son sólidas, y ahora el proyecto tendrá que escuchar a las comunidades.'],
+      ['El trawün acuerda formar una mesa del leufü: lof, vecinos, la universidad y quien quiera sumarse.','Hay que ceder y escuchar mucho. Pero así nadie puede decir que es solo un grupo el que se opone.'],
+      ['Algunos jóvenes ocupan el terreno de la peña, como han hecho otras comunidades en conflictos reales. Las máquinas se detienen.','Pero llegan carabineros, hay detenidos, y en la lof hay familias que dejan de hablarse. Nawel lleva agua y comida a la peña y sigue escuchando a todos.']][i];
+    saved.pe+=[20,30,-20][i];
+    openDialog('Trawün junto al rewe',R.concat(['Mientras tanto, el río necesita cuidado ahora: árboles en la ribera, el menoko protegido, un humedal que filtre el barro. Eso se hace con las manos, en mingako.']),
+     ()=>{learn(['mingako']);persist();toast('Acto 5: sanar lento. Pide plántulas a Rosa, planta en la ribera y cuida el agua.')},'#e9c98a')}),'#e9c98a');
+}
+const KO_FINAL={
+ A:['Paula, de Hidroeléctrica Aguas Claras, llega con una carta: la empresa desiste del proyecto, renuncia a sus derechos de agua y devolverá el terreno de la peña a las comunidades.','"No fue fácil explicarlo arriba", dice Paula. "Pero la carpeta y el trawün mostraron que aquí había algo que no se podía medir solo en megawatts."'],
+ B:['La central queda congelada: se abre una mediación larga entre la empresa y las comunidades, sin fecha de término.','Nadie ganó del todo. Pero el río sigue corriendo, y la lof sigue conversando.'],
+ C:['Las obras se detienen y la empresa se retira por ahora. Pero el costo fue alto: hubo detenidos, y Matías se fue a trabajar a la ciudad.','En la lof algunas heridas tardarán en cerrar. El río mejora solo donde se cuidó.']};
+function c2Final(s){
+  const f=LU.cam===2?'C':(LU.cam===0?(fuerza()>=6?'A':'B'):(fuerza()>=5?'A':'B'));LU.fin=f;
+  const dc={A:15,B:6,C:10}[f];
+  openDialog('El leufü',KO_FINAL[f],()=>{leuAdj(dc,4);
+    openDialog(s.title,['Nawel… escucha. El agua vuelve a cantar en la ribera.',
+     'No me salvaste tú solo. Te escuchaste con otros, y los otros te escucharon. Eso también es küme mongen.',
+     'El agua recuerda a quien la saluda, y también a quien la hiere. Sigue cuidándome, y yo seguiré cuidándolos.'],
+     ()=>{LU.f=8;persist();banner('Fin del capítulo 2 · El leufü enfermo','#7fc4e8');
+       setTimeout(()=>toast('Final '+({A:'"El río vuelve a la lof"',B:'"Una mediación larga"',C:'"Detener las obras, a un costo alto"'}[f])+'. Gracias por jugar el capítulo 2 de Mapu.'),4600)},s.hex)},C2HEX);
+}
+const KO_OK=['El agua está más clara cuando la cuidan entre todos. Vuelve cuando quieras escuchar.'];
+let prevStorm=false;
+function updC2b(){
+  const st=ev.type==='storm';
+  if(prevStorm&&!st&&saved.ended&&LU.f>=1&&LU.f<8&&LU.pl.length<PLANTS.length&&!LU.hum){LU.q=Math.max(30,LU.q-3);renderLeu();persist();
+    setTimeout(()=>toast('El temporal arrastró barro desde las lomas taladas al leufü (calidad −3). Una ribera con árboles lo frena.'),4800)}
+  prevStorm=st}
+function c2bPending(n){const v=n.v;if(!v)return false;
+  if(LU.f===4)return (NUTRAM[v.id]&&!LU.n.includes(v.id))||(v.id==='isabel'&&!LU.red);
+  if(LU.f===5)return v.id==='lonko';
+  if(LU.f===6)return (INVITE[v.id]&&!LU.inv.includes(v.id))||(v.id==='lonko'&&LU.inv.length>=3);
+  if(LU.f===7)return (v.id==='rosa'&&(!LU.pt||!LU.men))||(v.id==='jorge'&&LU.jd<0);
+  return false}
+function c2bGuide(){
+  const col=[127,196,232];
+  if(LU.f===4){
+    if(!LU.red){const i=npcs.find(n=>n.v.id==='isabel');if(i)return{x:i.x,y:i.y,t:'Busca a Isabel para aprender a muestrear',col}}
+    const nk=['clara','rosa'].filter(k=>!LU.n.includes(k)).map(k=>npcs.find(n=>n.v.id===k)).filter(Boolean);
+    const cand=nk.map(n=>({x:n.x,y:n.y,t:'Pide un nütram a '+n.v.name}));
+    if(!LU.n.includes('kuku'))cand.push({x:KUKU.x,y:KUKU.y,t:'Pide un nütram a la kuku'});
+    for(const k of ['a','b'])if(c2s.samp[k]&&LU.sm[k]==null)cand.push({x:c2s.samp[k].x,y:c2s.samp[k].y,t:'Muestrea bichitos: '+MUESTRAS[k].name.toLowerCase()});
+    const t=near(cand);return t?Object.assign(t,{col}):null}
+  if(LU.f===5){const l=npcs.find(n=>n.v.id==='lonko');return l?{x:l.x,y:l.y,t:'Lleva la carpeta al lonko Ñancu',col:[233,201,138]}:null}
+  if(LU.f===6){const left=npcs.filter(n=>INVITE[n.v.id]&&!LU.inv.includes(n.v.id));
+    if(LU.inv.length>=3&&!left.length||LU.inv.length>=5){const l=npcs.find(n=>n.v.id==='lonko');return{x:l.x,y:l.y,t:'Avísale al lonko: empieza el trawün',col:[233,201,138]}}
+    const t=near(left);return t?{x:t.x,y:t.y,t:'Invita al trawün a '+t.v.name+(LU.inv.length>=3?' (o avisa al lonko)':''),col}:null}
+  if(LU.f===7){
+    if(ready5()){const k=SPS.find(s=>s.id==='ko');return{x:k.x,y:k.y,t:'Ve donde Ngen-Ko',col:k.col}}
+    const r=npcs.find(n=>n.v.id==='rosa');
+    if(!LU.pt&&r)return{x:r.x,y:r.y,t:'Pide plántulas nativas a Rosa',col};
+    const cand=c2s.spots.map((s,i)=>LU.pl.includes(i)?null:{x:s.x,y:s.y,t:'Planta un árbol nativo en la ribera'}).filter(Boolean);
+    if(!cand.length){if(c2s.hum)cand.push({x:c2s.hum.x,y:c2s.hum.y,t:'Planta totora junto a la peña (8 paja)'});if(r)cand.push({x:r.x,y:r.y,t:'Cerca el menoko con Rosa (6 madera)'})}
+    const t=near(cand);return t?Object.assign(t,{col}):null}
+  return null}
+function drawC2b(c){
+  if(!saved.ended)return;
+  if(LU.f===4&&LU.red)for(const k of ['a','b']){const s=c2s.samp[k];if(!s||LU.sm[k]!=null)continue;const u=(T*.5)%1;c.strokeStyle=`rgba(143,208,255,${1-u})`;c.lineWidth=.06;c.beginPath();c.ellipse(s.x,s.y,.5+u*.8,(.5+u*.8)*.5,0,0,7);c.stroke()}
+  c2s.spots.forEach((s,i)=>{if(LU.pl.includes(i)){c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(s.x+.05,s.y+.04,.35,.12,0,0,7);c.fill();
+      c.fillStyle='#5b3a22';c.fillRect(s.x-.04,s.y-.55,.08,.55);c.fillStyle=['#3f7a3a','#5a8a4a','#2f6a3a'][i%3];c.beginPath();c.arc(s.x,s.y-.7,.32,0,7);c.arc(s.x-.2,s.y-.5,.22,0,7);c.arc(s.x+.2,s.y-.52,.22,0,7);c.fill()}
+    else if(LU.f===7&&LU.pt){c.strokeStyle='rgba(159,211,106,.8)';c.lineWidth=.05;c.setLineDash([.12,.1]);c.beginPath();c.ellipse(s.x,s.y,.45,.22,0,0,7);c.stroke();c.setLineDash([])}});
+  if(c2s.hum&&(LU.hum||LU.f===7)){const h=c2s.hum;if(LU.hum){for(let i=0;i<9;i++){const x=h.x+(i%3-1)*.35+Math.sin(i)*.08,y=h.y+((i/3|0)-1)*.22;c.strokeStyle='#6a8a3a';c.lineWidth=.05;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(T*1.5+i)*.05,y-.6);c.stroke();c.fillStyle='#7a5a30';c.fillRect(x-.03,y-.62,.06,.14)}}
+    else{c.strokeStyle='rgba(159,211,106,.7)';c.lineWidth=.05;c.setLineDash([.12,.1]);c.beginPath();c.ellipse(h.x,h.y,.7,.32,0,0,7);c.stroke();c.setLineDash([])}}
+  if(LU.men){const r=npcs.find(n=>n.v.id==='rosa');if(r){c.strokeStyle='#8a6a44';c.lineWidth=.05;for(let i=0;i<8;i++){const a=i/8*6.28,x=r.x+1.4+Math.cos(a)*.9,y=r.y+.3+Math.sin(a)*.45;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-.35);c.stroke()}
+    c.beginPath();c.ellipse(r.x+1.4,r.y+.12,.9,.45,0,0,7);c.stroke()}}
+}
+function carpetaHTMLb(){
+  if(!saved.ended||LU.f<4)return'';let h='';
+  const nt=['kuku','clara','rosa'].filter(k=>LU.n.includes(k)).map(k=>`<dt>Nütram de ${NUTRAM[k].name.toLowerCase()==='la kuku'?'la kuku':NUTRAM[k].name}</dt><dd>${NUTRAM[k].note}</dd>`);
+  if(nt.length)h+='<h3>Kimün de los mayores</h3>'+nt.join('');
+  const sm=Object.keys(LU.sm).map(k=>`<dt>${MUESTRAS[k].name}</dt><dd>${LU.sm[k]} % de bichitos sensibles (efímeras, plecópteros, tricópteros, pancoras).</dd>`);
+  if(sm.length)h+='<h3>Ciencia: bioindicadores</h3>'+sm.join('');
+  if(LU.f>=6)h+=`<h3>Trawün</h3><dd>Invitaciones aceptadas: ${LU.inv.length}/5. Fuerza de la palabra: ${fuerza()}.${LU.cam>=0?' Camino elegido: '+['vía institucional','alianza amplia','recuperar el terreno de la peña'][LU.cam]+'.':''}</dd>`;
+  if(LU.f>=7)h+=`<h3>Sanar lento</h3><dd>Árboles en la ribera: ${LU.pl.length}/${PLANTS.length}. Humedal de totora: ${LU.hum?'sí':'no'}. Menoko cercado: ${LU.men?'sí':'no'}. Forestal: ${['bosque nativo en quebradas','acuerdo por el menoko','sin acuerdo','sin conversar'][LU.jd<0?3:LU.jd]}.</dd>`;
+  return h}
+function c2bLabel(n){const v=n.v;
+  if(LU.f===4)return NUTRAM[v.id]&&!LU.n.includes(v.id)?'Pedir un nütram':'Hablar';
+  if(LU.f===5)return 'Entregar la carpeta';
+  if(LU.f===6)return v.id==='lonko'?'Empezar el trawün':'Invitar al trawün';
+  return 'Hablar'}
 
 const MISSIONS=[
  {id:'ngen',title:'Saluda a los cuatro ngen',desc:'Agua, viento, montaña y bosque esperan un mari mari. Cada uno te pedirá algo antes de darte su newen.',xp:80,goal:()=>({cur:count(),max:4})},
@@ -1961,7 +2192,15 @@ const MISSIONS=[
  {id:'c2pewma',cap:1,vis:()=>saved.ended&&LU.f>=1,title:'Conversa tu pewma',desc:'Cuéntale tu sueño a la kuku y después a la machi Ayelen, junto al rewe.',xp:60,goal:()=>({cur:LU.f>=3?2:LU.f>=2?1:0,max:2})},
  {id:'c2voces',cap:1,vis:()=>saved.ended&&LU.f>=3,title:'Escucha a las voces del leufü',desc:'Ocho personas tienen algo que decir sobre el río, y no todas piensan igual. Lo que te cuenten queda en Kimün, en la Carpeta del leufü.',xp:120,goal:()=>({cur:heardN(),max:VOICES.length})},
  {id:'c2pena',cap:1,vis:()=>saved.ended&&LU.f>=3,title:'Saluda a la peña de las cuevas',desc:'Visita con respeto el lugar que el embalse dejaría bajo el agua, junto al estero.',xp:40,goal:()=>({cur:LU.pena?1:0,max:1})},
- {id:'c2lonko',cap:1,vis:()=>saved.ended&&LU.f>=3&&heardN()>=VOICES.length,title:'Vuelve donde el lonko',desc:'Cuéntale al lonko Ñancu lo que escuchaste.',xp:100,goal:()=>({cur:LU.f>=4?1:0,max:1})}
+ {id:'c2lonko',cap:1,vis:()=>saved.ended&&LU.f>=3&&heardN()>=VOICES.length,title:'Vuelve donde el lonko',desc:'Cuéntale al lonko Ñancu lo que escuchaste.',xp:100,goal:()=>({cur:LU.f>=4?1:0,max:1})},
+ {id:'c2kimun',cap:1,vis:()=>saved.ended&&LU.f>=4,title:'Junta el kimün de los mayores',desc:'Pide un nütram a la kuku, a doña Clara y a Rosa: cómo era el río antes.',xp:60,goal:()=>({cur:kimunN(),max:3})},
+ {id:'c2bichos',cap:1,vis:()=>saved.ended&&LU.f>=4,title:'Muestrea los bichitos del río',desc:'Con la red de la doctora Isabel, toma una muestra en la orilla del lago y otra en el estero junto a las estacas.',xp:60,goal:()=>({cur:sampN(),max:2})},
+ {id:'c2carpeta',cap:1,vis:()=>saved.ended&&LU.f>=5,title:'Entrega la carpeta al lonko',desc:'La Carpeta del leufü junta kimün y ciencia. Llévasela al lonko Ñancu.',xp:40,goal:()=>({cur:LU.f>=6?1:0,max:1})},
+ {id:'c2werken',cap:1,vis:()=>saved.ended&&LU.f>=6,title:'Werken: invita al trawün',desc:'Invita a doña Clara, don Hernán, Isabel, Antonia (lof del pewen) y Matías. Con tres ya se puede hacer el trawün; con más, la palabra tiene más fuerza.',xp:80,goal:()=>({cur:Math.min(3,LU.inv.length),max:3})},
+ {id:'c2trawun',cap:1,vis:()=>saved.ended&&LU.f>=6,title:'Participa en el trawün',desc:'Cuando haya al menos tres invitados, avísale al lonko y decidan juntos el camino.',xp:100,goal:()=>({cur:LU.cam>=0?1:0,max:1})},
+ {id:'c2mingako',cap:1,vis:()=>saved.ended&&LU.f>=7,title:'Mingako de ribera',desc:'Pide plántulas nativas a Rosa y planta seis árboles en la orilla del lago.',xp:80,goal:()=>({cur:LU.pl.length,max:PLANTS.length})},
+ {id:'c2agua',cap:1,vis:()=>saved.ended&&LU.f>=7,title:'Cuida el agua',desc:'Planta totora junto a la peña (8 de paja) o cerca el menoko con Rosa (6 de madera).',xp:60,goal:()=>({cur:LU.hum||LU.men?1:0,max:1})},
+ {id:'c2final',cap:1,vis:()=>saved.ended&&LU.f>=7&&ready5(),title:'Vuelve donde Ngen-Ko',desc:'La ribera y el agua están mejor cuidadas. Ve a la orilla del lago a escuchar a Ngen-Ko.',xp:120,goal:()=>({cur:LU.f>=8?1:0,max:1})}
 ];
 const activeMissions=()=>[...MISSIONS.filter(m=>m.cap&&!saved.done.includes(m.id)&&m.vis()),...MISSIONS.filter(m=>!m.cap&&!saved.done.includes(m.id))].slice(0,3);
 let misT=0,misOpen=false;
