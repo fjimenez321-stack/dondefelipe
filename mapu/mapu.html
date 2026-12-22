@@ -193,12 +193,23 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #dlg .chs button:active{background:#3a2e20}
 #dlg.ask .more{display:none}
 #cdx dd em{display:block;margin-top:4px;color:#9fd3e0;font-style:normal}
+/* capítulo 2: el leufü enfermo */
+#dlg{z-index:6}
+#pewma{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(30,50,110,.35),rgba(4,8,28,.94));opacity:0;transition:opacity 1.4s;z-index:4}
+#pewma.on{opacity:1}
+#leu{display:none;flex-direction:column;gap:2px;font-size:14px;color:#bfe3ff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#leu .row{display:flex;justify-content:space-between;gap:12px}
+#leu .bar{width:170px;height:5px;border:1px solid rgba(160,210,255,.5);background:rgba(0,0,0,.4);border-radius:3px;overflow:hidden}
+#leu .bar i{display:block;height:100%;width:0;transition:width .6s}
+#leuC{background:linear-gradient(90deg,#3f86c9,#8fd0ff)}#leuQ{background:linear-gradient(90deg,#8a6a3a,#9fd36a)}
+#leu small{color:var(--ink2);font-size:12px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="pewma"></div>
 
-<div id="hud"><div id="pips"></div><div id="xp"><div class="row"><span id="xpLv"></span><span id="xpTxt"></span></div><div class="bar"><i id="xpFill"></i></div></div><div id="lof"><div class="row"><span id="lofName"></span><span id="lofVal"></span></div><div class="bar"><i id="lofFill"></i></div><small id="lofRate"></small></div><div id="nw"><span>Newen</span><div class="bar"><i id="nwFill"></i></div></div><div id="counts"></div><div id="resRow"></div><div id="sites"></div><div id="trk"></div><div id="guide"></div><div id="trial"></div><div id="evt"></div></div>
+<div id="hud"><div id="pips"></div><div id="xp"><div class="row"><span id="xpLv"></span><span id="xpTxt"></span></div><div class="bar"><i id="xpFill"></i></div></div><div id="lof"><div class="row"><span id="lofName"></span><span id="lofVal"></span></div><div class="bar"><i id="lofFill"></i></div><small id="lofRate"></small></div><div id="leu"><div class="row"><span>Leufü</span><span id="leuVal"></span></div><div class="bar"><i id="leuC"></i></div><div class="bar"><i id="leuQ"></i></div><small>caudal · calidad del agua</small></div><div id="nw"><span>Newen</span><div class="bar"><i id="nwFill"></i></div></div><div id="counts"></div><div id="resRow"></div><div id="sites"></div><div id="trk"></div><div id="guide"></div><div id="trial"></div><div id="evt"></div></div>
 <button id="kimunBtn">Kimün</button>
 <div id="toast"></div>
 <div id="mb"></div>
@@ -264,7 +275,8 @@ const WORDS={
  'mari mari':'saludo mapuche','mapu':'tierra, territorio','che':'persona, gente','pichi che':'niño, niña; persona pequeña',
  'kuku':'abuela (por el lado de la madre)','ngen':'espíritu dueño y cuidador de un lugar o elemento','kütral':'fuego',
  'ko':'agua','kürüf':'viento','lof':'comunidad, familia extendida','pillán':'espíritu de la cordillera y los volcanes',
- 'wenu':'cielo, lo alto','mawida':'monte, bosque','pewen':'araucaria; su fruto es el piñón','küme mongen':'vivir bien, en equilibrio','ruka':'casa mapuche, de madera y paja','mingako':'trabajo colectivo: entre todos y de forma recíproca','mawün':'lluvia','foye':'canelo, árbol sagrado; su rama es señal de paz','machi':'autoridad espiritual y sanadora del pueblo mapuche','rewe':'mástil ceremonial de la machi, tallado en un tronco de canelo','pewenche':'gente del pewen (la araucaria)','kimün':'conocimiento, sabiduría que se transmite hablando','nütram':'conversación, relato de los mayores','epew':'cuento que enseña','pewma':'sueño; se considera un mensaje','lawen':'planta medicinal, remedio','lawentuchefe':'persona que conoce las plantas medicinales','kimche':'persona sabia','voqui':'enredadera resistente con la que se amarra la ruka','puel':'este, por donde nace el sol','witral':'telar mapuche','lafken':'mar o lago; también el oeste','lafkenche':'gente del mar y de la costa','wampo':'canoa mapuche, tallada de un tronco','leufü':'río','kollof':'cochayuyo, alga comestible','pikum':'norte','willi':'sur','Kai Kai Filu':'serpiente del agua en un epew mapuche','Tren Tren Filu':'serpiente de la tierra, protectora, en el mismo epew'
+ 'wenu':'cielo, lo alto','mawida':'monte, bosque','pewen':'araucaria; su fruto es el piñón','küme mongen':'vivir bien, en equilibrio','ruka':'casa mapuche, de madera y paja','mingako':'trabajo colectivo: entre todos y de forma recíproca','mawün':'lluvia','foye':'canelo, árbol sagrado; su rama es señal de paz','machi':'autoridad espiritual y sanadora del pueblo mapuche','rewe':'mástil ceremonial de la machi, tallado en un tronco de canelo','pewenche':'gente del pewen (la araucaria)','kimün':'conocimiento, sabiduría que se transmite hablando','nütram':'conversación, relato de los mayores','epew':'cuento que enseña','pewma':'sueño; se considera un mensaje','lawen':'planta medicinal, remedio','lawentuchefe':'persona que conoce las plantas medicinales','kimche':'persona sabia','voqui':'enredadera resistente con la que se amarra la ruka','puel':'este, por donde nace el sol','witral':'telar mapuche','lafken':'mar o lago; también el oeste','lafkenche':'gente del mar y de la costa','wampo':'canoa mapuche, tallada de un tronco','leufü':'río','kollof':'cochayuyo, alga comestible','pikum':'norte','willi':'sur','Kai Kai Filu':'serpiente del agua en un epew mapuche','Tren Tren Filu':'serpiente de la tierra, protectora, en el mismo epew',
+ 'lonko':'autoridad tradicional de una lof; cuida que la comunidad converse y decida','werken':'mensajero; lleva la palabra de una lof a otra','trawün':'gran reunión para conversar y decidir','az mapu':'la forma de ser y las normas propias de un territorio','menoko':'humedal o vertiente donde nace agua y crecen lawen','itrofill mongen':'toda la vida, sin excepción','challwa':'pez'
 };
 
 /* ---------- los cuatro ngen ---------- */
@@ -336,9 +348,9 @@ const SEGS=[[VIL.x,VIL.y+1,35.5,60],[VIL.x,VIL.y-1,26,22],[VIL.x,VIL.y-1,62,28],
 
 /* ---------- estado guardado ---------- */
 const KEY='mapu-nawel-v1',FOGKEY='mapu-fog-v1';
-let saved={greeted:{},intro:0,ended:0,words:[],wood:0,straw:0,built:[],tip:0,tip2:0,saberes:[],xp:0,done:[],st:{help:0,shelter:0,zones:[],storms:0,gw:0,pass:{},tr:{}},pin:0,warm:0,rel:[],t0v:0,food:6,pe:0,ts:0,lafken:0,nav:0,kol:0,tren:0,boatdone:0,boat:null}, got=new Set(), startPos=null;
+let saved={greeted:{},intro:0,ended:0,words:[],wood:0,straw:0,built:[],tip:0,tip2:0,saberes:[],xp:0,done:[],st:{help:0,shelter:0,zones:[],storms:0,gw:0,pass:{},tr:{}},pin:0,warm:0,rel:[],t0v:0,food:6,pe:0,ts:0,lafken:0,nav:0,kol:0,tren:0,boatdone:0,boat:null,leu:{f:0,h:[],dec:-1,c:100,q:100,pena:0}}, got=new Set(), startPos=null;
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');
-  if(j){saved={greeted:j.g||{},intro:j.i||0,ended:j.e||0,words:j.w||[],wood:j.wd||0,straw:j.st||0,built:j.b||[],tip:j.t||0,tip2:j.t2||0,saberes:j.sb||[],xp:j.xp||0,done:j.dn||[],st:Object.assign({help:0,shelter:0,zones:[],storms:0,gw:0,pass:{},tr:{}},j.stt||{}),pin:j.pn||0,warm:j.wm||0,rel:j.rl||[],t0v:j.tv||0,food:j.fd==null?6:j.fd,pe:j.pw||0,ts:j.ts||0,lafken:j.lf||0,nav:j.nv||0,kol:j.kl||0,tren:j.tt||0,boatdone:j.bd||0,boat:j.bt||null};got=new Set(j.c||[]);if(j.x)startPos={x:j.x,y:j.y};
+  if(j){saved={greeted:j.g||{},intro:j.i||0,ended:j.e||0,words:j.w||[],wood:j.wd||0,straw:j.st||0,built:j.b||[],tip:j.t||0,tip2:j.t2||0,saberes:j.sb||[],xp:j.xp||0,done:j.dn||[],st:Object.assign({help:0,shelter:0,zones:[],storms:0,gw:0,pass:{},tr:{}},j.stt||{}),pin:j.pn||0,warm:j.wm||0,rel:j.rl||[],t0v:j.tv||0,food:j.fd==null?6:j.fd,pe:j.pw||0,ts:j.ts||0,lafken:j.lf||0,nav:j.nv||0,kol:j.kl||0,tren:j.tt||0,boatdone:j.bd||0,boat:j.bt||null,leu:Object.assign({f:0,h:[],dec:-1,c:100,q:100,pena:0},j.lu||{})};got=new Set(j.c||[]);if(j.x)startPos={x:j.x,y:j.y};
     if(j.i&&!(j.stt&&j.stt.storms!=null))saved.st.storms=1}}catch(e){} // partidas anteriores a v9 ya conocen los temporales
 const COST=10,BUILD_MS=5*60*1000,MAX_SITES=2;
 const rukas=[{x:RUKA.x,y:RUKA.y,t0:saved.t0v||Date.now()}];(saved.built||[]).forEach(b=>rukas.push({x:b[0],y:b[1],end:b[2]||0,t0:b[3]||Date.now(),dur:b[4]||BUILD_MS}));
@@ -653,6 +665,7 @@ function buildObjects(){
   let tries=0;while(items.filter(i=>i.k==='c').length<90&&tries++<4000){const x=2+rng()*(N-4),y=2+rng()*(N-4);if(free(x,y))items.push({k:'c',x,y,v:rng()<.15?1:0,ph:rng()*6})}
   for(const t of trees)if(t.a&&rng()<.8){for(let n=0;n<1+(rng()*2|0);n++){const a=rng()*6.28,d=1+rng()*.8,x=t.x+Math.cos(a)*d,y=t.y+Math.sin(a)*d*.8+.3;if(free(x,y))items.push({k:'p',x,y,a,ph:rng()*6})}}
   items.forEach((it,i)=>it.id=i);
+  placeC2();
   trees.sort((a,b)=>a.y-b.y);
   for(let i=0;i<80;i++)spawnWood();for(let i=0;i<60;i++)spawnStraw();
   for(let i=0;i<16;i++)spawnKollof();
@@ -766,12 +779,12 @@ function renderCdx(){
   let h=l.length?'<h3>Palabras</h3>'+l.map(k=>`<dt>${k}</dt><dd>${WORDS[k]}</dd>`).join(''):'<dd>Todavía no has aprendido palabras. Conversa con Kuku.</dd>';
   const sb=SACRED.filter(t=>saved.saberes.includes(t.id));
   if(sb.length)h+='<h3>Saberes de los árboles</h3>'+sb.map(t=>`<dt>${t.name}</dt><dd>${t.lines.slice(1).map(x=>x.startsWith('Mirada de la ciencia:')?'<em>'+x+'</em>':x).join(' ')}</dd>`).join('');
-  h='<h3>Habilidades (newen)</h3>'+skillsHTML()+h;
+  h='<h3>Habilidades (newen)</h3>'+skillsHTML()+h+carpetaHTML();
   $('cdxList').innerHTML=h;
 }
 $('kimunBtn').addEventListener('click',()=>{renderCdx();$('cdx').style.display='flex'});
 $('cdx').addEventListener('click',()=>{$('cdx').style.display='none'});
-function payload(){return {g:saved.greeted,i:saved.intro,e:saved.ended,w:saved.words,c:[...got],x:player.x,y:player.y,wd:saved.wood,st:saved.straw,b:rukas.slice(1).map(r=>[+r.x.toFixed(2),+r.y.toFixed(2),r.end||0,r.t0||0,r.dur||0]),t:saved.tip,t2:saved.tip2,sb:saved.saberes,xp:saved.xp,dn:saved.done,stt:saved.st,pn:saved.pin,wm:saved.warm,rl:saved.rel,tv:rukas[0].t0,fd:saved.food,pw:saved.pe,ts:Date.now(),lf:saved.lafken,nv:saved.nav,kl:saved.kol,tt:saved.tren,bd:saved.boatdone,bt:boats[0]?[+boats[0].x.toFixed(2),+boats[0].y.toFixed(2),+boats[0].hd.toFixed(2)]:null}}
+function payload(){return {g:saved.greeted,i:saved.intro,e:saved.ended,w:saved.words,c:[...got],x:player.x,y:player.y,wd:saved.wood,st:saved.straw,b:rukas.slice(1).map(r=>[+r.x.toFixed(2),+r.y.toFixed(2),r.end||0,r.t0||0,r.dur||0]),t:saved.tip,t2:saved.tip2,sb:saved.saberes,xp:saved.xp,dn:saved.done,stt:saved.st,pn:saved.pin,wm:saved.warm,rl:saved.rel,tv:rukas[0].t0,fd:saved.food,pw:saved.pe,ts:Date.now(),lf:saved.lafken,nv:saved.nav,kl:saved.kol,tt:saved.tren,bd:saved.boatdone,bt:boats[0]?[+boats[0].x.toFixed(2),+boats[0].y.toFixed(2),+boats[0].hd.toFixed(2)]:null,lu:saved.leu}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(payload()))}catch(e){}cloud.dirty=true}
 
 const chsEl=dlgEl.querySelector('.chs');
@@ -788,7 +801,7 @@ function openQuiz(who,hex,q,opts,ok,onRight,onWrong){
 function pickQuiz(i){
   if(!dlg||!dlg.quiz||!dlg.quiz.shown||i<0||i>=dlg.quiz.opts.length)return;const z=dlg.quiz;
   dlg=null;dlgEl.style.display='none';chsEl.style.display='none';dlgEl.classList.remove('ask');
-  if(i===z.ok)z.onRight();else z.onWrong();
+  if(z.pick)z.pick(i);else if(i===z.ok)z.onRight();else z.onWrong();
 }
 function advance(){
   if(!dlg||dlg.inRuka)return;const L=dlg.lines[dlg.i];
@@ -808,6 +821,7 @@ dlgEl.addEventListener('click',e=>{const b=e.target.closest('.chs button');if(b)
 const listJoin=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
 function talkKuku(){
   const n=count();
+  if(c2Kuku())return;
   if(!saved.intro){
     openDialog('Kuku · abuela',[
       'Mari mari, Nawel. Ven, siéntate un momento junto al kütral, el fuego.',
@@ -909,6 +923,7 @@ function guideTarget(){
   const ng=near(SPS.filter(s=>!saved.greeted[s.id]));
   if(ng)return{x:ng.x,y:ng.y,t:'Saluda a '+ng.title.split(' · ')[0]+' ('+ng.short+')',col:ng.col};
   if(!saved.ended)return{x:KUKU.x,y:KUKU.y,t:'Vuelve con la kuku',col:[233,201,138]};
+  const g2=c2Guide();if(g2)return g2;
   const st=near(sacred.filter(t=>!saved.saberes.includes(t.id)&&(!t.gate||saved.greeted[t.gate])),t=>({x:t.x,y:t.y+.4,t:'Escucha a '+t.name,col:t.col}));
   return st||null;
 }
@@ -935,7 +950,7 @@ function drawWisps(c){
 }
 function trialPassed(s){return !!saved.st.pass[s.id]||(s.id==='mawida'&&saved.st.tr.mawida!=null&&gatherLeft()===0)}
 function talkSpirit(s){
-  if(saved.greeted[s.id]){openDialog(s.title,s.after,null,s.hex);return}
+  if(saved.greeted[s.id]){if(s.id==='ko'&&saved.ended&&LU.f>=1){openDialog(s.title,KO_SAD,()=>c2Note('ko'),s.hex);return}openDialog(s.title,s.after,null,s.hex);return}
   const tr=TRIALS[s.id],intro=s.lines.slice(0,-1);
   if(trialPassed(s)){const pre=tr.done?[tr.done]:[];greetSpirit(s,pre);return}
   if(tr.type==='quiz'){
@@ -981,11 +996,11 @@ function interactables(){
   ...rukas.filter(r=>!r.end).map((r,i)=>({id:'ru'+i,x:r.x+1.25,y:r.y+.95,r:1.9,label:'Entrar',ru:r})),
   ...boats.map(b=>({id:'bt:'+b.id,x:b.x,y:b.y,r:2.4,label:'Embarcar',bt:b})),
   ...(shrine.x?[{id:'shrine',x:shrine.x,y:shrine.y+.3,r:2.2,label:saved.lafken?'Saludar al lafken':'Pedir permiso al lafken',sh:1}]:[]),
-  ...(islet.x?[{id:'tren',x:islet.x,y:islet.y+.3,r:2.2,label:'Escuchar el epew',tr2:1}]:[])]}
+  ...(islet.x?[{id:'tren',x:islet.x,y:islet.y+.3,r:2.2,label:'Escuchar el epew',tr2:1}]:[]),...c2Acts()]}
 function interact(){
   if(dlg){advance();return}
   if(!curAct)return;
-  if(curAct.dis)disembark();else if(curAct.bt)boardBoat(curAct.bt);else if(curAct.sh)talkShrine();else if(curAct.tr2)talkTren();else if(curAct.id==='kuku')talkKuku();else if(curAct.tr)talkTree(curAct.tr);else if(curAct.ru)openRuka(curAct.ru);else talkSpirit(curAct.sp);
+  if(curAct.c2)talkC2(curAct.c2);else if(curAct.dis)disembark();else if(curAct.bt)boardBoat(curAct.bt);else if(curAct.sh)talkShrine();else if(curAct.tr2)talkTren();else if(curAct.id==='kuku')talkKuku();else if(curAct.tr)talkTree(curAct.tr);else if(curAct.ru)openRuka(curAct.ru);else talkSpirit(curAct.sp);
 }
 actEl.addEventListener('click',interact);
 function updAct(){
@@ -1119,7 +1134,7 @@ function update(dt){
   if(Math.abs(satCur-lastSatSet)>.004){lastSatSet=satCur;cv.style.filter=`saturate(${satCur.toFixed(3)}) brightness(${(.9+.1*Math.min(1,satCur)).toFixed(3)})`}
 
   updMusic(dt);updEvents(dt);updNewen(dt);updRes(dt);updZone(dt);updBuild();updSites(dt);updRukas(dt);updEcon(dt);updWaterHints(dt);updProg(dt);
-  updWisps(dt);updGuide(dt);updDlg(dt);updAct();
+  updWisps(dt);updC2(dt);updGuide(dt);updDlg(dt);updAct();
   const showRun=started&&!dlg&&giftRun()&&coarse;runEl.style.display=showRun?'block':'none';
 }
 
@@ -1268,7 +1283,7 @@ function drawKuku(c){
   c.fillStyle='#2b1a10';c.beginPath();c.arc(-.05,-.71,.017,0,7);c.arc(.05,-.71,.017,0,7);c.fill();
   c.strokeStyle='#cfd5d8';c.lineWidth=.03;c.beginPath();c.arc(0,-.73,.17,Math.PI*1.1,Math.PI*1.9);c.stroke();
   c.restore();
-  const has=(!saved.intro)||(count()>=4&&!saved.ended);
+  const has=(!saved.intro)||(count()>=4&&!saved.ended)||(saved.ended&&LU.f===1);
   if(has){const y=KUKU.y-1.25+Math.sin(T*3)*.06;c.fillStyle='#e9c98a';c.beginPath();c.moveTo(KUKU.x,y-.14);c.lineTo(KUKU.x+.1,y);c.lineTo(KUKU.x,y+.14);c.lineTo(KUKU.x-.1,y);c.closePath();c.fill()}
 }
 function drawFire(c){
@@ -1375,11 +1390,13 @@ function draw(){
   for(const b of boats)objs.push({y:b.y-.05,k:7,o:b});if(shrine.x)objs.push({y:shrine.y,k:8});if(islet.x)objs.push({y:islet.y,k:9});
   objs.push({y:REWE.y,k:2},{y:KUKU.y,k:3},{y:FIRE.y+.1,k:4},{y:player.y,k:5});
   for(const s of SPS)objs.push({y:s.y,k:6,o:s});
+  if(saved.ended&&LU.f>=2)for(const n of npcs)if(n.machi||LU.f>=3)objs.push({y:n.y,k:10,o:n});
+  if(c2.stk)objs.push({y:c2.stk.y,k:11});
   objs.sort((a,b)=>a.y-b.y);
   for(const ob of objs){
     switch(ob.k){
       case 0:{const t=ob.o,sw=Math.sin(T*1.4+t.ph)*.012*(.6+ws*2)+wnd.x*.02;
-        if(t.rock)spr(c,rockS[t.v],t.x,t.y,.9,1.15,t.s,0);else if(t.foye)spr(c,foyeS,t.x,t.y,1.4,3.0,t.s,sw*1.4);else if(t.a)spr(c,araSprs[t.v],t.x,t.y,1.5,4.35,t.s,sw);else spr(c,treeSprs[t.v],t.x,t.y,1.3,2.7,t.s,sw*1.6);if(t.sac!=null)drawRibbons(c,t);break}
+        if(t.pine)spr(c,pineS,t.x,t.y,.9,3.45,t.s,sw*.8);else if(t.rock)spr(c,rockS[t.v],t.x,t.y,.9,1.15,t.s,0);else if(t.foye)spr(c,foyeS,t.x,t.y,1.4,3.0,t.s,sw*1.4);else if(t.a)spr(c,araSprs[t.v],t.x,t.y,1.5,4.35,t.s,sw);else spr(c,treeSprs[t.v],t.x,t.y,1.3,2.7,t.s,sw*1.6);if(t.sac!=null)drawRibbons(c,t);break}
       case 1:{const r=ob.o;
         if(r.end)drawRukaBuilding(c,r);
         else{spr(c,rukaS,r.x,r.y,2.6,2.75,1,0);
@@ -1396,6 +1413,8 @@ function draw(){
       case 7:drawBoat(c,ob.o);break;
       case 8:drawShrine(c);break;
       case 9:drawIslet(c);break;
+      case 10:drawNpc(c,ob.o);break;
+      case 11:drawStakes(c);break;
     }
   }
   drawParts(c);drawWisps(c);
@@ -1448,7 +1467,7 @@ function draw(){
   // indicadores de borde
   const targets=[];
   if(started&&!dlg&&saved.intro){for(const s of SPS)if(!saved.greeted[s.id])targets.push({x:s.x,y:s.y,col:s.col});
-    if(count()>=4&&!saved.ended)targets.push({x:KUKU.x,y:KUKU.y,col:[233,201,138]})}
+    if(count()>=4&&!saved.ended)targets.push({x:KUKU.x,y:KUKU.y,col:[233,201,138]});const g2=c2Guide();if(g2)targets.push({x:g2.x,y:g2.y,col:g2.col})}
   else if(started&&!dlg&&!saved.intro)targets.push({x:KUKU.x,y:KUKU.y,col:[233,201,138]});
   c.setTransform(DPR,0,0,DPR,0,0);
   for(const t of targets){
@@ -1525,7 +1544,7 @@ function updNewen(dt){
 }
 function updRes(dt){
   resT+=dt;if(resT<5)return;resT=0;let nw=0,ns=0,nk=0;for(const r of res){if(r.k==='w')nw++;else if(r.k==='k')nk++;else ns++}
-  if(nw<80)spawnWood();if(ns<60)spawnStraw();if(nk<16)spawnKollof();
+  if(nw<80)spawnWood();if(ns<60)spawnStraw();if(nk<(saved.ended&&LU.f>=1?9:16))spawnKollof();
 }
 
 /* ---------- construir rukas ---------- */
@@ -1688,6 +1707,242 @@ function addXP(n,wx,wy){
 const ZONES5=['Aldea de Nawel','El lago de Ngen-Ko','La colina del viento','La falda de la cordillera','El bosque de pewen'];
 const doneRukas=()=>rukas.slice(1).filter(r=>!r.end).length;
 function collected(){let c=0,p=0;for(const it of items)if(got.has(it.id)){if(it.k==='c')c++;else p++}return{c,p}}
+/* ====================================================================
+   Capítulo 2 · El leufü enfermo (Actos 1 y 2)
+   Historia ficticia inspirada en conflictos reales por el agua en territorio
+   mapuche (centrales hidroeléctricas y plantaciones forestales en el sur de Chile).
+   Personas, empresas y lugares de este capítulo son inventados.
+   ==================================================================== */
+const LU=saved.leu;if(!Array.isArray(LU.h))LU.h=[];
+const C2HEX='#7fc4e8';
+const PEWMA=[
+ 'Esa noche Nawel se duerme junto al fuego de la ruka, y tiene un pewma.',
+ 'En el sueño, Ngen-Ko está sentada en la boca de una cueva, junto al leufü. Llora, y sus lágrimas no corren: se quedan quietas, como agua atrapada.',
+ 'Detrás de ella, en las lomas, hay filas de árboles todos iguales que beben y beben. El estero se hace cada vez más delgado.',
+ 'Nawel despierta con el corazón apurado. Afuera, el agua del leufü se ve baja y turbia.'];
+const KO_SAD=['Nawel… el agua está cansada. Unos quieren cerrarme el paso junto a la peña de las cuevas, y la sed de las lomas me deja cada verano más delgada.',
+ 'No te pido que pelees por mí. Te pido que escuches a todos, y que ayudes a que a mí también me escuchen.'];
+/* las ocho voces del leufü (todas ficticias) */
+const VOICES=[
+ {id:'lonko',name:'Lonko Ñancu',title:'Lonko Ñancu · autoridad de la lof',at:[45,52.5],hex:'#e9c98a',look:{robe:'#4a3424',acc:'#c9b48a',band:'#b8372c',hair:'#2a2420'},
+  lines:['Mari mari, Nawel. Ya me contaron de tu pewma.',
+   'Ser lonko no es mandar: es cuidar que la lof converse y decida junta. Eso también es parte del az mapu, la forma de vivir que este territorio nos enseña.',
+   'La empresa ofrece trabajo y un camino nuevo. Algunos jóvenes lo quieren, y los entiendo: aquí hay poco trabajo.',
+   'Pero el leufü no es solo agua para nosotros. Escucha a todos, y después conversamos.'],
+  learn:['lonko','az mapu'],note:'La lof tiene que decidir junta. Hay jóvenes que quieren el trabajo que ofrece la empresa.'},
+ {id:'rosa',name:'Rosa, la lawentuchefe',title:'Rosa · lawentuchefe',at:[29,56],hex:'#9fd36a',look:{robe:'#2f4a34',acc:'#d8c8a0',scarf:'#5b7a4a',hair:'#3a3a3a'},
+  lines:['Mari mari, Nawel. Mira este menoko: aquí nace agua de la tierra y crecen los lawen que usamos para sanar.',
+   'Antes había matico y natre por todos lados. Este verano quedan pocos, y el barro está seco.',
+   'Una lawentuchefe sabe que cada planta tiene su lugar y su ngen. Si se va el agua, se van ellas.',
+   'Mirada de la ciencia: los humedales funcionan como esponjas. Guardan agua en invierno y la van soltando de a poco en verano.'],
+  learn:['menoko'],note:'El menoko se está secando y desaparecen el matico y el natre.',kind:'kimün'},
+ {id:'clara',name:'Doña Clara, de la desembocadura',title:'Doña Clara · lof lafkenche',at:[14.5,69],hex:'#6ec3ff',look:{robe:'#24425e',acc:'#cfd8e0',scarf:'#3a6a8a',hair:'#1c1c1c'},
+  lines:['Mari mari, Nawel. Llegaste hasta la desembocadura, donde el leufü se junta con el lafken.',
+   'Somos lafkenche: vivimos del mar y del río. Aquí recogemos kollof y pescamos.',
+   'Cuando el agua baja turbia, la challwa, el pez, se va. Y si arriba cierran el río con una represa, aquí abajo llega solo lo que ellos decidan soltar.',
+   'Lo que se hace arriba siempre llega abajo. Por eso el río no es de una sola lof.'],
+  learn:['challwa'],note:'Río abajo llegan el barro y la falta de agua, y hay menos peces.'},
+ {id:'hernan',name:'Don Hernán, vecino del valle',title:'Don Hernán · vecino del valle',at:[63,60],hex:'#d6b46a',look:{robe:'#6a5a3e',acc:'#a8b0b8',hat:'#d6b46a',hair:'#8a8a8a'},
+  lines:['Buenas, Nawel. Tú vives con la kuku, ¿cierto? Yo no soy mapuche, pero llevo cuarenta años en este valle.',
+   'Desde que plantaron pinos en las lomas, mi pozo se seca en febrero. Ahora me llega un camión aljibe cada semana, igual que a ustedes.',
+   'No sé mucho de ngen, pero sé que el agua no alcanza. Si se juntan a conversar sobre el río, cuenten conmigo.',
+   'Mirada de la ciencia: un estudio en la cuenca del río Lumaco, en La Araucanía, calculó que devolver el bosque nativo aumentaría el agua del río, sobre todo en verano.'],
+  learn:[],note:'Su pozo se seca en verano y depende del camión aljibe. Quiere sumarse.'},
+ {id:'paula',name:'Paula, de Hidroeléctrica Aguas Claras',title:'Paula · Hidroeléctrica Aguas Claras',at:[17,57],hex:'#ffb35c',look:{robe:'#e9792a',acc:'#f2f2f2',helm:'#f4f4f4',hair:'#5a3a22'},
+  lines:['Hola, Nawel. Soy Paula, ingeniera de Hidroeléctrica Aguas Claras. Estamos estudiando una central pequeña en este estero.',
+   'Sé que hay desconfianza, y lo entiendo. Pero piénsalo: energía renovable, sin humo, y trabajo para la gente de aquí. Hasta un camino nuevo.',
+   'El embalse cubriría un tramo del río, cerca de esa peña con cuevas. Me dicen que para ustedes es importante. Para mí son rocas, pero quiero entender.'],
+  learn:[],note:'Ofrece energía renovable, trabajo y un camino. El embalse dejaría bajo el agua la peña de las cuevas.'},
+ {id:'jorge',name:'Jorge, de Forestal Las Lomas',title:'Jorge · capataz de Forestal Las Lomas',at:[80,46],hex:'#f0c040',look:{robe:'#e07a2a',acc:'#3a4a3a',helm:'#f0c040',hair:'#2a2420'},
+  lines:['Hola, Nawel. Soy Jorge, capataz de Forestal Las Lomas. Nací aquí cerca, y mi papá también trabajó en las plantaciones.',
+   'Estos pinos se cortan más o menos cada veinte años y se vuelven a plantar. De esto viven varias familias, la mía también.',
+   'Lo del agua… no te voy a mentir: en verano las quebradas se secan. Unos dicen que es la sequía, otros que son los pinos. Yo creo que son las dos cosas.',
+   'Mirada de la ciencia: el pino y el eucalipto crecen rápido y usan mucha agua. Y cuando se cosecha todo de una vez, la lluvia arrastra el suelo desnudo hacia el río.'],
+  learn:[],note:'Su familia vive de la plantación. Reconoce que las quebradas se secan en verano.'},
+ {id:'matias',name:'Matías, tu primo',title:'Matías · primo de Nawel',at:[51.5,53],hex:'#c9a7ff',look:{robe:'#3a3a48',acc:'#7a7a8a',cap:'#a03030',hair:'#15110f'},
+  lines:['Nawel, ¿tú también vas a estar en contra? Yo quiero ese trabajo en la central.',
+   'Aquí no hay pega. Mis amigos se fueron todos a la ciudad. Si hay trabajo cerca, me puedo quedar en la lof.',
+   'Respeto a la machi y a los ngen, de verdad. Pero también hay que vivir, ¿o no?'],
+  learn:[],note:'Quiere el trabajo para no tener que irse a la ciudad. Respeta a los ngen, pero necesita vivir.'},
+ {id:'isabel',name:'Isabel, de la universidad',title:'Isabel · científica de la universidad',at:[34,66],hex:'#9fe4ff',look:{robe:'#3e6a7a',acc:'#e0e6e8',hair:'#3a2418'},
+  lines:['Hola, Nawel. Soy Isabel, de la universidad. Vine a tomar muestras del lago y del estero.',
+   'La ciencia y el conocimiento de los mayores pueden mirar el mismo río desde dos lados. Ustedes saben cómo era hace sesenta años; yo puedo medir cómo está hoy.',
+   'Ustedes tienen una palabra que me encanta: itrofill mongen, toda la vida, sin excepción. Eso es justo lo que estudia la ecología.',
+   'Te propongo algo: tú juntas los relatos de los mayores y yo te enseño a contar los bichitos del fondo del río.',
+   'Mirada de la ciencia: las larvas de efímeras, plecópteros y tricópteros solo viven en agua limpia y con oxígeno. Si desaparecen, el río está enfermo. Se llaman bioindicadores.'],
+  learn:['itrofill mongen'],note:'Propone juntar los relatos de los mayores con el conteo de bioindicadores del río.',kind:'ciencia'}
+];
+const MACHI={id:'machi',name:'Machi Ayelen',title:'Machi Ayelen · autoridad espiritual',hex:'#c7a6ff',look:{robe:'#1f2b4f',acc:'#8a2a24',scarf:'#2e3f7a',hair:'#15110f',silver:1}};
+const PENA_LINES=['Nawel se acerca a la peña con respeto y saluda: mari mari.',
+ 'Entre las rocas se abren cuevas pequeñas. Desde adentro se escucha correr agua.',
+ 'Los mayores dicen que aquí vive un ngen, y que por estas cuevas el agua lleva y trae a los espíritus. Por eso la gente viene a pedir permiso y a agradecer.',
+ 'Sobre una roca alguien dejó una rama de foye: señal de paz.'];
+const CHOICE={q:'¿Qué le respondes a Paula?',
+ opts:['Te escucho. Conversemos, pero la lof decide junta.','No queremos la central. El río no se vende.','Antes de cualquier cosa, tiene que haber una consulta indígena.'],
+ res:[['Gracias por escuchar, Nawel. Te dejo el folleto del proyecto: ahí dice cuánta agua quieren usar.','Mientras se conversa, la empresa sigue tramitando sus permisos.'],
+  ['Entiendo. No es la primera vez que me lo dicen.','Tu respuesta corre rápido por la lof. Algunos la celebran; otros, como tu primo Matías, se molestan.'],
+  ['Tienes razón en algo: la ley obliga a consultar a los pueblos indígenas cuando un proyecto los afecta. Es el Convenio 169 de la OIT.','Es un camino más lento, pero más sólido. Paula lo anota en su libreta.']],
+ pe:[10,20,15]};
+const npcs=[],c2={stk:null,pena:null,plant:null};let pineS=null,c2T=0,leuT=0;
+const heardN=()=>VOICES.filter(v=>LU.h.includes(v.id)).length;
+function c2Note(id){if(!LU.h.includes(id)){LU.h.push(id);persist();return true}return false}
+function openChoice(who,hex,q,opts,pick){openQuiz(who,hex,q,opts,-1,null,null);dlg.quiz.pick=pick}
+function pineSpr(){return mk(1.8,3.7,x=>{
+  x.fillStyle='#4a3020';x.fillRect(.82,2.9,.16,.8);
+  const lay=[[0,1.15,'#1f3d2c'],[.75,1.0,'#24483a'],[1.45,.82,'#2a5240'],[2.1,.6,'#305a46']];
+  for(const [y,w,col] of lay){x.fillStyle=col;x.beginPath();x.moveTo(.9,y);x.lineTo(.9+w*.78,y+1.2);x.lineTo(.9-w*.78,y+1.2);x.closePath();x.fill()}
+  x.fillStyle='rgba(255,255,255,.06)';x.beginPath();x.moveTo(.9,0);x.lineTo(.9,3.3);x.lineTo(.2,3.3);x.closePath();x.fill()})}
+/* ubica personajes, la peña, las estacas y la plantación (después de los recolectables, para no mover nada del capítulo 1) */
+function placeC2(){
+  pineS=pineSpr();
+  const near2=(x,y,ok)=>{for(let r=0;r<16;r+=.6)for(let a=0;a<6.28;a+=.4){const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(ok(px,py))return{x:px,y:py}}return null};
+  const clear=(px,py,lo,hi,rt)=>{const e=elevAt(px,py);if(e<lo||e>hi||px<2||py<2||px>N-2||py>N-2)return false;
+    for(const q of SPS)if(Math.hypot(px-q.x,py-q.y)<3.4)return false;
+    for(const q of sacred)if(Math.hypot(px-q.x,py-q.y)<3)return false;
+    for(const r of rukas)if(Math.hypot(px-r.x,(py-r.y)*1.4)<4)return false;
+    if(Math.hypot(px-FIRE.x,py-FIRE.y)<2.6||Math.hypot(px-KUKU.x,py-KUKU.y)<2||Math.hypot(px-REWE.x,py-REWE.y)<1.4)return false;
+    for(const n of npcs)if(Math.hypot(px-n.x,py-n.y)<2.4)return false;
+    const cx=px|0,cy=py|0;for(let j=cy-2;j<=cy+2;j++)for(let i=cx-2;i<=cx+2;i++){const a=tgrid[i*128+j];if(a)for(const t of a)if(Math.hypot(t.x-px,t.y-py)<t.r+rt)return false}
+    return true};
+  const m=near2(REWE.x+1.4,REWE.y+.9,(x,y)=>clear(x,y,.40,.72,.8));if(m)npcs.push(Object.assign({x:m.x,y:m.y,v:MACHI,machi:1}));
+  for(const v of VOICES){const p=near2(v.at[0],v.at[1],(x,y)=>clear(x,y,.36,.72,.8));if(p)npcs.push({x:p.x,y:p.y,v})}
+  // la peña de las cuevas, junto al estero
+  const pa=npcs.find(n=>n.v.id==='paula');
+  const pp=near2(pa?pa.x-2.6:14,pa?pa.y+1.4:59,(x,y)=>clear(x,y,.36,.6,1.2)&&Math.hypot(x-(pa?pa.x:0),y-(pa?pa.y:0))>2);
+  if(pp){c2.pena=pp;for(let i=0;i<4;i++){const a=i*1.7+.4,d=i?1.05:0;addTreeC2({x:pp.x+Math.cos(a)*d,y:pp.y-.2+Math.sin(a)*d*.6,rock:1,v:i%2,s:i?.9:1.5,r:i?.42:.7,ph:0})}
+    lms.push({x:pp.x,y:pp.y,name:'La peña de las cuevas',rock:1})}
+  if(pa)c2.stk={x:pa.x+1.3,y:pa.y+.5};
+  // plantación de pinos en hileras
+  const jo=npcs.find(n=>n.v.id==='jorge');
+  if(jo){const ox=jo.x+1.6,oy=jo.y-4.2;let nP=0;
+    for(let r=0;r<4;r++)for(let k=0;k<7;k++){const x=ox+k*1.3+(r%2)*.2,y=oy+r*1.2;
+      if(Math.hypot(x-jo.x,y-jo.y)<1.6)continue;const e=elevAt(x,y);if(e<.42||e>.8||pathDist(x,y)<1.4)continue;
+      let bad=false;for(const it of items)if(Math.abs(it.x-x)<.9&&Math.abs(it.y-y)<.9){bad=true;break}if(bad)continue;
+      const cx=x|0,cy=y|0;for(let j=cy-1;j<=cy+1&&!bad;j++)for(let i=cx-1;i<=cx+1;i++){const a=tgrid[i*128+j];if(a)for(const t of a)if(Math.hypot(t.x-x,t.y-y)<t.r+.5){bad=true;break}}
+      if(bad)continue;addTreeC2({x,y,pine:1,s:.95+((k*7+r*3)%5)*.03,r:.26,ph:k+r});nP++}
+    if(nP)lms.push({x:ox+4,y:oy+1.8,name:'Plantación de Forestal Las Lomas'})}
+}
+function addTreeC2(t){trees.push(t);const k=(t.x|0)*128+(t.y|0);(tgrid[k]||(tgrid[k]=[])).push(t)}
+function c2Acts(){
+  if(player.boat||!saved.ended||LU.f<2)return[];const out=[];
+  for(const n of npcs){if(n.machi){out.push({id:'c2machi',x:n.x,y:n.y,r:2,label:'Hablar',c2:n});continue}
+    if(LU.f<3)continue;out.push({id:'c2'+n.v.id,x:n.x,y:n.y,r:2,label:LU.h.includes(n.v.id)?'Conversar':'Escuchar',c2:n})}
+  if(c2.pena&&LU.f>=3)out.push({id:'c2pena',x:c2.pena.x,y:c2.pena.y+.6,r:2.4,label:LU.pena?'Saludar la peña':'Acercarse con respeto',c2:{pena:1}});
+  return out}
+function startPewma(){
+  $('pewma').classList.add('on');
+  openDialog('Pewma · el sueño de Nawel',PEWMA,()=>{$('pewma').classList.remove('on');
+    LU.f=1;LU.c=70;LU.q=55;learn(['pewma']);persist();renderLeu();
+    banner('Capítulo 2 · El leufü enfermo','#7fc4e8');
+    setTimeout(()=>toast('El leufü está bajo y turbio. Mientras siga así, la huerta del agua rinde menos. Cuéntale tu pewma a la kuku.'),4600)},C2HEX);
+}
+function c2Kuku(){
+  if(!saved.ended||LU.f<1)return false;
+  const K='#e9c98a';
+  if(LU.f===1){openDialog('Kuku · abuela',['Nawel, tienes la cara de quien soñó algo importante. Cuéntame.',
+    'Un pewma no se guarda: se conversa en familia. Y este habla del agua, así que también hay que contárselo a la machi.',
+    'Hoy vinieron unas personas con estacas y cintas naranjas al leufü. Dicen que quieren hacer una central para sacar luz del río.',
+    'Y en las lomas, donde antes había bosque, la forestal plantó pinos en hilera. Los mayores dicen que desde entonces el estero se seca en verano.',
+    'Ve donde la machi Ayelen, junto al rewe. Ella sabrá leer tu sueño.'],()=>{LU.f=2;persist()},K);return true}
+  if(LU.f===2){openDialog('Kuku · abuela',['La machi Ayelen te espera junto al rewe, pichi che.'],null,K);return true}
+  if(LU.f===3){openDialog('Kuku · abuela',[heardN()>=VOICES.length?'Ya escuchaste a todos. Ahora ve donde el lonko Ñancu.':'Escucha con paciencia, también a quienes piensan distinto. Llevas '+heardN()+' de '+VOICES.length+' voces.'],null,K);return true}
+  if(LU.f===4){openDialog('Kuku · abuela',['Un trawün se prepara con tiempo. Descansa, Nawel: pronto te tocará llevar la palabra.'],null,K);return true}
+  return false}
+function talkC2(n){
+  if(n.pena){const first=!LU.pena;
+    openDialog('La peña de las cuevas',first?PENA_LINES:['Saludas otra vez a la peña: mari mari. El agua sigue sonando adentro.'],()=>{if(first){LU.pena=1;c2Note('pena');addXP(20,c2.pena.x,c2.pena.y-1);toast('Carpeta del leufü: guardaste lo que se sabe de la peña de las cuevas.')}persist()},'#cfd5d8');return}
+  const v=n.v;
+  if(n.machi){
+    if(LU.f===2){openDialog(v.title,['Mari mari, Nawel. La kuku me dijo que traes un pewma.',
+      'Una cueva, agua quieta y Ngen-Ko llorando… Tu sueño habla de la peña de las cuevas del leufü. Los mayores dicen que ahí vive un ngen, y que por esas cuevas el agua lleva y trae a los espíritus.',
+      'Si represan el río, la peña queda bajo el agua. Y si el estero se seca, se seca también el menoko, donde crecen los lawen.',
+      'Pero escucha bien, pichi che: un pewma no es para pelear. Es para despertar. Antes de que el lonko decida, alguien tiene que escuchar a todos, también a quienes piensan distinto.',
+      'Ve. Habla con la gente del territorio y guarda cada palabra en tu Carpeta del leufü. Cuando hayas escuchado a todos, vuelve donde el lonko.'],
+      ()=>{LU.f=3;persist();setTimeout(()=>toast('Nueva misión: escucha a las ocho voces del leufü. Lo que te digan queda en Kimün, en la Carpeta del leufü.'),400)},v.hex);return}
+    openDialog(v.title,[LU.f>=4?'El lonko ya habló de un trawün. Cuando llegue el día, el rewe nos va a reunir a todos.':'Escucha con el corazón abierto, Nawel. La palabra de cada uno pesa.'],null,v.hex);return}
+  if(v.id==='lonko'&&LU.f===3&&heardN()>=VOICES.length){lonkoFinal(v);return}
+  const heard=LU.h.includes(v.id);
+  if(heard){openDialog(v.title,[afterLine(v)],null,v.hex);return}
+  let lines=v.lines.slice();
+  if(v.id==='matias'&&LU.dec===1)lines=['Supe lo que le dijiste a la ingeniera. ¿Y a ti quién te preguntó?'].concat(lines.slice(1));
+  const fin=()=>{c2Note(v.id);if(v.learn.length)learn(v.learn);addXP(20,n.x,n.y-1);
+    setTimeout(()=>toast('Carpeta del leufü: '+v.name+' ('+heardN()+'/'+VOICES.length+')'),v.learn.length?4700:200);
+    if(heardN()>=VOICES.length)setTimeout(()=>toast('Escuchaste a las ocho voces. Vuelve donde el lonko Ñancu.'),9000);persist()};
+  if(v.id==='paula'){openDialog(v.title,lines,()=>openChoice(v.title,v.hex,CHOICE.q,CHOICE.opts,i=>{
+      LU.dec=i;saved.pe+=CHOICE.pe[i];openDialog(v.title,CHOICE.res[i],fin,v.hex)}),v.hex);return}
+  openDialog(v.title,lines,fin,v.hex);
+}
+function afterLine(v){
+  const L={lonko:'Escucha a todos, Nawel. Después conversamos junto al rewe.',rosa:'Si encuentras matico, déjalo crecer. Cada mata cuenta.',
+   clara:'Dile a la gente de arriba que aquí abajo también existimos.',hernan:'Si hay reunión, avísame. Llevo el mate.',
+   paula:['Sigo aquí si quieres conversar, Nawel.','La empresa sigue con sus papeles, Nawel.','Nadie me había dicho que no tan claro. Lo respeto.','Estoy averiguando cómo se hace bien una consulta. Gracias por insistir.'][LU.dec+1]||'Sigo aquí si quieres conversar.',
+   jorge:'Si algún día plantan bosque nativo en las quebradas, yo ayudo a plantar.',matias:'Piénsalo, primo. No todo es blanco o negro.',
+   isabel:'Cuando tengas los relatos de los mayores, vuelve. Traeré la red para los bichitos.'};
+  return L[v.id]}
+function lonkoFinal(v){
+  const d=['Le dijiste a la ingeniera que la lof decide junta. Bien dicho, aunque mientras conversamos ellos avanzan con sus papeles.',
+   'Le dijiste que no queríamos la central. Muchos piensan igual, pero Matías está dolido. Una lof dividida es más débil.',
+   'Le pediste una consulta indígena. Es un camino largo, pero nos da tiempo y nos obliga a ponernos de acuerdo.'][LU.dec]||'Todavía no has hablado con la gente de la empresa.';
+  openDialog(v.title,['Escuchaste a todos, Nawel, hasta a quienes no piensan como nosotros. Eso es más difícil que hablar.',d,
+    'Ahora hay que hacer lo que hacían los antiguos cuando pasaba algo grande: un trawün, una gran reunión junto al rewe. Que vengan las otras lof, don Hernán, la doctora Isabel. Que todos hablen.',
+    'Para eso necesitamos un werken, alguien que lleve la palabra de lof en lof. Prepárate, Nawel.'],
+    ()=>{LU.f=4;learn(['trawün','werken']);persist();setTimeout(()=>toast('Fin del Acto 2. El trawün y la Carpeta del leufü completa llegan en la próxima versión de Mapu.'),5000)},v.hex);
+}
+function c2Guide(){
+  if(!saved.ended||LU.f<1||LU.f>=4||player.boat)return null;const col=[127,196,232];
+  if(LU.f===1)return{x:KUKU.x,y:KUKU.y,t:'Cuéntale tu pewma a la kuku',col:[233,201,138]};
+  const m=npcs.find(n=>n.machi);
+  if(LU.f===2&&m)return{x:m.x,y:m.y,t:'Busca a la machi Ayelen junto al rewe',col:[199,166,255]};
+  if(heardN()>=VOICES.length){const l=npcs.find(n=>n.v.id==='lonko');return l?{x:l.x,y:l.y,t:'Vuelve donde el lonko Ñancu',col:[233,201,138]}:null}
+  const left=npcs.filter(n=>!n.machi&&!LU.h.includes(n.v.id));
+  const t=near(left);return t?{x:t.x,y:t.y,t:'Escucha a '+t.v.name,col}:null}
+function updC2(dt){
+  if(!started)return;
+  if(saved.ended&&LU.f===0&&!dlg&&!ev.type&&!rukaOpen&&saved.intro){leuT+=dt;if(leuT>22){leuT=0;startPewma()}}
+  c2T+=dt;if(c2T<.5)return;c2T=0;renderLeu();
+}
+function renderLeu(){const e=$('leu');if(!saved.ended||LU.f<1){if(e.style.display!=='none')e.style.display='none';return}
+  e.style.display='flex';$('leuVal').textContent=Math.round(LU.c)+' · '+Math.round(LU.q);$('leuC').style.width=LU.c+'%';$('leuQ').style.width=LU.q+'%'}
+function carpetaHTML(){
+  if(!saved.ended||LU.f<3)return'';
+  const it=VOICES.filter(v=>LU.h.includes(v.id)).map(v=>`<dt>${v.name}</dt><dd>${v.note}</dd>`);
+  if(LU.pena)it.push('<dt>La peña de las cuevas</dt><dd>Lugar de significado: los mayores dicen que ahí vive un ngen. El embalse la dejaría bajo el agua.</dd>');
+  if(LU.h.includes('ko'))it.push('<dt>Ngen-Ko</dt><dd>El agua está cansada: pide que escuchen a todos y que también la escuchen a ella.</dd>');
+  return '<h3>Carpeta del leufü</h3><dd>Voces escuchadas: '+heardN()+'/'+VOICES.length+'. Personas, empresas y lugares de este capítulo son ficticios, inspirados en conflictos reales por el agua en el sur de Chile.</dd>'+it.join('')}
+function leuTint(c,x0,y0,x1,y1,pw,ph,sx,sy,ex,ey,dx,dy,dw,dh){
+  if(!saved.ended||LU.f<1)return;const k=(100-LU.q)/100*.8;if(k<.02)return;
+  if(!wc3||wc3.width!==pw||wc3.height!==ph){wc3=document.createElement('canvas');wc3.width=pw;wc3.height=ph}
+  const g=wc3.getContext('2d');g.globalCompositeOperation='source-over';g.clearRect(0,0,pw,ph);g.fillStyle='rgb(120,92,54)';g.fillRect(0,0,pw,ph);
+  g.globalCompositeOperation='destination-in';g.drawImage(waterM,sx*WR,sy*WR,(ex-sx)*WR,(ey-sy)*WR,dx,dy,dw,dh);
+  c.save();c.beginPath();c.rect(9,42,34,40);c.clip();c.globalAlpha=k;c.drawImage(wc3,0,0,pw,ph,x0,y0,x1-x0,y1-y0);c.restore()}
+let wc3=null;
+function drawNpc(c,n){
+  const L=n.v.look,b=Math.sin(T*1.5+n.x)*.012;
+  c.save();c.translate(n.x,n.y);
+  c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.ellipse(.03,.04,.34,.13,0,0,7);c.fill();
+  c.translate(0,b);
+  c.fillStyle='#2a2018';c.fillRect(-.14,-.16,.1,.16);c.fillRect(.04,-.16,.1,.16);
+  c.fillStyle=L.robe;rrect(c,-.26,-.74,.52,.62,.15);c.fill();
+  c.fillStyle=L.acc;c.fillRect(-.26,-.5,.52,.05);
+  if(L.silver){c.fillStyle='#d8dee1';c.fillRect(-.03,-.68,.06,.2);c.beginPath();c.arc(0,-.46,.06,0,7);c.fill()}
+  c.fillStyle='#bd8558';c.beginPath();c.arc(0,-.88,.16,0,7);c.fill();
+  c.fillStyle=L.hair;c.beginPath();c.arc(0,-.9,.17,Math.PI,0);c.fill();
+  if(L.scarf){c.fillStyle=L.scarf;c.beginPath();c.arc(0,-.92,.19,Math.PI*1.02,-.02);c.fill();c.fillRect(-.19,-.94,.07,.22);c.fillRect(.12,-.94,.07,.22)}
+  if(L.band){c.fillStyle=L.band;c.fillRect(-.17,-.96,.34,.04)}
+  if(L.hat){c.fillStyle=L.hat;c.beginPath();c.ellipse(0,-1.0,.3,.07,0,0,7);c.fill();rrect(c,-.13,-1.17,.26,.17,.05);c.fill()}
+  if(L.helm){c.fillStyle=L.helm;c.beginPath();c.arc(0,-.95,.18,Math.PI,0);c.fill();c.fillRect(-.22,-.96,.44,.04)}
+  if(L.cap){c.fillStyle=L.cap;c.beginPath();c.arc(0,-.96,.17,Math.PI,0);c.fill();c.fillRect(0,-.98,.24,.04)}
+  c.fillStyle='#2b1a10';c.beginPath();c.arc(-.05,-.86,.017,0,7);c.arc(.05,-.86,.017,0,7);c.fill();
+  c.restore();
+  const show=n.machi?LU.f===2:(LU.f===3&&(!LU.h.includes(n.v.id)||(n.v.id==='lonko'&&heardN()>=VOICES.length)));
+  if(show){const y=n.y-1.45+Math.sin(T*3+n.x)*.06;c.fillStyle=n.v.hex;c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=.03;c.beginPath();c.moveTo(n.x,y-.14);c.lineTo(n.x+.1,y);c.lineTo(n.x,y+.14);c.lineTo(n.x-.1,y);c.closePath();c.fill();c.stroke()}
+}
+function drawStakes(c){const s=c2.stk;if(!s||!saved.ended||LU.f<1)return;
+  for(let i=0;i<3;i++){const x=s.x+i*.75,y=s.y+(i%2)*.25;c.fillStyle='#c9a46a';c.fillRect(x-.03,y-.6,.06,.6);
+    c.fillStyle='#ff7a1a';c.beginPath();c.moveTo(x+.03,y-.6);c.lineTo(x+.26,y-.53+Math.sin(T*4+i)*.03);c.lineTo(x+.03,y-.46);c.closePath();c.fill()}
+  c.fillStyle='#6a5a44';c.fillRect(s.x+2.3,s.y-.75,.06,.75);c.fillStyle='#f2f2ee';c.fillRect(s.x+1.95,s.y-1.15,.78,.45);
+  c.fillStyle='#2a5a8a';c.fillRect(s.x+1.99,s.y-1.1,.7,.08);c.fillStyle='#555';for(let k=0;k<3;k++)c.fillRect(s.x+2.02,s.y-.97+k*.08,.6-k*.12,.035)}
+
 const MISSIONS=[
  {id:'ngen',title:'Saluda a los cuatro ngen',desc:'Agua, viento, montaña y bosque esperan un mari mari. Cada uno te pedirá algo antes de darte su newen.',xp:80,goal:()=>({cur:count(),max:4})},
  {id:'arboles',title:'Escucha a los árboles-ngen',desc:'Cinco árboles antiguos hablan por los espíritus. Busca su brillo.',xp:100,goal:()=>({cur:saved.saberes.length,max:SACRED.length})},
@@ -1702,9 +1957,13 @@ const MISSIONS=[
  {id:'navega',title:'Navega con el wampo',desc:'Recorre 80 tramos de agua en la canoa (lago, estero o lafken).',xp:60,goal:()=>({cur:Math.min(80,Math.floor(saved.nav)),max:80,unit:'tramos'})},
  {id:'kollof',title:'Cosecha del lafken',desc:'Recoge 5 kollof (cochayuyo) en el mar, tomando solo lo necesario.',xp:60,goal:()=>({cur:Math.min(5,saved.kol||0),max:5})},
  {id:'tren',title:'El epew de las dos serpientes',desc:'Navega hasta el islote del mar, desembarca y escucha el epew.',xp:60,goal:()=>({cur:saved.tren?1:0,max:1})},
- {id:'aldea',title:'Una aldea en crecimiento',desc:'Ten tres rukas terminadas.',xp:100,goal:()=>({cur:Math.min(3,doneRukas()),max:3})}
+ {id:'aldea',title:'Una aldea en crecimiento',desc:'Ten tres rukas terminadas.',xp:100,goal:()=>({cur:Math.min(3,doneRukas()),max:3})},
+ {id:'c2pewma',cap:1,vis:()=>saved.ended&&LU.f>=1,title:'Conversa tu pewma',desc:'Cuéntale tu sueño a la kuku y después a la machi Ayelen, junto al rewe.',xp:60,goal:()=>({cur:LU.f>=3?2:LU.f>=2?1:0,max:2})},
+ {id:'c2voces',cap:1,vis:()=>saved.ended&&LU.f>=3,title:'Escucha a las voces del leufü',desc:'Ocho personas tienen algo que decir sobre el río, y no todas piensan igual. Lo que te cuenten queda en Kimün, en la Carpeta del leufü.',xp:120,goal:()=>({cur:heardN(),max:VOICES.length})},
+ {id:'c2pena',cap:1,vis:()=>saved.ended&&LU.f>=3,title:'Saluda a la peña de las cuevas',desc:'Visita con respeto el lugar que el embalse dejaría bajo el agua, junto al estero.',xp:40,goal:()=>({cur:LU.pena?1:0,max:1})},
+ {id:'c2lonko',cap:1,vis:()=>saved.ended&&LU.f>=3&&heardN()>=VOICES.length,title:'Vuelve donde el lonko',desc:'Cuéntale al lonko Ñancu lo que escuchaste.',xp:100,goal:()=>({cur:LU.f>=4?1:0,max:1})}
 ];
-const activeMissions=()=>MISSIONS.filter(m=>!saved.done.includes(m.id)).slice(0,3);
+const activeMissions=()=>[...MISSIONS.filter(m=>m.cap&&!saved.done.includes(m.id)&&m.vis()),...MISSIONS.filter(m=>!m.cap&&!saved.done.includes(m.id))].slice(0,3);
 let misT=0,misOpen=false;
 function completeMission(m){
   saved.done.push(m.id);banner('Misión cumplida · '+m.title+' (+'+m.xp+' XP)','#8fe08f');addXP(m.xp);persist();if(misOpen)renderMis();
@@ -1842,7 +2101,7 @@ function rankInfo(){let r=1;while(r<RANKS.length&&saved.pe>=RANKS[r])r++;const l
 const maxSites=()=>2+(rankInfo().r>=4?1:0);
 const buildDur=()=>BUILD_MS*(gifts.kuruf?.6:1);
 function econRates(){const n=rukas.filter(r=>!r.end).length,pr=rankInfo().r>=2?1.25:1;
-  return{food:n*.025*(gifts.ko?1.5:1)*pr,pe:n*.1*pr+count()*.05+saved.saberes.length*.03,n}}
+  return{food:n*.025*(gifts.ko?(saved.ended&&LU.f>=1&&LU.q<70?1.2:1.5):1)*pr,pe:n*.1*pr+count()*.05+saved.saberes.length*.03,n}}
 let lastRank=1,lofT=0,lastFoodI=-1,offline=null;
 function applyOffline(){
   if(saved.ts){const el=Math.min(8*3600,(Date.now()-saved.ts)/1000);
@@ -1922,6 +2181,7 @@ function drawWater(c,x0,y0,x1,y1){
   for(let k=0;k<4;k++){const al=Math.max(0,Math.sin(T*1.5-(3-k)*1.0))*.55;if(al<.02)continue;c.globalAlpha=al;
     c.drawImage(foamB[k],sx*WR,sy*WR,(ex-sx)*WR,(ey-sy)*WR,sx,sy,ex-sx,ey-sy)}
   c.restore();
+  leuTint(c,x0,y0,x1,y1,pw,ph,sx,sy,ex,ey,dx,dy,dw,dh);
 }
 
 /* ---------- navegación: wampo, muelle, corrientes ---------- */
