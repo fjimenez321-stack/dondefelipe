@@ -26,7 +26,12 @@ export const PROTAGONISTAS = {
 /** Estado de la historia (vive en el progreso del v4). */
 export function estadoHistoria() {
   const p = V4().progreso();
-  return (p.historia ||= { fase: 'intro', aliados: {}, evidencias: {}, brea: false, vapor: false, prota: null });
+  const h = (p.historia ||= { fase: 'intro', aliados: {}, evidencias: {}, brea: false, vapor: false, prota: null });
+  // La nube (Firebase) no guarda objetos vacíos: al cargar pueden volver sin aliados/evidencias.
+  h.aliados ||= {};
+  h.evidencias ||= {};
+  h.fase ||= 'intro';
+  return h;
 }
 const nAliados = (e) => IDS_ALIADOS.filter((id) => e.aliados[id]).length;
 
