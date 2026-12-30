@@ -1398,6 +1398,19 @@ service cloud.firestore {
         && id == 's-' + getAfter(rutaOp(miCuentaBanco(), opsDespues(miCuentaBanco()))).data.cofre
         && superSale(hashCofre(id[2:id.size()], get(rutaCofre(id[2:id.size()])).data.tFecha.toMillis()));
     }
+    // ═════ SOS «¿Estás bien?» (emergencias, p. ej. incendio en Villa Alemana) ═════
+    // Cualquiera puede enviar un aviso (sin cuenta, para no poner trabas en una emergencia), con campos acotados.
+    // Solo el profe los lee. Nadie los edita ni borra salvo el profe.
+    match /sos_avisos/{aid} {
+      allow read, update, delete: if esProfe();
+      allow create: if request.resource.data.keys().hasOnly(['evento', 'estado', 'nombre', 'curso', 'comentario', 'telefono', 'fecha', 'uid', 'correo'])
+        && texto(request.resource.data.evento, 60) && request.resource.data.estado in ['bien', 'ayuda']
+        && texto(request.resource.data.nombre, 80) && request.resource.data.nombre.size() >= 3
+        && texto(request.resource.data.curso, 40) && texto(request.resource.data.comentario, 300) && texto(request.resource.data.telefono, 20)
+        && request.resource.data.fecha == request.time
+        && (!request.resource.data.keys().hasAny(['uid']) || (request.auth != null && request.resource.data.uid == request.auth.uid))
+        && (!request.resource.data.keys().hasAny(['correo']) || texto(request.resource.data.correo, 120));
+    }
     // ═════ Perfil público (opcional) ═════
     // Lo ven solo las personas del colegio con sesión, y solo si la persona lo hizo público y el profe no lo ocultó.
     // Sin enlaces, correos (@) ni números largos en la descripción, para que nadie publique su teléfono o sus redes.
