@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SOS · ¿Estás bien? · El Mundo de Felipe</title>
+<meta name="description" content="Emergencia: avisa que estás bien (o si necesitas ayuda) al profe Felipe.">
+<meta name="theme-color" content="#c1121f">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+:root{--bg:#0b0b10;--slab:#15151d;--slab2:#1d1d28;--line:rgba(255,255,255,.12);--ink:#f4f3ee;--mute:#a3a2b3;--rojo:#e63946;--ok:#2ec27e;--amar:#ffd60a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(700px 320px at 50% -80px,rgba(230,57,70,.25),transparent),var(--bg)}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 60px}
+a{color:#7fd8ff}
+.volver{color:var(--mute);text-decoration:none;font-size:14px}
+h1{font-size:clamp(30px,8vw,46px);line-height:1;margin:14px 0 6px}
+h1 span{color:var(--rojo)}
+.lead{color:var(--mute);margin:0 0 14px}
+.urg{background:#3a0d12;border:2px solid var(--rojo);border-radius:16px;padding:14px 16px;margin:12px 0}
+.urg b{color:#ffb3b8}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.nums a{display:flex;flex-direction:column;align-items:center;padding:10px 6px;border-radius:12px;background:var(--rojo);color:#fff;text-decoration:none;font-weight:800;font-size:22px}
+.nums a small{font-size:12px;font-weight:600}
+.card{background:var(--slab);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
+input,select,textarea{width:100%;background:var(--slab2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font:16px system-ui}
+textarea{min-height:70px;resize:vertical}
+.estados{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.estados button{all:unset;box-sizing:border-box;text-align:center;padding:16px 10px;border-radius:14px;border:2px solid var(--line);background:var(--slab2);cursor:pointer;font-weight:800;font-size:18px}
+.estados button small{display:block;font-weight:500;font-size:13px;color:var(--mute);margin-top:2px}
+.estados button.on.bien{border-color:var(--ok);background:rgba(46,194,126,.18)}
+.estados button.on.ayuda{border-color:var(--rojo);background:rgba(230,57,70,.2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:15px;border-radius:14px;border:0;background:var(--amar);color:#111;font:800 18px system-ui;cursor:pointer}
+.btn:disabled{opacity:.5}
+.btn.sec{background:var(--slab2);color:var(--ink);border:1px solid var(--line);font-size:15px;padding:10px;width:auto}
+.nota{color:var(--mute);font-size:13px;margin:8px 0 0}
+.msg{margin-top:12px;padding:12px 14px;border-radius:12px}
+.msg.ok{background:#0f2a1d;border:1px solid #1f6b45}
+.msg.err{background:#2b1417;border:1px solid #6b1f28}
+/* panel del profe */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.kpis div{background:var(--slab2);border-radius:12px;padding:10px;text-align:center}
+.kpis b{display:block;font-size:26px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.ayuda td{background:rgba(230,57,70,.16)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.pill.bien{background:rgba(46,194,126,.2);color:#7ff0b5}.pill.ayuda{background:rgba(230,57,70,.25);color:#ffb3b8}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.filtros select,.filtros input{width:auto;flex:1;min-width:140px;padding:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="volver" href="index.html">← El Mundo de Felipe</a>
+  <h1>🆘 ¿Estás <span>bien</span>?</h1>
+  <p class="lead">Incendio en Villa Alemana. Si eres estudiante del Colegio San Agustín, avísale al profe Felipe cómo estás. Toma 20 segundos.</p>
+
+  <div class="urg">
+    <b>Si estás en peligro, no uses esta página: llama ahora.</b> Esta página no es atendida las 24 horas.
+    <div class="nums">
+      <a href="tel:132">132<small>Bomberos</small></a>
+      <a href="tel:131">131<small>SAMU</small></a>
+      <a href="tel:133">133<small>Carabineros</small></a>
+    </div>
+    <p class="nota" style="color:#ffd0d3">Sigue siempre las instrucciones de evacuación de Bomberos y de SENAPRED (alertas al celular).</p>
+  </div>
+
+  <section class="card" id="form">
+    <div class="estados">
+      <button type="button" class="bien" data-est="bien">✅ Estoy bien<small>yo y mi familia</small></button>
+      <button type="button" class="ayuda" data-est="ayuda">🆘 Necesito ayuda<small>o estoy afectado/a</small></button>
+    </div>
+    <label for="nom">Tu nombre y apellido</label>
+    <input id="nom" maxlength="80" autocomplete="name" placeholder="Ej.: Ana Pérez">
+    <label for="cur">Curso</label>
+    <select id="cur"><option value="">Elige tu curso…</option></select>
+    <label for="com">¿Algo más? <span style="font-weight:400;color:var(--mute)">(opcional: si evacuaron, si tu casa está afectada…)</span></label>
+    <textarea id="com" maxlength="300"></textarea>
+    <label for="tel" id="telL" hidden>Teléfono para contactarte <span style="font-weight:400;color:var(--mute)">(opcional; solo lo ve el profe)</span></label>
+    <input id="tel" maxlength="20" inputmode="tel" hidden placeholder="+56 9 …">
+    <button class="btn" id="enviar" type="button">Enviar aviso</button>
+    <p class="nota">Solo el profe Felipe ve estos avisos. No se publican ni se usan para nada más. Puedes enviar otro aviso si tu situación cambia.</p>
+    <div id="msg"></div>
+  </section>
+
+  <section class="card" id="panel" hidden>
+    <h2 style="margin:0">Avisos recibidos <span style="font-size:13px;color:var(--mute);font-weight:400">(solo lo ves tú, en tiempo real)</span></h2>
+    <div class="kpis"><div><b id="kBien">0</b>✅ bien</div><div><b id="kAyuda" style="color:#ffb3b8">0</b>🆘 ayuda</div><div><b id="kTot">0</b>personas</div></div>
+    <div class="filtros"><select id="fCur"><option value="">Todos los cursos</option></select><input id="fTxt" placeholder="Buscar nombre…">
+      <button class="btn sec" type="button" id="copiar">Copiar lista</button></div>
+    <p class="nota" style="margin-top:0">Se muestra el último aviso de cada persona; los de ayuda van primero.</p>
+    <div style="overflow-x:auto"><table><thead><tr><th>Estado</th><th>Nombre</th><th>Curso</th><th>Mensaje</th><th>Hora</th></tr></thead><tbody id="tabla"></tbody></table></div>
+  </section>
+</div>
+
+<script src="firebase/df.js?v=20261104e" data-sin-visita></script>
+<script>
+'use strict';
+const EVENTO = 'incendio-villa-alemana-2026-12';
+const CURSOS = ['Pre kínder', 'Kínder', '1° Básico', '2° Básico', '3° Básico', '4° Básico', '5° Básico', '6° Básico', '7° Básico', '8° Básico',
+  '1° Medio', '2° Medio', '3° Medio', '4° Medio', 'Apoderado/a', 'Funcionario/a'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let estado = '';
+$('cur').innerHTML += CURSOS.map(c => `<option>${c}</option>`).join('');
+$('fCur').innerHTML += CURSOS.map(c => `<option>${c}</option>`).join('');
+try { const g = JSON.parse(localStorage.getItem('sos_datos') || '{}'); if (g.nom) $('nom').value = g.nom; if (g.cur) $('cur').value = g.cur; } catch (e) {}
+document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => {
+  estado = b.dataset.est;
+  document.querySelectorAll('[data-est]').forEach(x => x.classList.toggle('on', x === b));
+  $('tel').hidden = $('telL').hidden = estado !== 'ayuda';
+});
+function msg(html, tipo) { $('msg').innerHTML = html ? `<div class="msg ${tipo}">${html}</div>` : ''; }
+$('enviar').onclick = async () => {
+  const nom = $('nom').value.trim(), cur = $('cur').value, com = $('com').value.trim(), tel = estado === 'ayuda' ? $('tel').value.trim() : '';
+  if (!estado) return msg('Elige «Estoy bien» o «Necesito ayuda».', 'err');
+  if (nom.length < 3) return msg('Escribe tu nombre y apellido.', 'err');
+  if (!cur) return msg('Elige tu curso.', 'err');
+  $('enviar').disabled = true; msg('Enviando…', 'ok');
+  try {
+    const { F, db } = await DF.listo(), u = DF.usuario();
+    const d = { evento: EVENTO, estado, nombre: nom.slice(0, 80), curso: cur, comentario: com.slice(0, 300), telefono: tel.slice(0, 20), fecha: F.serverTimestamp() };
+    if (u) { d.uid = u.uid; d.correo = String(u.email || '').slice(0, 120); }
+    await F.addDoc(F.collection(db, 'sos_avisos'), d);
+    try { localStorage.setItem('sos_datos', JSON.stringify({ nom, cur })); } catch (e) {}
+    msg(estado === 'bien' ? '✅ <b>Aviso enviado.</b> Gracias, cuídate mucho. Si algo cambia, puedes enviar otro.'
+      : '🆘 <b>Aviso enviado.</b> El profe lo verá apenas pueda, pero <b>si estás en peligro llama al 132 (Bomberos), 131 (SAMU) o 133 (Carabineros)</b>.', 'ok');
+    $('com').value = '';
+  } catch (e) {
+    msg('No se pudo enviar (' + esc(e.message) + '). Revisa tu conexión e inténtalo otra vez, o avisa por WhatsApp a tu profesor jefe.', 'err');
+  }
+  $('enviar').disabled = false;
+};
+
+/* ── Panel del profe: último aviso de cada persona, en tiempo real (solo mientras la página está abierta) ── */
+let avisos = [], quitar = null;
+function clave(a) { return (a.uid || (a.nombre || '').toLowerCase().replace(/\s+/g, ' ') + '|' + a.curso); }
+function pintarPanel() {
+  const ult = {};
+  avisos.forEach(a => { const k = clave(a), t = a.fecha && a.fecha.toMillis ? a.fecha.toMillis() : Date.now(); if (!ult[k] || ult[k].t < t) ult[k] = Object.assign({ t }, a); });
+  let l = Object.values(ult);
+  $('kBien').textContent = l.filter(a => a.estado === 'bien').length;
+  $('kAyuda').textContent = l.filter(a => a.estado === 'ayuda').length;
+  $('kTot').textContent = l.length;
+  const fc = $('fCur').value, ft = $('fTxt').value.trim().toLowerCase();
+  l = l.filter(a => (!fc || a.curso === fc) && (!ft || (a.nombre || '').toLowerCase().includes(ft)))
+    .sort((a, b) => (a.estado === 'ayuda' ? 0 : 1) - (b.estado === 'ayuda' ? 0 : 1) || String(a.curso).localeCompare(String(b.curso), 'es') || String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  $('tabla').innerHTML = l.map(a => `<tr class="${a.estado}"><td><span class="pill ${a.estado}">${a.estado === 'ayuda' ? '🆘 Ayuda' : '✅ Bien'}</span></td>
+    <td>${esc(a.nombre)}${a.correo ? `<br><small style="color:var(--mute)">${esc(a.correo)}</small>` : ''}</td><td>${esc(a.curso)}</td>
+    <td>${esc(a.comentario || '')}${a.telefono ? `<br>📞 <a href="tel:${esc(a.telefono)}">${esc(a.telefono)}</a>` : ''}</td>
+    <td>${new Date(a.t).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('')
+    || '<tr><td colspan="5" style="color:var(--mute)">Todavía no llegan avisos.</td></tr>';
+  pintarPanel.lista = l;
+}
+$('fCur').onchange = pintarPanel; $('fTxt').oninput = pintarPanel;
+$('copiar').onclick = () => {
+  const t = (pintarPanel.lista || []).map(a => `${a.estado === 'ayuda' ? '🆘 AYUDA' : '✅ bien'} · ${a.nombre} · ${a.curso}${a.comentario ? ' · ' + a.comentario : ''}${a.telefono ? ' · ' + a.telefono : ''}`).join('\n');
+  navigator.clipboard.writeText(t).then(() => { $('copiar').textContent = '✓ Copiada'; setTimeout(() => $('copiar').textContent = 'Copiar lista', 1500); });
+};
+DF.alCambiarUsuario(async u => {
+  if (quitar) { quitar(); quitar = null; }
+  const profe = !!(u && DF.esProfe(u));
+  $('panel').hidden = !profe;
+  if (u && !$('nom').value && u.displayName) $('nom').value = u.displayName;
+  if (!profe) return;
+  const { F, db } = await DF.listo();
+  quitar = F.onSnapshot(F.query(F.collection(db, 'sos_avisos'), F.where('evento', '==', EVENTO)), s => {
+    avisos = s.docs.map(d => d.data()); pintarPanel();
+  }, e => { $('tabla').innerHTML = `<tr><td colspan="5" style="color:#ffb3b8">No se pudieron leer los avisos: ${esc(e.message)}${/permission/i.test(e.message) ? ' — falta publicar las reglas nuevas.' : ''}</td></tr>`; });
+});
+DF.listo();   // conecta la sesión (si es el profe, se abre el panel)
+</script>
+</body>
+</html>
